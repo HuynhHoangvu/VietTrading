@@ -1,0 +1,46 @@
+name: deploy
+# Chạy tay (workflow_dispatch). Cần secrets của repo: SSH_PRIVATE_KEY, DEPLOY_HOST, VERCEL_TOKEN. KHÔNG có bí mật nào trong mã nguồn.
+on:
+  workflow_dispatch:
+    inputs:
+      web:
+        description: Triển khai web lên Vercel
+        type: boolean
+        default: true
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - name: SSH
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements-dev.txt -r services/api/requirements.txt
+      - run: scripts/deploy.sh
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+  web:
+    if: ${{ inputs.web }}
+    needs: backend
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: production
+    defaults:
+      run:
+        working-directory: web-v2
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm i -g vercel@latest
+      - run: vercel deploy --prod --yes --token "$VERCEL_TOKEN"
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}

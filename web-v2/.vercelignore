@@ -1,0 +1,11 @@
+/e2e-screenshots
+/test-results
+/playwright-report
+/e2e
+/demo
+/lighthouse
+/.next*
+/node_modules
+*.log
+*.tsbuildinfo
+.env.local

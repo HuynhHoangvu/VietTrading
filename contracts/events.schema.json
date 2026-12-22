@@ -1,0 +1,183 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$comment": "HỢP ĐỒNG sự kiện Redis. Kênh pub/sub: tick:{symbol}, candle:{symbol}:{timeframe}, signal:new, signal:update. Giá là chuỗi thập phân. Tên symbol theo định dạng OKX instId viết hoa (vd. BTC-USDT, BTC-USDT-SWAP). Đơn vị thời gian: tick.ts là MILI GIÂY Unix, candle.time là GIÂY Unix (giờ mở nến), cả hai UTC. Thu hồi token ngay cho gateway chưa có trong hợp đồng này (gateway chỉ kiểm chữ ký, exp, sub).",
+  "definitions": {
+    "decimal": {
+      "type": "string",
+      "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+    },
+    "tick": {
+      "type": "object",
+      "required": [
+        "v",
+        "type",
+        "symbol",
+        "ts",
+        "bid",
+        "ask",
+        "last"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "type": {
+          "const": "tick"
+        },
+        "symbol": {
+          "type": "string"
+        },
+        "ts": {
+          "type": "integer",
+          "description": "Lúc nguồn phát, mili giây Unix"
+        },
+        "bid": {
+          "$ref": "#/definitions/decimal"
+        },
+        "ask": {
+          "$ref": "#/definitions/decimal"
+        },
+        "last": {
+          "$ref": "#/definitions/decimal"
+        },
+        "stale": {
+          "type": "boolean",
+          "description": "true nếu nguồn im lặng quá ngưỡng"
+        }
+      }
+    },
+    "candle": {
+      "type": "object",
+      "required": [
+        "v",
+        "type",
+        "symbol",
+        "timeframe",
+        "time",
+        "open",
+        "high",
+        "low",
+        "close",
+        "volume",
+        "closed"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "type": {
+          "const": "candle"
+        },
+        "symbol": {
+          "type": "string"
+        },
+        "timeframe": {
+          "enum": [
+            "1m",
+            "5m",
+            "15m",
+            "1h",
+            "4h",
+            "1d"
+          ]
+        },
+        "time": {
+          "type": "integer"
+        },
+        "open": {
+          "$ref": "#/definitions/decimal"
+        },
+        "high": {
+          "$ref": "#/definitions/decimal"
+        },
+        "low": {
+          "$ref": "#/definitions/decimal"
+        },
+        "close": {
+          "$ref": "#/definitions/decimal"
+        },
+        "volume": {
+          "$ref": "#/definitions/decimal"
+        },
+        "closed": {
+          "type": "boolean",
+          "description": "false = nến đang chạy (chỉ hiển thị); chỉ closed=true mới được ghi vào MySQL"
+        }
+      }
+    },
+    "signal": {
+      "type": "object",
+      "required": [
+        "v",
+        "type",
+        "signal_id",
+        "symbol",
+        "side",
+        "entry",
+        "sl",
+        "tp",
+        "status"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "type": {
+          "enum": [
+            "signal.new",
+            "signal.update"
+          ]
+        },
+        "signal_id": {
+          "type": "integer"
+        },
+        "symbol": {
+          "type": "string"
+        },
+        "strategy": {
+          "type": "string"
+        },
+        "side": {
+          "enum": [
+            "buy",
+            "sell"
+          ]
+        },
+        "entry": {
+          "$ref": "#/definitions/decimal"
+        },
+        "sl": {
+          "$ref": "#/definitions/decimal"
+        },
+        "tp": {
+          "$ref": "#/definitions/decimal"
+        },
+        "status": {
+          "enum": [
+            "open",
+            "tp",
+            "sl",
+            "expired"
+          ]
+        },
+        "flags": {
+          "type": "object"
+        }
+      }
+    }
+  },
+  "oneOf": [
+    {
+      "$ref": "#/definitions/tick"
+    },
+    {
+      "$ref": "#/definitions/candle"
+    },
+    {
+      "$ref": "#/definitions/signal"
+    }
+  ]
+}

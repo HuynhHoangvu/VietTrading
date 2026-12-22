@@ -1,0 +1,12 @@
+node_modules
+.next
+.git
+.env
+.env.*
+e2e-screenshots
+test-results
+playwright-report
+tsconfig.tsbuildinfo
+demo/out
+demo/voice
+lighthouse

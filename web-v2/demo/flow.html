@@ -1,0 +1,43 @@
+<!-- Sơ đồ luồng dữ liệu, được tour.mjs chèn làm lớp phủ lên trang đang mở (không tải lại trang). Mọi chữ ở đây phải đúng với mã nguồn. -->
+<style>
+  #tour-flow{position:fixed;inset:0;z-index:2147483000;background:#0b0e11;color:#e6e8ea;font-family:system-ui,sans-serif;display:flex;flex-direction:column;justify-content:center;padding:0 90px;gap:34px}
+  #tour-flow h2{margin:0 0 4px;font-size:30px;font-weight:700}
+  #tour-flow .lane{display:flex;align-items:center;gap:14px}
+  #tour-flow .tag{width:150px;font-size:18px;font-weight:700;color:#f0b90b}
+  #tour-flow .box{min-width:210px;padding:14px 16px;border:1px solid #2b3139;border-radius:8px;background:#161a1e;font-size:17px;line-height:1.35;opacity:.25;animation:on .5s forwards}
+  #tour-flow .box small{display:block;margin-top:4px;font-size:13px;color:#9aa3ad}
+  #tour-flow .arr{font-size:28px;color:#f0b90b;opacity:.25;animation:on .5s forwards}
+  #tour-flow .note{font-size:16px;color:#9aa3ad;max-width:1500px}
+  @keyframes on{to{opacity:1;border-color:#f0b90b}}
+  #tour-flow .arr{animation-name:onarr}
+  @keyframes onarr{to{opacity:1}}
+  #tour-flow .d1{animation-delay:.6s}#tour-flow .d2{animation-delay:1.6s}#tour-flow .d3{animation-delay:2.6s}#tour-flow .d4{animation-delay:3.6s}#tour-flow .d5{animation-delay:4.6s}
+  #tour-flow .d6{animation-delay:6.4s}#tour-flow .d7{animation-delay:7.4s}#tour-flow .d8{animation-delay:8.4s}
+  #tour-flow .d9{animation-delay:10.2s}#tour-flow .d10{animation-delay:11.2s}#tour-flow .d11{animation-delay:12.2s}#tour-flow .d12{animation-delay:13.2s}
+</style>
+<div id="tour-flow">
+  <h2>Dữ liệu biểu đồ đi từ đâu tới màn hình</h2>
+
+  <div class="lane"><div class="tag">1. Nến lịch sử</div>
+    <div class="box d1">API công khai của OKX<small>chỉ đọc, không cần khóa</small></div><div class="arr d2">→</div>
+    <div class="box d2">Dịch vụ nến (Python)<small>nến đóng xong thì lấy thêm, mỗi khung 1m đến 1d</small></div><div class="arr d3">→</div>
+    <div class="box d3">MySQL<small>lưu nến, mỗi hợp đồng chỉ một nguồn</small></div><div class="arr d4">→</div>
+    <div class="box d4">API (FastAPI)</div><div class="arr d5">→</div>
+    <div class="box d5">Biểu đồ trên web<small>chỉ báo tính ngay trên trình duyệt</small></div>
+  </div>
+
+  <div class="lane"><div class="tag">2. Giá trực tiếp</div>
+    <div class="box d6">WebSocket của OKX<small>giá mua bán, sổ lệnh, lệnh khớp</small></div><div class="arr d7">→</div>
+    <div class="box d7">Gateway (Go)<small>gộp và giới hạn tần suất</small></div><div class="arr d8">→</div>
+    <div class="box d8">Trình duyệt qua WebSocket<small>mất kết nối thì quay về hỏi API mỗi 2 giây</small></div>
+  </div>
+
+  <div class="lane"><div class="tag">3. Đặt lệnh</div>
+    <div class="box d9">Phiếu lệnh<small>kèm Idempotency-Key, bấm hai lần chỉ một lệnh</small></div><div class="arr d10">→</div>
+    <div class="box d10">API kiểm tra<small>ký quỹ, giá đang chạy, quyền</small></div><div class="arr d11">→</div>
+    <div class="box d11">Sổ cái bút toán kép<small>mọi giao dịch cân bằng, có test khẳng định</small></div><div class="arr d12">→</div>
+    <div class="box d12">Số dư và vị thế</div>
+  </div>
+
+  <div class="note">Giá các sàn lệch nhau vài phần vạn, nên mỗi hợp đồng chỉ lấy giá, nến và khớp lệnh từ đúng một nguồn. Toàn bộ là mô phỏng: tiền ảo, lệnh chỉ khớp trong hệ thống.</div>
+</div>

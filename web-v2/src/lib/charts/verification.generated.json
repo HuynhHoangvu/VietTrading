@@ -1,0 +1,681 @@
+{
+ "about": "Sinh bởi verification.test.ts (UPDATE_VERIFICATION=1). Không sửa tay: test so lại với số đo thật.",
+ "fixtures": [
+  "real_btc_1h",
+  "real_doge_4h",
+  "real_btc_15m",
+  "synthetic_scenarios_1h"
+ ],
+ "indicators": {
+  "sma": {
+   "verified": true,
+   "sources": [
+    {
+     "source": "Fraction (định nghĩa)",
+     "version": "scripts/ref_indicators.py",
+     "license": "dự án",
+     "type": "definition",
+     "points": 1824,
+     "maxDev": 1.09e-15,
+     "skip": 0,
+     "tol": 1e-9
+    },
+    {
+     "source": "TA-Lib SMA",
+     "version": "0.8.4",
+     "license": "BSD-2-Clause (TA-Lib C 0.8.4 (Dec  5 2026 00:24:12))",
+     "type": "library",
+     "points": 1824,
+     "maxDev": 6.66e-16,
+     "skip": 0,
+     "tol": 1e-9
+    },
+    {
+     "source": "technicalindicators SMA",
+     "version": "3.1.0",
+     "license": "MIT",
+     "type": "library",
+     "points": 1824,
+     "maxDev": 6.66e-16,
+     "skip": 0,
+     "tol": 1e-9
+    },
+    {
+     "source": "trading-signals SMA",
+     "version": "8.4.1",
+     "license": "MIT",
+     "type": "library",
+     "points": 1824,
+     "maxDev": 1.14e-15,
+     "skip": 0,
+     "tol": 1e-9
+    }
+   ],
+   "conventions": []
+  },
+  "ema": {
+   "verified": true,
+   "sources": [
+    {
+     "source": "Fraction (định nghĩa)",
+     "version": "scripts/ref_indicators.py",
+     "license": "dự án",
+     "type": "definition",
+     "points": 3776,
+     "maxDev": 1.15e-15,
+     "skip": 0,
+     "tol": 1e-9
+    },
+    {
+     "source": "TA-Lib EMA",
+     "version": "0.8.4",
+     "license": "BSD-2-Clause (TA-Lib C 0.8.4 (Dec  5 2026 00:24:12))",
+     "type": "library",
+     "points": 3776,
+     "maxDev": 1.28e-15,
+     "skip": 0,
+     "tol": 1e-9
+    },
+    {
+     "source": "technicalindicators EMA",
+     "version": "3.1.0",
+     "license": "MIT",
+     "type": "library",
+     "points": 3776,
+     "maxDev": 1.28e-15,
+     "skip": 0,
+     "tol": 1e-9
+    }
+   ],
+   "conventions": [
+    {
+     "source": "trading-signals EMA",
+     "note": "hạt giống là giá đầu (không phải SMA); lệch co dần theo (1-2/(n+1))^k, so từ nến 200 (10x chu kỳ 20)",
+     "maxDev": 6.16e-11,
+     "skip": 200
+    }
+   ]
+  },
+  "wma": {
+   "verified": true,
+   "sources": [
+    {
+     "source": "Fraction (định nghĩa)",
+     "version": "scripts/ref_indicators.py",
+     "license": "dự án",
+     "type": "definition",
+     "points": 1012,
+     "maxDev": 3.1e-16,
+     "skip": 0,
+     "tol": 1e-9
+    },
+    {
+     "source": "TA-Lib WMA",
+     "version": "0.8.4",
+     "license": "BSD-2-Clause (TA-Lib C 0.8.4 (Dec  5 2026 00:24:12))",
+     "type": "library",
+     "points": 1012,
+     "maxDev": 3.24e-15,
+     "skip": 0,
+     "tol": 1e-9
+    },
+    {
+     "source": "technicalindicators WMA",
+     "version": "3.1.0",
+     "license": "MIT",
+     "type": "library",
+     "points": 1984,
+     "maxDev": 4.74e-16,
+     "skip": 0,
+     "tol": 1e-9
+    },
+    {
+     "source": "trading-signals WMA",
+     "version": "8.4.1",
+     "license": "MIT",
+     "type": "library",
+     "points": 1984,
+     "maxDev": 0,
+     "skip": 0,
+     "tol": 1e-9
+    },
+    {
+     "source": "ta (Python) WMAIndicator",
+     "version": "0.11.0",
+     "license": "MIT",
+     "type": "library",
+     "points": 1012,
+     "maxDev": 3.36e-16,
+     "skip": 0,
+     "tol": 1e-9
+    }
+   ],
+   "conventions": []
+  },
+  "vwma": {
+   "verified": true,
+   "sources": [
+    {
+     "source": "Fraction (tổng close*volume / tổng volume)",
+     "version": "scripts/ref_indicators.py",
+     "license": "dự án",
+     "type": "definition",
+     "points": 972,
+     "maxDev": 6.71e-16,
+     "skip": 0,
+     "tol": 1e-9
+    },
+    {
+     "source": "trading-signals VWMA",
+     "version": "8.4.1",
+     "license": "MIT",
+     "type": "library",
+     "points": 972,
+     "maxDev": 0,
+     "skip": 0,
+     "tol": 1e-9
+    }
+   ],
+   "conventions": []
+  },
+  "vwap": {
+   "verified": true,
+   "sources": [
+    {
+     "source": "Fraction (hlc3, reset 00:00 UTC)",
+     "version": "scripts/ref_indicators.py",
+     "license": "dự án",
+     "type": "definition",
+     "points": 1048,
+     "maxDev": 6.37e-16,
+     "skip": 0,
+     "tol": 1e-9
+    },
+    {
+     "source": "technicalindicators VWAP (chạy từng ngày UTC)",
+     "version": "3.1.0",
+     "license": "MIT",
+     "type": "library",
+     "points": 1048,
+     "maxDev": 0,
+     "skip": 0,
+     "tol": 1e-9
+    },
+    {
+     "source": "trading-signals VWAP (chạy từng ngày UTC)",
+     "version": "8.4.1",
+     "license": "MIT",
+     "type": "library",
+     "points": 1048,
+     "maxDev": 0,
+     "skip": 0,
+     "tol": 1e-9
+    }
+   ],
+   "conventions": []
+  },
+  "sar": {
+   "verified": true,
+   "sources": [
+    {
+     "source": "Fraction (Wilder, quy tắc TA-Lib ta_SAR.c)",
+     "version": "scripts/ref_indicators.py",
+     "license": "dự án",
+     "type": "definition",
+     "points": 1044,
+     "maxDev": 3.44e-16,
+     "skip": 0,
+     "tol": 1e-9
+    },
+    {
+     "source": "TA-Lib SAR",
+     "version": "0.8.4",
+     "license": "BSD-2-Clause (TA-Lib C 0.8.4 (Dec  5 2026 00:24:12))",
+     "type": "library",
+     "points": 1044,
+     "maxDev": 2.21e-16,
+     "skip": 0,
+     "tol": 1e-9
+    },
+    {
+     "source": "technicalindicators PSAR (từ nến 60; trước đó khác cách chọn hướng đầu)",
+     "version": "3.1.0",
+     "license": "MIT",
+     "type": "library",
+     "points": 808,
+     "maxDev": 0,
+     "skip": 60,
+     "tol": 1e-9
+    },
+    {
+     "source": "trading-signals PSAR (từ nến 60; trước đó khác cách chọn hướng đầu)",
+     "version": "8.4.1",
+     "license": "MIT",
+     "type": "library",
+     "points": 808,
+     "maxDev": 0,
+     "skip": 60,
+     "tol": 1e-9
+    }
+   ],
+   "conventions": [
+    {
+     "source": "technicalindicators và trading-signals PSAR, 60 nến đầu",
+     "note": "hướng ban đầu chọn khác TA-Lib nên khác nhau tới lần đảo chiều chung đầu tiên, sau đó trùng tuyệt đối",
+     "maxDev": 0.00149,
+     "skip": 1
+    }
+   ]
+  },
+  "supertrend": {
+   "verified": true,
+   "sources": [
+    {
+     "source": "Fraction (công thức ta.supertrend của Pine)",
+     "version": "scripts/ref_indicators.py",
+     "license": "dự án",
+     "type": "definition",
+     "points": 1012,
+     "maxDev": 3.12e-16,
+     "skip": 0,
+     "tol": 1e-9
+    },
+    {
+     "source": "trading-signals SuperTrend",
+     "version": "8.4.1",
+     "license": "MIT",
+     "type": "library",
+     "points": 1012,
+     "maxDev": 1.56e-16,
+     "skip": 0,
+     "tol": 1e-9
+    }
+   ],
+   "conventions": []
+  },
+  "atr": {
+   "verified": true,
+   "sources": [
+    {
+     "source": "Fraction (RMA hạt giống SMA của TR[0..13])",
+     "version": "scripts/ref_indicators.py",
+     "license": "dự án",
+     "type": "definition",
+     "points": 996,
+     "maxDev": 9.45e-15,
+     "skip": 0,
+     "tol": 1e-9
+    },
+    {
+     "source": "TA-Lib ATR (thêm 1 nến giả để cùng hạt giống)",
+     "version": "0.8.4",
+     "license": "BSD-2-Clause (TA-Lib C 0.8.4 (Dec  5 2026 00:24:12))",
+     "type": "library",
+     "points": 996,
+     "maxDev": 7.65e-16,
+     "skip": 0,
+     "tol": 1e-9
+    },
+    {
+     "source": "ta (Python) AverageTrueRange",
+     "version": "0.11.0",
+     "license": "MIT",
+     "type": "library",
+     "points": 996,
+     "maxDev": 0,
+     "skip": 0,
+     "tol": 1e-9
+    },
+    {
+     "source": "trading-signals ATR",
+     "version": "8.4.1",
+     "license": "MIT",
+     "type": "library",
+     "points": 996,
+     "maxDev": 6.86e-16,
+     "skip": 0,
+     "tol": 1e-9
+    }
+   ],
+   "conventions": [
+    {
+     "source": "TA-Lib ATR gốc",
+     "note": "hạt giống TR[1..14] thay vì TR[0..13]; lệch co dần theo (13/14)^k; so từ nến 196 (14x chu kỳ)",
+     "maxDev": 2.25e-7,
+     "skip": 196
+    },
+    {
+     "source": "technicalindicators ATR",
+     "note": "cùng khác biệt hạt giống với TA-Lib gốc; so từ nến 196",
+     "maxDev": 2.25e-7,
+     "skip": 196
+    }
+   ]
+  },
+  "stoch": {
+   "verified": true,
+   "sources": [
+    {
+     "source": "Fraction (ta.stoch + SMA)",
+     "version": "scripts/ref_indicators.py",
+     "license": "dự án",
+     "type": "definition",
+     "points": 1968,
+     "maxDev": 4.93e-14,
+     "skip": 0,
+     "tol": 1e-9
+    },
+    {
+     "source": "TA-Lib STOCH (từ nến 17: TA-Lib căn %K theo %D)",
+     "version": "0.8.4",
+     "license": "BSD-2-Clause (TA-Lib C 0.8.4 (Dec  5 2026 00:24:12))",
+     "type": "library",
+     "points": 1960,
+     "maxDev": 2.44e-14,
+     "skip": 17,
+     "tol": 1e-9
+    },
+    {
+     "source": "ta (Python) StochasticOscillator",
+     "version": "0.11.0",
+     "license": "MIT",
+     "type": "library",
+     "points": 1984,
+     "maxDev": 1.09e-13,
+     "skip": 0,
+     "tol": 1e-9
+    },
+    {
+     "source": "technicalindicators Stochastic",
+     "version": "3.1.0",
+     "license": "MIT",
+     "type": "library",
+     "points": 1984,
+     "maxDev": 1.09e-13,
+     "skip": 0,
+     "tol": 1e-9
+    },
+    {
+     "source": "trading-signals StochasticOscillator (từ nến 17)",
+     "version": "8.4.1",
+     "license": "MIT",
+     "type": "library",
+     "points": 1960,
+     "maxDev": 2.6e-14,
+     "skip": 17,
+     "tol": 1e-9
+    }
+   ],
+   "conventions": []
+  },
+  "obv": {
+   "verified": true,
+   "sources": [
+    {
+     "source": "Fraction (tổng dồn sign(đổi giá)*volume từ nến 1)",
+     "version": "scripts/ref_indicators.py",
+     "license": "dự án",
+     "type": "definition",
+     "points": 1044,
+     "maxDev": 1.62e-13,
+     "skip": 0,
+     "tol": 1e-9
+    },
+    {
+     "source": "TA-Lib OBV (trừ volume nến 0: TA-Lib bắt đầu ở volume_0, Pine ở nến 1)",
+     "version": "0.8.4",
+     "license": "BSD-2-Clause (TA-Lib C 0.8.4 (Dec  5 2026 00:24:12))",
+     "type": "library",
+     "points": 1044,
+     "maxDev": 3.34e-13,
+     "skip": 1,
+     "tol": 1e-9
+    },
+    {
+     "source": "technicalindicators OBV",
+     "version": "3.1.0",
+     "license": "MIT",
+     "type": "library",
+     "points": 1044,
+     "maxDev": 0,
+     "skip": 1,
+     "tol": 1e-9
+    },
+    {
+     "source": "trading-signals OBV",
+     "version": "8.4.1",
+     "license": "MIT",
+     "type": "library",
+     "points": 1044,
+     "maxDev": 0,
+     "skip": 0,
+     "tol": 1e-9
+    }
+   ],
+   "conventions": []
+  },
+  "cci": {
+   "verified": true,
+   "sources": [
+    {
+     "source": "Fraction (hlc3, độ lệch tuyệt đối trung bình, hằng số 0.015)",
+     "version": "scripts/ref_indicators.py",
+     "license": "dự án",
+     "type": "definition",
+     "points": 972,
+     "maxDev": 1.61e-11,
+     "skip": 0,
+     "tol": 1e-9
+    },
+    {
+     "source": "TA-Lib CCI",
+     "version": "0.8.4",
+     "license": "BSD-2-Clause (TA-Lib C 0.8.4 (Dec  5 2026 00:24:12))",
+     "type": "library",
+     "points": 972,
+     "maxDev": 5.76e-12,
+     "skip": 0,
+     "tol": 1e-9
+    },
+    {
+     "source": "ta (Python) CCIIndicator",
+     "version": "0.11.0",
+     "license": "MIT",
+     "type": "library",
+     "points": 972,
+     "maxDev": 1.15e-11,
+     "skip": 0,
+     "tol": 1e-9
+    },
+    {
+     "source": "technicalindicators CCI",
+     "version": "3.1.0",
+     "license": "MIT",
+     "type": "library",
+     "points": 972,
+     "maxDev": 6.27e-12,
+     "skip": 0,
+     "tol": 1e-9
+    },
+    {
+     "source": "trading-signals CCI",
+     "version": "8.4.1",
+     "license": "MIT",
+     "type": "library",
+     "points": 972,
+     "maxDev": 5.76e-12,
+     "skip": 0,
+     "tol": 1e-9
+    }
+   ],
+   "conventions": []
+  },
+  "bb": {
+   "verified": true,
+   "sources": [
+    {
+     "source": "Fraction (độ lệch chuẩn tổng thể)",
+     "version": "scripts/ref_indicators.py",
+     "license": "dự án",
+     "type": "definition",
+     "points": 2916,
+     "maxDev": 7.33e-16,
+     "skip": 0,
+     "tol": 1e-9
+    },
+    {
+     "source": "TA-Lib BBANDS",
+     "version": "0.8.4",
+     "license": "BSD-2-Clause (TA-Lib C 0.8.4 (Dec  5 2026 00:24:12))",
+     "type": "library",
+     "points": 2916,
+     "maxDev": 3.75e-15,
+     "skip": 0,
+     "tol": 1e-9
+    },
+    {
+     "source": "technicalindicators BollingerBands",
+     "version": "3.1.0",
+     "license": "MIT",
+     "type": "library",
+     "points": 2916,
+     "maxDev": 7.98e-16,
+     "skip": 0,
+     "tol": 1e-9
+    },
+    {
+     "source": "trading-signals BollingerBands",
+     "version": "8.4.1",
+     "license": "MIT",
+     "type": "library",
+     "points": 2916,
+     "maxDev": 6.3e-16,
+     "skip": 0,
+     "tol": 1e-9
+    }
+   ],
+   "conventions": []
+  },
+  "sr": {
+   "verified": false,
+   "sources": [],
+   "conventions": [],
+   "note": "Không có phép tính ở web-v2 (cần endpoint engine, ENGINE_PIVOT_AVAILABLE=false); engine Python có pivot nhưng mới đối chiếu một nguồn (Fraction), nên không gắn nhãn."
+  },
+  "volume": {
+   "verified": true,
+   "sources": [
+    {
+     "source": "Fraction (expected.json: volume và volume*close)",
+     "version": "scripts/ref_indicators.py",
+     "license": "dự án",
+     "type": "definition",
+     "points": 2096,
+     "maxDev": 2.94e-16,
+     "skip": 0,
+     "tol": 1e-9
+    },
+    {
+     "source": "CSV nến OKX gốc (đọc lại độc lập từ file)",
+     "version": "scripts/ref_indicators.py",
+     "license": "dự án",
+     "type": "definition",
+     "points": 2096,
+     "maxDev": 0,
+     "skip": 0,
+     "tol": 1e-9
+    }
+   ],
+   "conventions": []
+  },
+  "rsi": {
+   "verified": true,
+   "sources": [
+    {
+     "source": "Fraction (Wilder, hạt giống SMA)",
+     "version": "scripts/ref_indicators.py",
+     "license": "dự án",
+     "type": "definition",
+     "points": 992,
+     "maxDev": 1.12e-14,
+     "skip": 0,
+     "tol": 1e-9
+    },
+    {
+     "source": "TA-Lib RSI",
+     "version": "0.8.4",
+     "license": "BSD-2-Clause (TA-Lib C 0.8.4 (Dec  5 2026 00:24:12))",
+     "type": "library",
+     "points": 992,
+     "maxDev": 5.5e-15,
+     "skip": 0,
+     "tol": 1e-9
+    },
+    {
+     "source": "trading-signals RSI",
+     "version": "8.4.1",
+     "license": "MIT",
+     "type": "library",
+     "points": 992,
+     "maxDev": 6.77e-15,
+     "skip": 0,
+     "tol": 1e-9
+    },
+    {
+     "source": "technicalindicators RSI (thư viện làm tròn 2 chữ số, so với ngưỡng 0.005)",
+     "version": "3.1.0",
+     "license": "MIT",
+     "type": "library",
+     "points": 992,
+     "maxDev": 0.00499,
+     "skip": 0,
+     "tol": 0.0050000010000000004
+    }
+   ],
+   "conventions": []
+  },
+  "macd": {
+   "verified": true,
+   "sources": [
+    {
+     "source": "Fraction (EMA hạt giống SMA)",
+     "version": "scripts/ref_indicators.py",
+     "license": "dự án",
+     "type": "definition",
+     "points": 2780,
+     "maxDev": 1.29e-11,
+     "skip": 0,
+     "tol": 1e-9
+    },
+    {
+     "source": "TA-Lib EMA ghép (EMA12-EMA26, EMA9 của line)",
+     "version": "0.8.4",
+     "license": "BSD-2-Clause (TA-Lib C 0.8.4 (Dec  5 2026 00:24:12))",
+     "type": "library",
+     "points": 2780,
+     "maxDev": 1.57e-11,
+     "skip": 0,
+     "tol": 1e-9
+    },
+    {
+     "source": "technicalindicators MACD",
+     "version": "3.1.0",
+     "license": "MIT",
+     "type": "library",
+     "points": 2780,
+     "maxDev": 1.46e-11,
+     "skip": 0,
+     "tol": 1e-9
+    }
+   ],
+   "conventions": [
+    {
+     "source": "TA-Lib MACD gốc",
+     "note": "EMA nhanh gieo ở nến 25 thay vì nến 11 nên lệch co dần; so từ nến 260 (10x chu kỳ chậm)",
+     "maxDev": 3.92e-12,
+     "skip": 260
+    }
+   ]
+  }
+ }
+}

@@ -1,0 +1,97 @@
+{
+  "source": "ECB reference rates qua Frankfurter API v2 (providers=ecb); giá hiển thị là MÔ PHỎNG, không phải giá liên ngân hàng thời gian thực",
+  "ecb_date": "2026-12-21",
+  "fetched_at": "2026-12-22T05:12:16Z",
+  "eur_rates": {
+    "AUD": "1.6517",
+    "CAD": "1.5431",
+    "CHF": "0.9277",
+    "EUR": "1",
+    "GBP": "0.83743",
+    "JPY": "173.05",
+    "NZD": "1.9953",
+    "USD": "1.0707"
+  },
+  "pairs": {
+    "EURUSD": {
+      "base": "EUR",
+      "quote": "USD",
+      "rate": "1.07070",
+      "decimals": 5,
+      "spread_pips": "1.0",
+      "vol_permille": 1000
+    },
+    "GBPUSD": {
+      "base": "GBP",
+      "quote": "USD",
+      "rate": "1.27855",
+      "decimals": 5,
+      "spread_pips": "1.2",
+      "vol_permille": 1050
+    },
+    "USDJPY": {
+      "base": "USD",
+      "quote": "JPY",
+      "rate": "161.623",
+      "decimals": 3,
+      "spread_pips": "1.0",
+      "vol_permille": 1000
+    },
+    "AUDUSD": {
+      "base": "AUD",
+      "quote": "USD",
+      "rate": "0.64824",
+      "decimals": 5,
+      "spread_pips": "1.2",
+      "vol_permille": 1100
+    },
+    "USDCAD": {
+      "base": "USD",
+      "quote": "CAD",
+      "rate": "1.44121",
+      "decimals": 5,
+      "spread_pips": "1.5",
+      "vol_permille": 950
+    },
+    "USDCHF": {
+      "base": "USD",
+      "quote": "CHF",
+      "rate": "0.86644",
+      "decimals": 5,
+      "spread_pips": "1.5",
+      "vol_permille": 900
+    },
+    "NZDUSD": {
+      "base": "NZD",
+      "quote": "USD",
+      "rate": "0.53661",
+      "decimals": 5,
+      "spread_pips": "1.6",
+      "vol_permille": 1100
+    },
+    "EURJPY": {
+      "base": "EUR",
+      "quote": "JPY",
+      "rate": "173.050",
+      "decimals": 3,
+      "spread_pips": "1.8",
+      "vol_permille": 1100
+    },
+    "GBPJPY": {
+      "base": "GBP",
+      "quote": "JPY",
+      "rate": "206.644",
+      "decimals": 3,
+      "spread_pips": "2.5",
+      "vol_permille": 1150
+    },
+    "EURGBP": {
+      "base": "EUR",
+      "quote": "GBP",
+      "rate": "0.83743",
+      "decimals": 5,
+      "spread_pips": "1.5",
+      "vol_permille": 600
+    }
+  }
+}

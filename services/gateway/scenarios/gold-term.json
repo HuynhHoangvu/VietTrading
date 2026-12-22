@@ -1,0 +1,16 @@
+{
+  "name": "gold-term",
+  "note": "Vàng mô phỏng, cùng đường giá với gold-drop. XAU-USD là giá cơ sở. Hai kỳ hạn lệch CỐ ĐỊNH so với XAU-USD ở mọi tick (bid, ask, last): XAU-USD-26Z = XAU-USD + 6.00, XAU-USD-27M = XAU-USD + 12.00 (contango, kỳ hạn xa cao hơn). Giá mô phỏng, không phải giá thật của sàn nào.",
+  "tick_ms": 1000,
+  "steps": [
+    {"symbol": "XAU-USD", "bid": "2000.00", "ask": "2000.50", "hold": 3, "also": [{"symbol": "XAU-USD-26Z", "basis": "6.00"}, {"symbol": "XAU-USD-27M", "basis": "12.00"}]},
+    {"gate": "rise"},
+    {"symbol": "XAU-USD", "bid": "2005.00", "ask": "2005.50", "also": [{"symbol": "XAU-USD-26Z", "basis": "6.00"}, {"symbol": "XAU-USD-27M", "basis": "12.00"}]},
+    {"symbol": "XAU-USD", "bid": "2010.00", "ask": "2010.50", "also": [{"symbol": "XAU-USD-26Z", "basis": "6.00"}, {"symbol": "XAU-USD-27M", "basis": "12.00"}]},
+    {"gate": "drop"},
+    {"symbol": "XAU-USD", "bid": "1950.00", "ask": "1950.50", "also": [{"symbol": "XAU-USD-26Z", "basis": "6.00"}, {"symbol": "XAU-USD-27M", "basis": "12.00"}]},
+    {"symbol": "XAU-USD", "bid": "1900.00", "ask": "1900.50", "also": [{"symbol": "XAU-USD-26Z", "basis": "6.00"}, {"symbol": "XAU-USD-27M", "basis": "12.00"}]},
+    {"gate": "stop_out"},
+    {"symbol": "XAU-USD", "bid": "1850.00", "ask": "1850.50", "also": [{"symbol": "XAU-USD-26Z", "basis": "6.00"}, {"symbol": "XAU-USD-27M", "basis": "12.00"}]}
+  ]
+}

@@ -1,0 +1,47 @@
+@import "tailwindcss";
+@import "./tokens.light.css";
+@import "./tokens.dark.css";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme inline {
+  --color-brand: var(--brand);
+  --color-brand-dark: var(--brand-dark);
+  --color-brand-soft: var(--brand-soft);
+  --color-on-brand: var(--on-brand);
+  --color-brand-text: var(--brand-text);
+  --color-bg: var(--bg);
+  --color-bg-alt: var(--bg-alt);
+  --color-line: var(--border);
+  --color-fg: var(--text);
+  --color-muted: var(--text-muted);
+  --color-up: var(--up);
+  --color-down: var(--down);
+  --color-ref: var(--ref);
+  --color-book-up: var(--book-up);
+  --color-book-down: var(--book-down);
+  --color-warn: var(--warn);
+  --color-on-warn: var(--on-warn);
+  --color-overlay: var(--overlay);
+  /* Giao diện vuông vức kiểu sàn giao dịch: mọi rounded-* (trừ rounded-full cho chấm, công tắc) chỉ còn 0 đến 2 px. */
+  --radius-xs: 0px;
+  --radius-sm: 1px;
+  --radius-md: 2px;
+  --radius-lg: 2px;
+  --radius-xl: 2px;
+  --radius-2xl: 2px;
+  --radius-3xl: 2px;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, "Segoe UI", Roboto, sans-serif;
+}
+
+html, body { background: var(--bg); color: var(--text); }
+body { font-family: var(--font-sans); -webkit-text-size-adjust: 100%; font-size: 14px; overflow-x: hidden; }
+.num { font-variant-numeric: tabular-nums; }
+:focus-visible { outline: 2px solid var(--brand-text); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }
+/* Chiều cao còn lại dưới thanh Live (h-9 = 2.25rem); --bar-h = 0 khi không có thanh (tài khoản demo). Viết ở đây vì calc() trong class Tailwind dễ sai khoảng trắng. */
+.h-below-demo { height: calc(100dvh - var(--bar-h, 2.25rem)); }
+@media (min-width: 1024px) { .lg\:h-below-demo { height: calc(100dvh - var(--bar-h, 2.25rem)); } }
+
+/* Quy ước màu tăng/giảm đảo (Cài đặt > Giao diện): đỏ tăng, xanh giảm. Giá trị lấy từ hai bộ token sáng/tối. */
+html[data-colors="reverse"] { --up: #CC2A2A; --down: #0B7A3B; }
+html.dark[data-colors="reverse"] { --up: #EB4763; --down: #35BF63; }

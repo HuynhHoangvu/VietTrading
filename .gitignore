@@ -1,0 +1,45 @@
+.env
+.env.local
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+user_data/tradesv3*.sqlite
+data/*.db
+data/generated_charts/
+.superpowers/
+user_data/data/
+user_data/backtest_results/*.zip
+user_data/backtest_results/*.feather
+user_data/backtest_results/*.json
+
+# platform
+node_modules/
+.next/
+.hypothesis/
+*.feather
+*.sqlite
+*.log
+*.zip
+.env.*
+!.env.example
+services/gateway/gateway
+services/gateway/gateway.exe
+user_data/*.csv
+# tài liệu nghiên cứu không thuộc nền tảng
+docs/knowledge/
+docs/Chiến thuật mới/
+docs/HUONG_DAN_BAN_GIAO_ANTIGRAVITY_DOC_TAI_LIEU.md
+docs/SALE_WEB_HETZNER_MIGRATION_GUIDE.md
+docs/CLI_CONNECTION_GUIDE.md
+
+# video demo tự quay
+web-v2/demo/out/
+web-v2/demo/voice/
+
+# Google OAuth client secrets (never commit)
+client_secret_*.json
+
+# Ảnh test tự sinh
+web-v2/e2e-screenshots/

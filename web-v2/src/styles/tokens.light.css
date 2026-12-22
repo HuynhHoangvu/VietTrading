@@ -1,0 +1,11 @@
+/* Bộ token SÁNG. Nguồn màu duy nhất cho giao diện (cùng danh sách khoá với tokens.dark.css, có test).
+   Thương hiệu và nền khớp contracts/design-tokens.json (trắng và đỏ đô). Mọi giá trị là hex để test tương phản đọc được. */
+:root {
+  --brand: #7B2D26; --brand-dark: #5A1F1A; --brand-soft: #F6ECEA; --on-brand: #FFFFFF; --brand-text: #7B2D26;
+  --bg: #FFFFFF; --bg-alt: #FAF7F5; --border: #E8E1DD; --text: #1F1A19; --text-muted: #6B625F;
+  --up: #0B7A3B; --down: #CC2A2A; --ref: #9A5B00;
+  --book-up: #E3F1E8; --book-down: #FCEDED;
+  --warn: #FFB020; --on-warn: #1F1A19; --overlay: #1F1A1980;
+  --series-1: #00838F; --series-2: #C43E00; --series-3: #B36B00; --series-4: #C2185B; --series-5: #6A3FB0; --series-6: #0B7A3B; --series-7: #2A5DB0; --series-8: #1F1A19;
+  color-scheme: light;
+}

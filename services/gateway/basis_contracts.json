@@ -1,0 +1,12 @@
+{
+  "note": "Vàng kỳ hạn = giá mới nhất của XAU-USDT-SWAP (OKX) x (1 + basis). basis = annual_pct/100 x số ngày lịch (UTC) còn lại tới đáo hạn / 365; hợp đồng vĩnh cửu (expiry null) có basis 0. Đây là chênh lệch kỳ hạn TÍNH TOÁN theo công thức, không phải giá niêm yết của CME. Dùng chung cho gateway (Go), API và bộ đồng bộ nến (Python). Đổi kỳ hạn: sửa ở đây và ở TERM_CONTRACTS trong services/collector/seed.py (test kiểm hai nơi khớp nhau). Mã tháng theo quy ước CME: G = 02, J = 04, K = 05, M = 06, N = 07, Q = 08, U = 09, V = 10, Z = 12.",
+  "base": "XAU-USDT-SWAP",
+  "annual_pct": "4",
+  "decimals": 2,
+  "legs": [
+    {"symbol": "XAU-USD", "expiry": null},
+    {"symbol": "XAU-USD-26Z", "expiry": "2026-12-31"},
+    {"symbol": "XAU-USD-27G", "expiry": "2027-02-28"},
+    {"symbol": "XAU-USD-27M", "expiry": "2027-06-30"}
+  ]
+}

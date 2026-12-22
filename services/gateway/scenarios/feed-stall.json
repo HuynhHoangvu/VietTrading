@@ -1,0 +1,9 @@
+{
+  "name": "feed-stall",
+  "tick_ms": 1000,
+  "steps": [
+    {"symbol": "XAU-USD", "bid": "2000.00", "ask": "2000.50", "hold": 3},
+    {"gate": "stall"},
+    {"stall": true}
+  ]
+}

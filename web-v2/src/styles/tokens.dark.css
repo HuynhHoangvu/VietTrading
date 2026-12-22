@@ -1,0 +1,11 @@
+/* Bộ token TỐI (mặc định cho mọi trang). Nền, đường kẻ, chữ phụ, tăng/giảm ĐO TỪ ẢNH THAM CHIẾU màn giao dịch (1920x1080);
+   mục ghi "chưa đo" là chọn tay. Cùng danh sách khoá với tokens.light.css (test tương phản AA và test khớp khoá). */
+.dark {
+  --brand: #A8382F; --brand-dark: #8A2B24; --brand-soft: #2A1816; --on-brand: #FFFFFF; --brand-text: #F0A39B; /* thương hiệu: chưa đo, giữ đỏ đô */
+  --bg: #000000; --bg-alt: #111213; --border: #232526; --text: #FFFFFF; --text-muted: #8C8C8D; /* đo; bg-alt chưa đo */
+  --up: #35BF63; --down: #EB4763; --ref: #FFA726; /* chữ giá tăng, giảm, đường hỗ trợ: đo */
+  --book-up: #052510; --book-down: #290A10; /* thanh độ sâu mua, bán: đo */
+  --warn: #FFA726; --on-warn: #1A1100; --overlay: #000000B3;
+  --series-1: #27C6DA; --series-2: #E65000; --series-3: #FFA726; --series-4: #EC407A; --series-5: #9F85E0; --series-6: #35BF63; --series-7: #5B9BD5; --series-8: #FFFFFF; /* 1-4 đo từ HTML (EMA20, EMA30, hỗ trợ, kháng cự) */
+  color-scheme: dark;
+}

@@ -1,0 +1,78 @@
+{
+ "code": "0",
+ "data": [
+  {
+   "instId": "ETH-USD-270326",
+   "instType": "FUTURES",
+   "markPx": "1488.52",
+   "ts": "1797870850320"
+  },
+  {
+   "instId": "BTC-USD-270326",
+   "instType": "FUTURES",
+   "markPx": "45520.2",
+   "ts": "1797870850320"
+  },
+  {
+   "instId": "ETH-USD-270625",
+   "instType": "FUTURES",
+   "markPx": "1502.05",
+   "ts": "1797870850320"
+  },
+  {
+   "instId": "ETH-USD-270924",
+   "instType": "FUTURES",
+   "markPx": "1516.88",
+   "ts": "1797870850320"
+  },
+  {
+   "instId": "BTC-USD-270625",
+   "instType": "FUTURES",
+   "markPx": "45943.9",
+   "ts": "1797870850320"
+  },
+  {
+   "instId": "BTC-USD-270924",
+   "instType": "FUTURES",
+   "markPx": "46461.4",
+   "ts": "1797870850320"
+  },
+  {
+   "instId": "BTC-USD-271231",
+   "instType": "FUTURES",
+   "markPx": "46986.2",
+   "ts": "1797870850320"
+  },
+  {
+   "instId": "ETH-USD-271231",
+   "instType": "FUTURES",
+   "markPx": "1535.37",
+   "ts": "1797870850320"
+  },
+  {
+   "instId": "BTC-USD-270129",
+   "instType": "FUTURES",
+   "markPx": "45272.9",
+   "ts": "1797870850320"
+  },
+  {
+   "instId": "ETH-USD-270129",
+   "instType": "FUTURES",
+   "markPx": "1480.94",
+   "ts": "1797870850320"
+  },
+  {
+   "instId": "BTC-USD-261225",
+   "instType": "FUTURES",
+   "markPx": "45157.2",
+   "ts": "1797870850320"
+  },
+  {
+   "instId": "ETH-USD-261225",
+   "instType": "FUTURES",
+   "markPx": "1478.41",
+   "ts": "1797870850320"
+  }
+ ],
+ "msg": ""
+}

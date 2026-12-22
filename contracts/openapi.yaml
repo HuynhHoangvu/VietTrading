@@ -1,0 +1,1863 @@
+openapi: 3.0.3
+info:
+  title: Nền tảng môi giới phái sinh hàng hoá (mô phỏng)
+  version: 1.0.0
+  description: |
+    HỢP ĐỒNG API v1. Gói api cài đặt, gói web và gateway dựa vào đây. Chỉ đổi qua người nghiệm thu.
+    Quy ước: giờ UTC (ISO 8601); tiền và giá là CHUỖI số thập phân (không dùng số thực JSON, tránh sai số);
+    lệnh ghi tiền và đặt lệnh BẮT BUỘC có header Idempotency-Key; lỗi theo mẫu Problem (RFC 7807). Idempotency-Key tái dùng với nội dung khác trả 422, đang xử lý song song trả 409; tái dùng cùng nội dung trả lại phản hồi cũ kèm header Idempotent-Replayed.
+    Phân quyền: client chỉ thấy dữ liệu của mình; ib thấy chính mình và cấp dưới trong cây IB; manager và admin theo vai trò.
+servers:
+  - url: /v1
+tags:
+  - {name: auth}
+  - {name: crm}
+  - {name: ledger}
+  - {name: trading}
+  - {name: market}
+  - {name: signals}
+  - {name: news}
+  - {name: reports}
+  - {name: security}
+  - {name: analysis}
+  - {name: payments}
+  - {name: staff}
+  - {name: system}
+security:
+  - bearer: []
+paths:
+  /health:
+    get:
+      tags: [system]
+      security: []
+      summary: Kiểm tra sống
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/Health'}}}}
+  /auth/login:
+    post:
+      tags: [auth]
+      security: []
+      summary: Đăng nhập
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/LoginRequest'}}}
+      responses:
+        '422': {$ref: '#/components/responses/Problem'}
+        '200': {description: 'Token; hoặc thử thách hai bước nếu tài khoản bật 2FA', content: {application/json: {schema: {oneOf: [{$ref: '#/components/schemas/TokenPair'}, {$ref: '#/components/schemas/MfaChallenge'}]}}}}
+        '401': {$ref: '#/components/responses/Problem'}
+        '429': {$ref: '#/components/responses/Problem'}
+  /auth/register:
+    post:
+      tags: [auth]
+      security: []
+      summary: Tạo tài khoản khách (vai trò client, kèm một tài khoản Live số dư 0). Trả luôn cặp token như đăng nhập
+      description: Chưa xác minh email (chưa có dịch vụ gửi thư). Giới hạn tần suất theo IP. Mật khẩu tối thiểu 10 ký tự, không trùng email, không nằm trong danh sách mật khẩu phổ biến.
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/RegisterRequest'}}}
+      responses:
+        '201': {description: Đã tạo, content: {application/json: {schema: {$ref: '#/components/schemas/TokenPair'}}}}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+        '429': {$ref: '#/components/responses/Problem'}
+  /auth/providers:
+    get:
+      tags: [auth]
+      security: []
+      summary: Cách đăng nhập nào đang bật (giao diện dùng để hiện hoặc ẩn nút Google)
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/AuthProviders'}}}}
+  /auth/google/start:
+    post:
+      tags: [auth]
+      security: []
+      summary: Bắt đầu đăng nhập Google (OAuth 2.0 mã uỷ quyền + PKCE). Trả địa chỉ để chuyển hướng trình duyệt
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/GoogleStart'}}}}
+        '429': {$ref: '#/components/responses/Problem'}
+        '503': {$ref: '#/components/responses/Problem'}
+  /auth/google/exchange:
+    post:
+      tags: [auth]
+      security: []
+      summary: Đổi mã Google (từ trang callback) lấy cặp token. Tạo tài khoản khách mới nếu chưa có
+      description: Không tự liên kết với tài khoản email và mật khẩu đã có (tránh chiếm tài khoản khi email chưa xác minh); trả account_exists_password.
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/GoogleExchange'}}}
+      responses:
+        '200': {description: Token, content: {application/json: {schema: {$ref: '#/components/schemas/TokenPair'}}}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '429': {$ref: '#/components/responses/Problem'}
+        '503': {$ref: '#/components/responses/Problem'}
+  /auth/refresh:
+    post:
+      tags: [auth]
+      security: []
+      summary: Đổi refresh token lấy cặp token mới (refresh token dùng một lần, có thể thu hồi)
+      requestBody:
+        required: true
+        content: {application/json: {schema: {type: object, required: [refresh_token], properties: {refresh_token: {type: string}}}}}
+      responses:
+        '200': {description: Token, content: {application/json: {schema: {$ref: '#/components/schemas/TokenPair'}}}}
+        '401': {$ref: '#/components/responses/Problem'}
+  /auth/logout:
+    post:
+      tags: [auth]
+      summary: Thu hồi phiên hiện tại
+      responses:
+        '401': {$ref: '#/components/responses/Problem'}
+        '204': {description: Đã thu hồi}
+  /me:
+    get:
+      tags: [auth]
+      summary: Thông tin người dùng hiện tại
+      responses:
+        '401': {$ref: '#/components/responses/Problem'}
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/User'}}}}
+    patch:
+      tags: [auth]
+      summary: Sửa hồ sơ của chính mình (họ tên, số điện thoại; số điện thoại rỗng = xoá)
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/ProfileUpdate'}}}
+      responses:
+        '401': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+        '200': {description: Hồ sơ sau khi sửa, content: {application/json: {schema: {$ref: '#/components/schemas/User'}}}}
+  /me/password:
+    post:
+      tags: [auth]
+      summary: Đổi mật khẩu. Đúng mật khẩu hiện tại thì đổi, mọi phiên ở thiết bị khác bị thu hồi
+      description: Mật khẩu mới theo cùng quy tắc đăng ký (tối thiểu 10 ký tự, có chữ và số, không phổ biến, không chứa phần tên email) và khác mật khẩu cũ. Tối đa 5 lần mỗi 15 phút.
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/PasswordChange'}}}
+      responses:
+        '204': {description: Đã đổi}
+        '401': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+        '429': {$ref: '#/components/responses/Problem'}
+  /me/sessions/revoke-others:
+    post:
+      tags: [auth]
+      summary: Đăng xuất mọi thiết bị khác (giữ phiên hiện tại)
+      responses:
+        '200': {description: Số phiên đã thu hồi, content: {application/json: {schema: {type: object, required: [revoked], properties: {revoked: {type: integer}}}}}}
+        '401': {$ref: '#/components/responses/Problem'}
+  /customers:
+    get:
+      tags: [crm]
+      summary: Danh sách khách hàng trong phạm vi quyền
+      parameters:
+        - {$ref: '#/components/parameters/Page'}
+        - {$ref: '#/components/parameters/PageSize'}
+        - {name: q, in: query, schema: {type: string}, description: Tìm theo tên hoặc email}
+        - {name: ib_user_id, in: query, schema: {type: integer}, description: 'Chỉ khách thuộc nhánh IB này (trực tiếp hoặc cấp dưới); phải nằm trong phạm vi quyền của người gọi'}
+      responses:
+        '401': {$ref: '#/components/responses/Problem'}
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/CustomerPage'}}}}
+        '403': {$ref: '#/components/responses/Problem'}
+    post:
+      tags: [crm]
+      summary: Tạo khách hàng (admin, manager, ib)
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/CustomerCreate'}}}
+      responses:
+        '401': {$ref: '#/components/responses/Problem'}
+        '201': {description: Đã tạo, content: {application/json: {schema: {$ref: '#/components/schemas/Customer'}}}}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /customers/{id}:
+    get:
+      tags: [crm]
+      summary: 'Hồ sơ khách hàng: thông tin, IB phụ trách, tài khoản giao dịch, tóm tắt yêu cầu nạp/rút. Khách ngoài phạm vi quyền trả 404 (không lộ sự tồn tại) hoặc 403 forbidden_scope'
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '401': {$ref: '#/components/responses/Problem'}
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/CustomerDetail'}}}}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+  /ib/tree:
+    get:
+      tags: [crm]
+      summary: Cây IB của người gọi (chính mình và toàn bộ cấp dưới)
+      responses:
+        '401': {$ref: '#/components/responses/Problem'}
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/IbNode'}}}}}
+  /ib/commissions:
+    get:
+      tags: [crm]
+      summary: Hoa hồng của người gọi, lọc theo kỳ
+      parameters:
+        - {name: from, in: query, schema: {type: string, format: date}}
+        - {name: to, in: query, schema: {type: string, format: date}}
+        - {$ref: '#/components/parameters/Page'}
+        - {$ref: '#/components/parameters/PageSize'}
+      responses:
+        '401': {$ref: '#/components/responses/Problem'}
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/CommissionPage'}}}}
+  /ledger/balance:
+    get:
+      tags: [ledger]
+      summary: Số dư và ký quỹ của tài khoản giao dịch
+      parameters:
+        - {name: account_id, in: query, required: true, schema: {type: integer}}
+      responses:
+        '401': {$ref: '#/components/responses/Problem'}
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/AccountSummary'}}}}
+  /ledger/entries:
+    get:
+      tags: [ledger]
+      summary: Sao kê sổ cái
+      parameters:
+        - {name: account_id, in: query, required: true, schema: {type: integer}}
+        - {$ref: '#/components/parameters/Page'}
+        - {$ref: '#/components/parameters/PageSize'}
+      responses:
+        '401': {$ref: '#/components/responses/Problem'}
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/LedgerPage'}}}}
+  /funding-requests:
+    get:
+      tags: [ledger]
+      summary: Danh sách yêu cầu nạp/rút
+      parameters:
+        - {name: status, in: query, schema: {$ref: '#/components/schemas/FundingStatus'}}
+        - {name: kind, in: query, schema: {type: string, enum: [deposit, withdrawal]}}
+        - {name: user_id, in: query, schema: {type: integer}, description: 'Chỉ yêu cầu của khách này (phải trong phạm vi quyền)'}
+        - {name: ib_user_id, in: query, schema: {type: integer}, description: Chỉ khách thuộc nhánh IB này}
+        - {name: from, in: query, schema: {type: string, format: date}, description: 'Theo requested_at, từ ngày (UTC, gồm)'}
+        - {name: to, in: query, schema: {type: string, format: date}, description: 'Theo requested_at, đến ngày (UTC, gồm)'}
+        - {$ref: '#/components/parameters/Page'}
+        - {$ref: '#/components/parameters/PageSize'}
+      responses:
+        '401': {$ref: '#/components/responses/Problem'}
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/FundingPage'}}}}
+        '403': {$ref: '#/components/responses/Problem'}
+    post:
+      tags: [ledger]
+      summary: Tạo yêu cầu nạp hoặc rút
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/FundingCreate'}}}
+      responses:
+        '401': {$ref: '#/components/responses/Problem'}
+        '201': {description: Đã tạo, content: {application/json: {schema: {$ref: '#/components/schemas/FundingRequest'}}}}
+        '200': {description: 'Cùng Idempotency-Key đã xử lý, trả lại kết quả cũ', content: {application/json: {schema: {$ref: '#/components/schemas/FundingRequest'}}}}
+        '422': {$ref: '#/components/responses/Problem'}
+  /funding-requests/{id}/decision:
+    post:
+      tags: [ledger]
+      summary: 'Duyệt hoặc từ chối (manager, admin; risk chỉ khoản dưới ngưỡng bốn mắt FOUR_EYES_USD, mặc định 10000, vượt thì 403 four_eyes_required). Duyệt ghi bút toán kép trong cùng giao dịch'
+      parameters: [{$ref: '#/components/parameters/Id'}, {$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/FundingDecision'}}}
+      responses:
+        '401': {$ref: '#/components/responses/Problem'}
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/FundingRequest'}}}}
+        '409': {description: Trạng thái không cho phép chuyển, content: {application/problem+json: {schema: {$ref: '#/components/schemas/Problem'}}}}
+        '422': {$ref: '#/components/responses/Problem'}
+  /staff/users:
+    get:
+      tags: [staff]
+      summary: Danh sách nhân viên (admin; manager chỉ thấy vai trò support để phân công khách)
+      parameters:
+        - {name: role, in: query, schema: {type: string, enum: [admin, manager, ib, support, risk]}}
+        - {name: status, in: query, schema: {type: string, enum: [active, locked, closed]}}
+        - {name: q, in: query, schema: {type: string, maxLength: 100}}
+        - {$ref: '#/components/parameters/Page'}
+        - {$ref: '#/components/parameters/PageSize'}
+      responses:
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/StaffUserPage'}}}}
+    post:
+      tags: [staff]
+      summary: Tạo nhân viên (admin). Vai trò ib tạo luôn nút IB và mã giới thiệu
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/StaffCreate'}}}
+      responses:
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '201': {description: Đã tạo, content: {application/json: {schema: {$ref: '#/components/schemas/StaffUser'}}}}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /staff/users/{id}:
+    patch:
+      tags: [staff]
+      summary: Đổi vai trò hoặc khóa/mở nhân viên (admin). Không tự đổi chính mình; khóa có hiệu lực ngay
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/StaffPatch'}}}
+      responses:
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/StaffUser'}}}}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /customers/{id}/assignment:
+    put:
+      tags: [staff]
+      summary: Phân công khách cho nhân viên CRM (manager, admin). support_user_id null để bỏ phân công
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {type: object, properties: {support_user_id: {type: integer, nullable: true}}}}}
+      responses:
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '200': {description: OK, content: {application/json: {schema: {type: object, properties: {user_id: {type: integer}, assigned_to: {type: integer, nullable: true}}}}}}
+        '404': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /referral/{code}:
+    get:
+      tags: [staff]
+      summary: Kiểm tra mã giới thiệu (công khai, giới hạn tốc độ). Trả tên IB đã che
+      security: []
+      parameters: [{name: code, in: path, required: true, schema: {type: string, minLength: 4, maxLength: 12}}]
+      responses:
+        '200': {description: Mã đúng, content: {application/json: {schema: {type: object, required: [valid, ib_name], properties: {valid: {type: boolean}, ib_name: {type: string}}}}}}
+        '404': {$ref: '#/components/responses/Problem'}
+        '429': {$ref: '#/components/responses/Problem'}
+  /audit-log:
+    get:
+      tags: [staff]
+      summary: Nhật ký kiểm toán (admin, manager; risk chỉ thấy hành động rủi ro, giao dịch, nạp/rút, tài khoản)
+      parameters:
+        - {name: action, in: query, schema: {type: string, maxLength: 64}, description: Tiền tố hành động}
+        - {name: actor_user_id, in: query, schema: {type: integer, minimum: 1}}
+        - {name: entity_type, in: query, schema: {type: string, maxLength: 64}}
+        - {$ref: '#/components/parameters/Page'}
+        - {$ref: '#/components/parameters/PageSize'}
+      responses:
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/AuditPage'}}}}
+  /risk/accounts:
+    get:
+      tags: [staff]
+      summary: Tài khoản live đang có vị thế, xếp theo mức ký quỹ thấp nhất (admin, manager, risk)
+      parameters: [{name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 200, default: 50}}]
+      responses:
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '200': {description: OK, content: {application/json: {schema: {type: object, required: [items, total], properties: {total: {type: integer}, items: {type: array, items: {$ref: '#/components/schemas/RiskAccount'}}}}}}}
+  /risk/accounts/{id}/freeze:
+    post:
+      tags: [staff]
+      summary: Đóng băng (suspended) hoặc mở lại tài khoản giao dịch, bắt buộc có lý do, ghi kiểm toán (admin, manager, risk)
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {type: object, required: [freeze, reason], properties: {freeze: {type: boolean}, reason: {type: string, minLength: 3, maxLength: 255}}}}}
+      responses:
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '200': {description: OK, content: {application/json: {schema: {type: object, properties: {account_id: {type: integer}, status: {type: string}}}}}}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /policy/settings:
+    get:
+      tags: [staff]
+      summary: Mức quy định hiện hành (trần rebate IB, ngưỡng bốn mắt) kèm đơn vị, giới hạn, người sửa gần nhất (admin, manager, risk)
+      responses:
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/PolicySettings'}}}}
+  /policy/settings/{key}:
+    put:
+      tags: [staff]
+      summary: Sửa một mức quy định (admin). Lý do bắt buộc, ghi lịch sử. Hạ trần rebate dưới rebate IB đang có thì 409 cap_below_existing
+      parameters: [{name: key, in: path, required: true, schema: {type: string}}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {type: object, required: [value, reason], properties: {value: {type: string}, reason: {type: string, minLength: 3, maxLength: 255}}}}}
+      responses:
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+        '200': {description: OK, content: {application/json: {schema: {type: object, properties: {key: {type: string}, value: {$ref: '#/components/schemas/Decimal'}}}}}}
+  /policy/fees:
+    get:
+      tags: [staff]
+      summary: Phí thu mỗi lot mỗi chiều theo sản phẩm, kèm tóm tắt theo nhóm (admin, manager, risk)
+      parameters:
+        - {name: grp, in: query, schema: {type: string}}
+        - {name: q, in: query, schema: {type: string, maxLength: 60}}
+        - {$ref: '#/components/parameters/Page'}
+        - {$ref: '#/components/parameters/PageSize'}
+      responses:
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/FeePage'}}}}
+    put:
+      tags: [staff]
+      summary: Đặt phí cho cả nhóm sản phẩm (admin). Lý do bắt buộc, mỗi sản phẩm đổi ghi một dòng lịch sử
+      requestBody:
+        required: true
+        content: {application/json: {schema: {type: object, required: [grp, commission_per_lot, reason], properties: {grp: {type: string}, commission_per_lot: {type: string}, reason: {type: string, minLength: 3, maxLength: 255}}}}}
+      responses:
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+        '200': {description: OK, content: {application/json: {schema: {type: object, properties: {grp: {type: string}, commission_per_lot: {$ref: '#/components/schemas/Decimal'}, changed: {type: integer}}}}}}
+  /policy/fees/{id}:
+    put:
+      tags: [staff]
+      summary: Đặt phí một sản phẩm (admin), 0 đến 1000 USD/lot/chiều. Lý do bắt buộc, ghi lịch sử
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {type: object, required: [commission_per_lot, reason], properties: {commission_per_lot: {type: string}, reason: {type: string, minLength: 3, maxLength: 255}}}}}
+      responses:
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+        '200': {description: OK, content: {application/json: {schema: {type: object, properties: {id: {type: integer}, symbol: {type: string}, commission_per_lot: {$ref: '#/components/schemas/Decimal'}}}}}}
+  /policy/history:
+    get:
+      tags: [staff]
+      summary: 'Lịch sử đổi phí, mức quy định và rebate (chỉ thêm). prefix lọc theo đối tượng, ví dụ fee:XAU, setting:, rebate:'
+      parameters:
+        - {name: prefix, in: query, schema: {type: string, maxLength: 64}}
+        - {$ref: '#/components/parameters/Page'}
+        - {$ref: '#/components/parameters/PageSize'}
+      responses:
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/PolicyHistory'}}}}
+  /ib/nodes/{user_id}:
+    patch:
+      tags: [staff]
+      summary: Sửa rebate một IB (admin). Không vượt trần quy định và không vượt rebate cấp trên; lý do bắt buộc, ghi lịch sử
+      parameters: [{name: user_id, in: path, required: true, schema: {type: integer, minimum: 1}}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {type: object, required: [rebate_per_lot, reason], properties: {rebate_per_lot: {type: string}, reason: {type: string, minLength: 3, maxLength: 255}}}}}
+      responses:
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+        '200': {description: OK, content: {application/json: {schema: {type: object, properties: {user_id: {type: integer}, rebate_per_lot: {$ref: '#/components/schemas/Decimal'}}}}}}
+  /ib/wallet:
+    get:
+      tags: [staff]
+      summary: 'Ví hoa hồng của chính người gọi (ib, manager, admin): số dư từ sổ cái, đã ghi nhận chưa chốt, đã chốt chờ duyệt, đã chi trả'
+      responses:
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/IbWallet'}}}}
+  /commission-periods:
+    get:
+      tags: [staff]
+      summary: Các kỳ chi trả hoa hồng và phần chưa chốt (manager, admin)
+      parameters:
+        - {$ref: '#/components/parameters/Page'}
+        - {$ref: '#/components/parameters/PageSize'}
+      responses:
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/CommissionPeriodPage'}}}}
+    post:
+      tags: [staff]
+      summary: Chốt kỳ (manager, admin). Gom hoa hồng đã ghi nhận chưa chốt trong khoảng ngày vào một kỳ chờ duyệt. Không có gì để chốt thì 422 nothing_to_close
+      requestBody:
+        required: true
+        content: {application/json: {schema: {type: object, required: [from, to], properties: {from: {type: string, format: date}, to: {type: string, format: date}}}}}
+      responses:
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+        '201': {description: Đã chốt, content: {application/json: {schema: {$ref: '#/components/schemas/CommissionPeriod'}}}}
+  /commission-periods/{id}:
+    get:
+      tags: [staff]
+      summary: Chi tiết một kỳ theo từng IB (manager, admin)
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/CommissionPeriod'}}}}
+  /commission-periods/{id}/approve:
+    post:
+      tags: [staff]
+      summary: Duyệt kỳ (manager, admin, người KHÁC người chốt). Ghi sổ kép platform_fees giảm, ví từng IB tăng, một lần. Quỹ phí không đủ thì 422 insufficient_fees
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/CommissionPeriod'}}}}
+  /commission-periods/{id}/cancel:
+    post:
+      tags: [staff]
+      summary: Hủy kỳ đang chờ duyệt (manager, admin); hoa hồng quay về trạng thái chưa chốt
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '200': {description: OK, content: {application/json: {schema: {type: object, properties: {id: {type: integer}, status: {type: string}}}}}}
+  /payments/config:
+    get:
+      tags: [payments]
+      summary: Cấu hình nạp tiền qua cổng (tỷ giá, giới hạn, chế độ). Để giao diện hiện ước tính USD và nhãn sandbox
+      responses:
+        '401': {$ref: '#/components/responses/Problem'}
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/PaymentConfig'}}}}
+  /payments/vnpay/create:
+    post:
+      tags: [payments]
+      summary: 'Tạo đơn nạp tiền VNPay cho tài khoản LIVE của chính khách, trả đường dẫn thanh toán đã ký. Tài khoản demo trả 403 account_not_live; số tiền ngoài giới hạn trả 422 payment_amount_out_of_range'
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/PaymentCreate'}}}
+      responses:
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+        '201': {description: Đã tạo, content: {application/json: {schema: {$ref: '#/components/schemas/PaymentCreated'}}}}
+        '200': {description: 'Cùng Idempotency-Key đã xử lý, trả lại đơn cũ', content: {application/json: {schema: {$ref: '#/components/schemas/PaymentCreated'}}}}
+  /payments/vnpay/ipn:
+    get:
+      tags: [payments]
+      security: []
+      summary: 'IPN (server tới server) do VNPay gọi. Xác thực chữ ký HMAC-SHA512, kiểm số tiền, ghi sổ đúng một lần (idempotent). KHÔNG dùng bearer. Luôn trả HTTP 200 với RspCode/Message theo quy ước VNPay'
+      parameters:
+        - {name: vnp_TxnRef, in: query, required: true, schema: {type: string}}
+        - {name: vnp_Amount, in: query, required: true, schema: {type: string}, description: 'Số tiền nhân 100 (quy ước VNPay)'}
+        - {name: vnp_ResponseCode, in: query, required: true, schema: {type: string}}
+        - {name: vnp_TransactionNo, in: query, schema: {type: string}}
+        - {name: vnp_SecureHash, in: query, required: true, schema: {type: string}}
+      responses:
+        '200': {description: 'Kết quả xử lý cho VNPay', content: {application/json: {schema: {$ref: '#/components/schemas/VnpayIpnResult'}}}}
+  /payments/vnpay/return:
+    get:
+      tags: [payments]
+      security: []
+      summary: 'Trang trả về của trình duyệt sau khi thanh toán. Chỉ xác thực chữ ký và trả trạng thái đơn để hiển thị. KHÔNG BAO GIỜ cộng tiền'
+      parameters:
+        - {name: vnp_TxnRef, in: query, required: true, schema: {type: string}}
+        - {name: vnp_SecureHash, in: query, required: true, schema: {type: string}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/PaymentReturn'}}}}
+  /payments:
+    get:
+      tags: [payments]
+      summary: 'Lịch sử đơn nạp. Khách chỉ thấy của mình; nhân viên theo phạm vi quyền'
+      parameters:
+        - {name: status, in: query, schema: {$ref: '#/components/schemas/PaymentStatus'}}
+        - {name: user_id, in: query, schema: {type: integer}}
+        - {$ref: '#/components/parameters/Page'}
+        - {$ref: '#/components/parameters/PageSize'}
+      responses:
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/PaymentPage'}}}}
+  /payments/{id}:
+    get:
+      tags: [payments]
+      summary: 'Một đơn nạp (để trang kết quả hỏi lại tới khi IPN xử lý xong). Chỉ chủ đơn hoặc nhân viên có quyền'
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/PaymentIntent'}}}}
+  /reports/funding-summary:
+    get:
+      tags: [crm]
+      summary: 'Báo cáo nạp/rút theo kỳ, chỉ tính yêu cầu đã ghi sổ (status completed hoặc approved có ledger_transaction_id). Mỗi dòng truy được về GET /funding-requests với cùng bộ lọc (drill-down)'
+      parameters:
+        - {name: from, in: query, required: true, schema: {type: string, format: date}}
+        - {name: to, in: query, required: true, schema: {type: string, format: date}}
+        - {name: group_by, in: query, schema: {type: string, enum: [day, ib], default: ib}}
+        - {name: ib_user_id, in: query, schema: {type: integer}, description: Giới hạn trong nhánh IB này}
+      responses:
+        '401': {$ref: '#/components/responses/Problem'}
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/FundingReport'}}}}
+        '403': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /market/orderbook:
+    get:
+      tags: [market]
+      summary: 'Sổ lệnh (cung cầu) của một hợp đồng. Hợp đồng OKX lấy từ sổ thật, hợp đồng mô phỏng sinh quanh giá kịch bản và có simulated=true'
+      parameters:
+        - {name: symbol, in: query, required: true, schema: {type: string}}
+        - {name: depth, in: query, schema: {type: integer, minimum: 1, maximum: 50, default: 10}}
+      responses:
+        '401': {$ref: '#/components/responses/Problem'}
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/OrderBook'}}}}
+        '404': {$ref: '#/components/responses/Problem'}
+  /market/trades:
+    get:
+      tags: [market]
+      summary: 'Lịch sử khớp gần nhất của một hợp đồng, mới nhất trước. Hợp đồng mô phỏng có simulated=true'
+      parameters:
+        - {name: symbol, in: query, required: true, schema: {type: string}}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 50}}
+      responses:
+        '401': {$ref: '#/components/responses/Problem'}
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/TradeTape'}}}}
+        '404': {$ref: '#/components/responses/Problem'}
+  /analysis/scenario:
+    get:
+      tags: [analysis]
+      summary: 'Kịch bản có điều kiện của engine cho một hợp đồng và khung thời gian. Chỉ dùng nến ĐÃ ĐÓNG. Chỉ được gọi khi người dùng mở chat phân tích, không chạy nền. Cùng dữ liệu trả cùng kết quả (input_hash)'
+      parameters:
+        - {name: symbol, in: query, required: true, schema: {type: string}}
+        - {name: timeframe, in: query, required: true, schema: {$ref: '#/components/schemas/Timeframe'}}
+        - {name: as_of, in: query, schema: {type: integer}, description: 'Giây Unix giờ mở của nến đóng cần phân tích (replay). Bỏ trống là nến đóng gần nhất'}
+      responses:
+        '401': {$ref: '#/components/responses/Problem'}
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/Scenario'}}}}
+        '404': {$ref: '#/components/responses/Problem'}
+  /instruments:
+    get:
+      tags: [market]
+      summary: Danh mục hợp đồng kèm giá hiện tại
+      parameters:
+        - {name: category, in: query, schema: {type: string, enum: [major, alt, commodity, equity, index, fx, dated]}, description: Lọc theo nhóm}
+        - {name: q, in: query, schema: {type: string}, description: Tìm theo mã hoặc tên}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 500}}
+        - {name: offset, in: query, schema: {type: integer, minimum: 0}}
+      responses:
+        '401': {$ref: '#/components/responses/Problem'}
+        '200':
+          description: OK
+          headers:
+            X-Total-Count: {schema: {type: integer}, description: Tổng số hợp đồng khớp bộ lọc}
+          content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/Instrument'}}}}
+  /candles:
+    get:
+      tags: [market]
+      summary: Nến đã đóng
+      parameters:
+        - {name: symbol, in: query, required: true, schema: {type: string}}
+        - {name: timeframe, in: query, required: true, schema: {$ref: '#/components/schemas/Timeframe'}}
+        - {name: before, in: query, schema: {type: string, format: date-time}, description: Lấy nến cũ hơn mốc này (kéo lùi biểu đồ)}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 1000, default: 300}}
+      responses:
+        '401': {$ref: '#/components/responses/Problem'}
+        '200': {description: Sắp xếp tăng dần theo giờ, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/Candle'}}}}}
+  /orders:
+    get:
+      tags: [trading]
+      summary: Danh sách lệnh
+      parameters:
+        - {name: account_id, in: query, required: true, schema: {type: integer}}
+        - {$ref: '#/components/parameters/Page'}
+        - {$ref: '#/components/parameters/PageSize'}
+      responses:
+        '401': {$ref: '#/components/responses/Problem'}
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/OrderPage'}}}}
+    post:
+      tags: [trading]
+      summary: Đặt lệnh mô phỏng. Từ chối nếu không đủ ký quỹ khả dụng
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/OrderCreate'}}}
+      responses:
+        '401': {$ref: '#/components/responses/Problem'}
+        '201': {description: Đã nhận, content: {application/json: {schema: {$ref: '#/components/schemas/Order'}}}}
+        '200': {description: 'Cùng Idempotency-Key, trả lại lệnh cũ', content: {application/json: {schema: {$ref: '#/components/schemas/Order'}}}}
+        '422': {$ref: '#/components/responses/Problem'}
+  /orders/{id}/cancel:
+    post:
+      tags: [trading]
+      summary: Hủy lệnh chờ (limit hoặc stop chưa khớp). Lệnh đã khớp hoặc đã hủy trả 409 order_not_cancellable
+      parameters: [{$ref: '#/components/parameters/Id'}, {$ref: '#/components/parameters/IdempotencyKey'}]
+      responses:
+        '401': {$ref: '#/components/responses/Problem'}
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/Order'}}}}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /demo/open-account:
+    post:
+      tags: [trading]
+      summary: Mở tài khoản demo (tiền ảo) cho khách hàng đang có tài khoản Live. Mỗi khách một tài khoản demo USD, gọi lặp trả lại tài khoản đó. Nhân viên trả 403 forbidden_role
+      responses:
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '200': {description: OK, content: {application/json: {schema: {type: object, required: [id, currency, mode, status], properties: {id: {type: integer}, currency: {type: string}, leverage: {type: integer}, status: {type: string}, mode: {type: string, enum: [demo]}}}}}}
+  /demo/fund-account:
+    post:
+      tags: [trading]
+      summary: Nhận tiền ảo từ quỹ demo. Tổng nhận tối đa 10.000 USD mỗi tài khoản, vượt trả 422 demo_fund_limit_reached
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {type: object, required: [account_id], properties: {account_id: {type: integer}, amount: {$ref: '#/components/schemas/Decimal'}}}}}
+      responses:
+        '401': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/DemoFundResult'}}}}
+  /demo/fund-status:
+    get:
+      tags: [trading]
+      summary: Số tiền ảo đã nhận và phần còn lại
+      parameters: [{name: account_id, in: query, required: true, schema: {type: integer}}]
+      responses:
+        '401': {$ref: '#/components/responses/Problem'}
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/DemoFundStatus'}}}}
+  /demo/reset-account:
+    post:
+      tags: [trading]
+      summary: Đặt lại tài khoản demo, xóa lệnh và vị thế, cho nhận lại tiền ảo từ đầu
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {type: object, required: [account_id], properties: {account_id: {type: integer}}}}}
+      responses:
+        '401': {$ref: '#/components/responses/Problem'}
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/DemoResetResult'}}}}
+  /market/sentiment:
+    get:
+      tags: [market]
+      summary: Chỉ số Sợ hãi và Tham lam của thị trường crypto (alternative.me), một giá trị cho cả thị trường
+      responses:
+        '401': {$ref: '#/components/responses/Problem'}
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/Sentiment'}}}}
+  /positions:
+    get:
+      tags: [trading]
+      summary: Vị thế
+      parameters:
+        - {name: account_id, in: query, required: true, schema: {type: integer}}
+        - {name: status, in: query, schema: {type: string, enum: [open, closed]}}
+      responses:
+        '401': {$ref: '#/components/responses/Problem'}
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/Position'}}}}}
+  /positions/{id}/close:
+    post:
+      tags: [trading]
+      summary: Đóng vị thế thủ công tại giá thị trường
+      parameters: [{$ref: '#/components/parameters/Id'}, {$ref: '#/components/parameters/IdempotencyKey'}]
+      responses:
+        '401': {$ref: '#/components/responses/Problem'}
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/Position'}}}}
+        '409': {$ref: '#/components/responses/Problem'}
+  /me/security:
+    get:
+      tags: [security]
+      summary: 'Trạng thái bảo mật của tôi (2FA, xác minh email)'
+      responses:
+        '401': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+        '429': {$ref: '#/components/responses/Problem'}
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/SecurityState'}}}}
+  /me/2fa/setup:
+    post:
+      tags: [security]
+      summary: 'Bắt đầu bật 2FA: trả khoá TOTP và đường dẫn otpauth'
+      responses:
+        '401': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+        '429': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/TotpSetup'}}}}
+  /me/2fa/enable:
+    post:
+      tags: [security]
+      summary: 'Xác nhận mã TOTP để bật 2FA, trả mã khôi phục (chỉ một lần)'
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/CodeRequest'}}}
+      responses:
+        '401': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+        '429': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/RecoveryCodes'}}}}
+  /me/2fa/disable:
+    post:
+      tags: [security]
+      summary: 'Tắt 2FA (cần mật khẩu và một mã)'
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/DisableTotpRequest'}}}
+      responses:
+        '401': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+        '429': {$ref: '#/components/responses/Problem'}
+        '204': {description: OK}
+  /auth/login/2fa:
+    post:
+      tags: [security]
+      security: []
+      summary: 'Bước hai của đăng nhập: mã TOTP hoặc mã khôi phục'
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/MfaLoginRequest'}}}
+      responses:
+        '401': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+        '429': {$ref: '#/components/responses/Problem'}
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/TokenPair'}}}}
+  /auth/forgot:
+    post:
+      tags: [security]
+      security: []
+      summary: 'Yêu cầu đặt lại mật khẩu (luôn 204, không lộ email có tồn tại)'
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/ForgotRequest'}}}
+      responses:
+        '401': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+        '429': {$ref: '#/components/responses/Problem'}
+        '204': {description: OK}
+  /auth/reset:
+    post:
+      tags: [security]
+      security: []
+      summary: 'Đặt mật khẩu mới bằng mã trong thư (một lần, 30 phút)'
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/ResetRequest'}}}
+      responses:
+        '401': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+        '429': {$ref: '#/components/responses/Problem'}
+        '204': {description: OK}
+  /me/email/verify-request:
+    post:
+      tags: [security]
+      summary: 'Gửi thư xác minh email hiện tại'
+      responses:
+        '401': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+        '429': {$ref: '#/components/responses/Problem'}
+        '204': {description: OK}
+  /me/email:
+    post:
+      tags: [security]
+      summary: 'Đổi email: gửi liên kết xác nhận tới email mới'
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/EmailChangeRequest'}}}
+      responses:
+        '401': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+        '429': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '204': {description: OK}
+  /auth/verify-email:
+    post:
+      tags: [security]
+      security: []
+      summary: 'Xác minh email hoặc xác nhận email mới bằng mã trong thư'
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/TokenRequest'}}}
+      responses:
+        '401': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+        '429': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '204': {description: OK}
+  /me/delete:
+    post:
+      tags: [security]
+      summary: 'Xoá tài khoản khách (ẩn danh hoá, giữ sổ cái); từ chối khi còn vị thế, yêu cầu chờ hoặc còn tiền'
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/PasswordRequest'}}}
+      responses:
+        '401': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+        '429': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '204': {description: OK}
+  /reports/trading-summary:
+    get:
+      tags: [reports]
+      summary: 'Báo cáo giao dịch tài khoản live theo ngày'
+      description: 'Số lệnh, khối lượng, phí thu, lãi lỗ đã chốt của khách, hoa hồng IB; top mã; phân bố lãi lỗ. Admin, manager, risk toàn sàn; IB trong phạm vi của mình.'
+      parameters:
+        - {name: from, in: query, required: true, schema: {type: string, format: date}}
+        - {name: to, in: query, required: true, schema: {type: string, format: date}}
+      responses:
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/TradingSummary'}}}}
+  /reports/trading-summary.csv:
+    get:
+      tags: [reports]
+      summary: 'Báo cáo giao dịch dạng CSV'
+      parameters:
+        - {name: from, in: query, required: true, schema: {type: string, format: date}}
+        - {name: to, in: query, required: true, schema: {type: string, format: date}}
+      responses:
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+        '200': {description: CSV, content: {text/csv: {schema: {type: string}}}}
+  /report-runs:
+    get:
+      tags: [reports]
+      summary: 'Các bản báo cáo do job định kỳ tạo'
+      parameters:
+        - {name: kind, in: query, schema: {type: string, enum: [daily, weekly]}}
+        - {$ref: '#/components/parameters/Page'}
+        - {name: page_size, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 20}}
+      responses:
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/ReportRunPage'}}}}
+  /report-runs/{run_id}:
+    get:
+      tags: [reports]
+      summary: 'Chi tiết một bản báo cáo định kỳ'
+      parameters:
+        - {name: run_id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/ReportRunDetail'}}}}
+  /news:
+    get:
+      tags: [news]
+      summary: Tin tức vĩ mô và lịch kinh tế
+      parameters:
+        - {name: kind, in: query, schema: {type: string, enum: [headline, event]}}
+        - {name: source, in: query, schema: {type: string, maxLength: 32}}
+        - {name: impact, in: query, schema: {type: string, enum: [High, Medium, Low, Holiday]}}
+        - {name: upcoming, in: query, description: 'true thì chỉ sự kiện lịch từ bây giờ, tăng dần theo giờ', schema: {type: boolean, default: false}}
+        - {$ref: '#/components/parameters/Page'}
+        - {name: page_size, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 30}}
+      responses:
+        '401': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/NewsPage'}}}}
+  /signals:
+    get:
+      tags: [signals]
+      summary: Tín hiệu và kết quả theo dõi
+      parameters:
+        - {name: status, in: query, schema: {type: string, enum: [open, tp, sl, expired]}}
+        - {$ref: '#/components/parameters/Page'}
+        - {$ref: '#/components/parameters/PageSize'}
+      responses:
+        '401': {$ref: '#/components/responses/Problem'}
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/SignalPage'}}}}
+components:
+  securitySchemes:
+    bearer: {type: http, scheme: bearer, bearerFormat: JWT}
+  parameters:
+    Id: {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+    Page: {name: page, in: query, schema: {type: integer, minimum: 1, default: 1}}
+    PageSize: {name: page_size, in: query, schema: {type: integer, minimum: 1, maximum: 200, default: 50}}
+    IdempotencyKey: {name: Idempotency-Key, in: header, required: true, schema: {type: string, minLength: 8, maxLength: 100}}
+  responses:
+    Problem:
+      description: Lỗi
+      content: {application/problem+json: {schema: {$ref: '#/components/schemas/Problem'}}}
+  schemas:
+    Decimal: {type: string, pattern: '^-?[0-9]+(\.[0-9]+)?$', example: '1234.50'}
+    Timeframe: {type: string, enum: ['1m', '5m', '15m', '1h', '4h', '1d']}
+    Role: {type: string, enum: [admin, manager, ib, client, support, risk]}
+    Side: {type: string, enum: [buy, sell]}
+    FundingStatus: {type: string, enum: [pending, approved, completed, rejected, cancelled]}
+    Health: {type: object, required: [status], properties: {status: {type: string, enum: [ok, degraded]}, version: {type: string}}}
+    Problem:
+      type: object
+      required: [type, title, status]
+      properties:
+        type: {type: string}
+        title: {type: string}
+        status: {type: integer}
+        detail: {type: string}
+        code:
+          type: string
+          description: |
+            Mã máy đọc. Đăng nhập và phiên: invalid_credentials, account_locked, rate_limited, token_expired, invalid_token, token_revoked,
+            refresh_reuse_detected, invalid_refresh_token, not_authenticated. Quyền và đầu vào: forbidden_role, forbidden_scope, validation_error.
+            Idempotency: idempotency_key_required (422), idempotency_key_reuse (422, cùng khoá khác nội dung), idempotency_in_progress (409, đang xử lý song song).
+            Hệ thống: dependency_unavailable (503), internal_error (500). Nghiệp vụ: insufficient_margin, invalid_transition, self_approval_forbidden, insufficient_balance, price_unavailable (giá cũ hoặc thiếu), invalid_qty, invalid_sl_tp, account_not_tradable, instrument_not_active, instrument_not_found, position_closed, order_not_found, order_not_cancellable, invalid_price_tick, invalid_price_side, invalid_price_band, demo_fund_limit_reached, data_insufficient, scenario_unavailable. Thanh toán: account_not_live, payment_amount_out_of_range, payment_expired, payment_signature_invalid, payments_disabled. Đăng ký và Google: email_exists (409), account_exists_password (409), oauth_failed (400), google_disabled (503).
+        errors: {type: array, items: {type: object, properties: {field: {type: string}, message: {type: string}}}}
+    LoginRequest: {type: object, required: [email, password], properties: {email: {type: string, format: email}, password: {type: string, minLength: 8}}}
+    RegisterRequest:
+      type: object
+      required: [email, password, full_name, accept_terms]
+      properties:
+        email: {type: string, format: email}
+        password: {type: string, minLength: 10, maxLength: 256}
+        full_name: {type: string, minLength: 2, maxLength: 120}
+        accept_terms: {type: boolean, description: Phải là true (đã đọc điều khoản và hiểu đây là mô phỏng)}
+        referral_code: {type: string, maxLength: 12, nullable: true, description: 'Mã giới thiệu của IB (tùy chọn). Sai mã: 422 trên trường referral_code'}
+    AuthProviders:
+      type: object
+      required: [google, registration]
+      properties:
+        google: {type: boolean, description: true khi máy chủ có GOOGLE_CLIENT_ID và GOOGLE_CLIENT_SECRET}
+        registration: {type: boolean}
+    GoogleStart:
+      type: object
+      required: [authorization_url]
+      properties:
+        authorization_url: {type: string}
+    GoogleExchange:
+      type: object
+      required: [code, state]
+      properties:
+        code: {type: string, minLength: 1, maxLength: 2048}
+        state: {type: string, minLength: 16, maxLength: 128}
+    TokenPair:
+      type: object
+      required: [access_token, refresh_token, expires_in]
+      properties:
+        access_token: {type: string}
+        refresh_token: {type: string}
+        token_type: {type: string, enum: [Bearer]}
+        expires_in: {type: integer, description: Giây}
+    User:
+      type: object
+      required: [id, email, full_name, role, status]
+      properties:
+        id: {type: integer}
+        email: {type: string, format: email}
+        full_name: {type: string}
+        phone: {type: string, nullable: true}
+        role: {$ref: '#/components/schemas/Role'}
+        status: {type: string, enum: [active, locked, closed]}
+        accounts: {type: array, items: {$ref: '#/components/schemas/TradingAccount'}}
+    ProfileUpdate:
+      type: object
+      properties:
+        full_name: {type: string, minLength: 2, maxLength: 100}
+        phone: {type: string, maxLength: 32, description: 'Chuỗi rỗng để xoá'}
+    PasswordChange:
+      type: object
+      required: [current_password, new_password]
+      properties:
+        current_password: {type: string, format: password}
+        new_password: {type: string, format: password, minLength: 10, maxLength: 256}
+    TradingAccount:
+      type: object
+      required: [id, currency, leverage]
+      properties:
+        id: {type: integer}
+        currency: {type: string}
+        leverage: {type: integer}
+        status: {type: string, enum: [active, margin_call, suspended, closed]}
+        mode: {type: string, enum: [demo, live], description: 'demo = tiền ảo; live = nạp qua cổng thanh toán thử nghiệm (VNPay sandbox), khớp lệnh vẫn mô phỏng'}
+    Customer:
+      type: object
+      required: [id, email, full_name, kyc_status]
+      properties:
+        id: {type: integer}
+        email: {type: string, format: email}
+        full_name: {type: string}
+        phone: {type: string, nullable: true}
+        ib_user_id: {type: integer, nullable: true}
+        assigned_to: {type: integer, nullable: true, description: Nhân viên CRM (support) phụ trách}
+        kyc_status: {type: string, enum: [none, pending, verified, rejected]}
+        risk_level: {type: string, enum: [low, medium, high]}
+    CustomerDetail:
+      allOf:
+        - {$ref: '#/components/schemas/Customer'}
+        - type: object
+          properties:
+            ib_name: {type: string, nullable: true}
+            assigned_name: {type: string, nullable: true}
+            created_at: {type: string, format: date-time}
+            note: {type: string, nullable: true}
+            accounts: {type: array, items: {$ref: '#/components/schemas/TradingAccount'}}
+            funding_summary:
+              type: object
+              properties:
+                pending_count: {type: integer}
+                total_deposit: {$ref: '#/components/schemas/Decimal'}
+                total_withdrawal: {$ref: '#/components/schemas/Decimal'}
+    FundingReport:
+      type: object
+      required: [from, to, group_by, rows, totals]
+      properties:
+        from: {type: string, format: date}
+        to: {type: string, format: date}
+        group_by: {type: string, enum: [day, ib]}
+        rows:
+          type: array
+          items:
+            type: object
+            required: [key, label, deposit_total, withdrawal_total, net, count]
+            properties:
+              key: {type: string, description: 'Ngày (YYYY-MM-DD) hoặc user_id của IB; dùng làm bộ lọc drill-down'}
+              label: {type: string}
+              deposit_total: {$ref: '#/components/schemas/Decimal'}
+              withdrawal_total: {$ref: '#/components/schemas/Decimal'}
+              net: {$ref: '#/components/schemas/Decimal'}
+              count: {type: integer}
+        totals:
+          type: object
+          required: [deposit_total, withdrawal_total, net, count]
+          properties:
+            deposit_total: {$ref: '#/components/schemas/Decimal'}
+            withdrawal_total: {$ref: '#/components/schemas/Decimal'}
+            net: {$ref: '#/components/schemas/Decimal'}
+            count: {type: integer}
+    CustomerCreate:
+      type: object
+      required: [email, full_name, password]
+      properties:
+        email: {type: string, format: email}
+        full_name: {type: string}
+        phone: {type: string}
+        password: {type: string, minLength: 8}
+        ib_user_id: {type: integer, description: Mặc định là người tạo nếu là IB}
+    CustomerPage:
+      allOf:
+        - {$ref: '#/components/schemas/PageMeta'}
+        - {type: object, required: [items], properties: {items: {type: array, items: {$ref: '#/components/schemas/Customer'}}}}
+    PageMeta: {type: object, required: [page, page_size, total], properties: {page: {type: integer}, page_size: {type: integer}, total: {type: integer}}}
+    IbNode:
+      type: object
+      required: [user_id, full_name, depth, rebate_per_lot]
+      properties:
+        user_id: {type: integer}
+        parent_user_id: {type: integer, nullable: true}
+        full_name: {type: string}
+        depth: {type: integer}
+        rebate_per_lot: {$ref: '#/components/schemas/Decimal'}
+        client_count: {type: integer}
+        referral_code: {type: string, nullable: true, description: 'Mã giới thiệu; chỉ trả cho chính IB đó và manager, admin'}
+    StaffUser:
+      type: object
+      required: [id, email, full_name, role, status, created_at]
+      properties:
+        id: {type: integer}
+        email: {type: string}
+        full_name: {type: string}
+        role: {$ref: '#/components/schemas/Role'}
+        status: {type: string, enum: [active, locked, closed]}
+        created_at: {type: string, format: date-time}
+    StaffUserPage:
+      type: object
+      required: [page, page_size, total, items]
+      properties:
+        page: {type: integer}
+        page_size: {type: integer}
+        total: {type: integer}
+        items: {type: array, items: {$ref: '#/components/schemas/StaffUser'}}
+    StaffCreate:
+      type: object
+      required: [email, full_name, password, role]
+      properties:
+        email: {type: string, format: email}
+        full_name: {type: string, minLength: 2, maxLength: 120}
+        password: {type: string, minLength: 10, maxLength: 256}
+        role: {type: string, enum: [admin, manager, ib, support, risk]}
+        parent_user_id: {type: integer, nullable: true, description: Chỉ với role ib}
+        rebate_per_lot: {type: string, nullable: true, description: Bắt buộc với role ib}
+    StaffPatch:
+      type: object
+      properties:
+        role: {type: string, enum: [admin, manager, support, risk]}
+        status: {type: string, enum: [active, locked]}
+    AuditEntry:
+      type: object
+      required: [id, action, entity_type, entity_id, created_at]
+      properties:
+        id: {type: integer}
+        actor_user_id: {type: integer, nullable: true}
+        actor_name: {type: string, nullable: true}
+        action: {type: string}
+        entity_type: {type: string}
+        entity_id: {type: string}
+        ip: {type: string, nullable: true}
+        detail: {type: object, nullable: true, additionalProperties: true}
+        created_at: {type: string, format: date-time}
+    AuditPage:
+      type: object
+      required: [page, page_size, total, items]
+      properties:
+        page: {type: integer}
+        page_size: {type: integer}
+        total: {type: integer}
+        items: {type: array, items: {$ref: '#/components/schemas/AuditEntry'}}
+    RiskAccount:
+      type: object
+      required: [account_id, user_id, full_name, status, equity, margin_used, margin_level, open_positions]
+      properties:
+        account_id: {type: integer}
+        user_id: {type: integer}
+        full_name: {type: string}
+        currency: {type: string}
+        status: {type: string}
+        balance: {$ref: '#/components/schemas/Decimal'}
+        unrealized_pnl: {$ref: '#/components/schemas/Decimal'}
+        equity: {$ref: '#/components/schemas/Decimal'}
+        margin_used: {$ref: '#/components/schemas/Decimal'}
+        free_margin: {$ref: '#/components/schemas/Decimal'}
+        margin_level: {type: string, description: 'Phần trăm, rỗng nếu chưa dùng ký quỹ'}
+        margin_call_level: {type: string}
+        stop_out_level: {type: string}
+        prices_complete: {type: boolean}
+        open_positions: {type: integer}
+    PolicySetting:
+      type: object
+      required: [key, label, unit, value, min, max]
+      properties:
+        key: {type: string}
+        label: {type: string}
+        unit: {type: string}
+        value: {$ref: '#/components/schemas/Decimal'}
+        min: {$ref: '#/components/schemas/Decimal'}
+        max: {$ref: '#/components/schemas/Decimal'}
+        updated_at: {type: string, format: date-time, nullable: true}
+        updated_by_name: {type: string, nullable: true}
+    PolicySettings:
+      type: object
+      required: [items]
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/PolicySetting'}}
+    FeeItem:
+      type: object
+      required: [id, symbol, name, grp, commission_per_lot, status]
+      properties:
+        id: {type: integer}
+        symbol: {type: string}
+        name: {type: string}
+        grp: {type: string}
+        commission_per_lot: {$ref: '#/components/schemas/Decimal'}
+        status: {type: string}
+    FeeGroup:
+      type: object
+      required: [grp, count, min, max]
+      properties:
+        grp: {type: string}
+        count: {type: integer}
+        min: {$ref: '#/components/schemas/Decimal'}
+        max: {$ref: '#/components/schemas/Decimal'}
+    FeePage:
+      type: object
+      required: [page, page_size, total, items, groups]
+      properties:
+        page: {type: integer}
+        page_size: {type: integer}
+        total: {type: integer}
+        items: {type: array, items: {$ref: '#/components/schemas/FeeItem'}}
+        groups: {type: array, items: {$ref: '#/components/schemas/FeeGroup'}}
+    PolicyChange:
+      type: object
+      required: [id, subject, new_value, reason, created_at]
+      properties:
+        id: {type: integer}
+        subject: {type: string}
+        old_value: {type: string, nullable: true}
+        new_value: {type: string}
+        reason: {type: string}
+        changed_by_name: {type: string, nullable: true}
+        created_at: {type: string, format: date-time}
+    PolicyHistory:
+      type: object
+      required: [page, page_size, total, items]
+      properties:
+        page: {type: integer}
+        page_size: {type: integer}
+        total: {type: integer}
+        items: {type: array, items: {$ref: '#/components/schemas/PolicyChange'}}
+    PayoutLine:
+      type: object
+      required: [ib_user_id, full_name, trades, lots, amount]
+      properties:
+        ib_user_id: {type: integer}
+        full_name: {type: string}
+        trades: {type: integer}
+        lots: {$ref: '#/components/schemas/Decimal'}
+        amount: {$ref: '#/components/schemas/Decimal'}
+    CommissionPeriod:
+      type: object
+      required: [id, from, to, status, total_amount, ib_count, created_at]
+      properties:
+        id: {type: integer}
+        from: {type: string, format: date}
+        to: {type: string, format: date}
+        status: {type: string, enum: [pending, paid, cancelled]}
+        total_amount: {$ref: '#/components/schemas/Decimal'}
+        ib_count: {type: integer}
+        created_by_name: {type: string, nullable: true}
+        created_at: {type: string, format: date-time}
+        decided_by_name: {type: string, nullable: true}
+        decided_at: {type: string, format: date-time, nullable: true}
+        lines: {type: array, items: {$ref: '#/components/schemas/PayoutLine'}}
+    CommissionPeriodPage:
+      type: object
+      required: [page, page_size, total, items, unassigned_amount, unassigned_count]
+      properties:
+        page: {type: integer}
+        page_size: {type: integer}
+        total: {type: integer}
+        items: {type: array, items: {$ref: '#/components/schemas/CommissionPeriod'}}
+        unassigned_amount: {$ref: '#/components/schemas/Decimal'}
+        unassigned_count: {type: integer}
+    IbWallet:
+      type: object
+      required: [balance, accrued_open, in_pending_period, paid_total, currency]
+      properties:
+        balance: {$ref: '#/components/schemas/Decimal'}
+        accrued_open: {$ref: '#/components/schemas/Decimal'}
+        in_pending_period: {$ref: '#/components/schemas/Decimal'}
+        paid_total: {$ref: '#/components/schemas/Decimal'}
+        currency: {type: string}
+    Commission:
+      type: object
+      required: [id, trade_id, lots, rate, amount, status, created_at]
+      properties:
+        id: {type: integer}
+        trade_id: {type: integer}
+        lots: {$ref: '#/components/schemas/Decimal'}
+        rate: {$ref: '#/components/schemas/Decimal'}
+        amount: {$ref: '#/components/schemas/Decimal'}
+        status: {type: string, enum: [accrued, paid]}
+        created_at: {type: string, format: date-time}
+    CommissionPage:
+      allOf:
+        - {$ref: '#/components/schemas/PageMeta'}
+        - {type: object, required: [items], properties: {items: {type: array, items: {$ref: '#/components/schemas/Commission'}}}}
+    AccountSummary:
+      type: object
+      description: 'balance = tổng sổ cái; equity = balance + lãi lỗ chưa chốt; margin_level = equity / margin_used * 100, tức PHẦN TRĂM (null nếu chưa có vị thế); ngưỡng margin_call_level và stop_out_level trong trading_accounts cũng là phần trăm'
+      required: [account_id, currency, balance, equity, margin_used, free_margin]
+      properties:
+        account_id: {type: integer}
+        currency: {type: string}
+        balance: {$ref: '#/components/schemas/Decimal'}
+        unrealized_pnl: {$ref: '#/components/schemas/Decimal'}
+        equity: {$ref: '#/components/schemas/Decimal'}
+        margin_used: {$ref: '#/components/schemas/Decimal'}
+        free_margin: {$ref: '#/components/schemas/Decimal'}
+        margin_level: {type: string, nullable: true, description: 'Phần trăm dạng chuỗi thập phân'}
+        margin_call_level: {type: string, description: 'Ngưỡng margin call, phần trăm (mặc định 100)'}
+        stop_out_level: {type: string, description: 'Ngưỡng stop-out, phần trăm (mặc định 50)'}
+        prices_complete: {type: boolean, description: 'false nếu có vị thế thiếu giá hoặc giá cũ nên unrealized_pnl của vị thế đó được tính 0'}
+        status: {type: string, enum: [active, margin_call, suspended, closed]}
+    LedgerEntry:
+      type: object
+      required: [id, transaction_id, kind, amount, created_at]
+      properties:
+        id: {type: integer}
+        transaction_id: {type: integer}
+        kind: {type: string, enum: [deposit, withdrawal, pnl_settle, fee, commission_payout, adjustment]}
+        amount: {$ref: '#/components/schemas/Decimal'}
+        description: {type: string, nullable: true}
+        funding_request_id: {type: integer, nullable: true, description: 'Có khi dòng sổ cái sinh ra từ duyệt yêu cầu nạp/rút, để truy ngược'}
+        trade_id: {type: integer, nullable: true, description: 'Có khi dòng sổ cái sinh ra từ một lệnh đóng/phí'}
+        created_at: {type: string, format: date-time}
+    LedgerPage:
+      allOf:
+        - {$ref: '#/components/schemas/PageMeta'}
+        - {type: object, required: [items], properties: {items: {type: array, items: {$ref: '#/components/schemas/LedgerEntry'}}}}
+    FundingCreate:
+      type: object
+      required: [account_id, kind, amount]
+      properties:
+        account_id: {type: integer}
+        kind: {type: string, enum: [deposit, withdrawal]}
+        amount: {$ref: '#/components/schemas/Decimal'}
+    FundingDecision:
+      type: object
+      required: [decision]
+      properties:
+        decision: {type: string, enum: [approve, reject]}
+        reason: {type: string, description: Bắt buộc khi từ chối}
+    FundingRequest:
+      type: object
+      required: [id, user_id, kind, amount, status, requested_at]
+      properties:
+        id: {type: integer}
+        user_id: {type: integer}
+        user_name: {type: string, description: 'Họ tên khách, để hiện trong hàng đợi'}
+        account_id: {type: integer}
+        kind: {type: string, enum: [deposit, withdrawal]}
+        amount: {$ref: '#/components/schemas/Decimal'}
+        currency: {type: string}
+        status: {$ref: '#/components/schemas/FundingStatus'}
+        requested_at: {type: string, format: date-time}
+        decided_by: {type: integer, nullable: true}
+        decided_by_name: {type: string, nullable: true, description: Người xử lý}
+        decided_at: {type: string, format: date-time, nullable: true}
+        reject_reason: {type: string, nullable: true}
+        ledger_transaction_id: {type: integer, nullable: true, description: Giao dịch sổ cái sinh ra khi duyệt}
+    FundingPage:
+      allOf:
+        - {$ref: '#/components/schemas/PageMeta'}
+        - {type: object, required: [items], properties: {items: {type: array, items: {$ref: '#/components/schemas/FundingRequest'}}}}
+    PaymentStatus: {type: string, enum: [created, paid, failed, expired, cancelled]}
+    PaymentConfig:
+      type: object
+      required: [provider, env, vnd_per_usd, min_vnd, max_vnd, notice]
+      properties:
+        provider: {type: string, enum: [vnpay]}
+        env: {type: string, enum: [sandbox, production], description: 'production chỉ khi PAYMENTS_ALLOW_PRODUCTION=1; mặc định sandbox'}
+        vnd_per_usd: {$ref: '#/components/schemas/Decimal'}
+        min_vnd: {$ref: '#/components/schemas/Decimal'}
+        max_vnd: {$ref: '#/components/schemas/Decimal'}
+        notice: {type: string, description: 'Dòng nhãn hiển thị bắt buộc, ví dụ "Thanh toán chạy sandbox, tiền không thật; khớp lệnh mô phỏng"'}
+    PaymentCreate:
+      type: object
+      required: [account_id, amount_vnd]
+      properties:
+        account_id: {type: integer, description: 'Phải là tài khoản mode=live của chính khách'}
+        amount_vnd: {$ref: '#/components/schemas/Decimal'}
+    PaymentIntent:
+      type: object
+      required: [id, account_id, provider, amount_vnd, fx_vnd_per_usd, amount_usd, status, created_at, expires_at]
+      properties:
+        id: {type: integer}
+        account_id: {type: integer}
+        user_id: {type: integer}
+        provider: {type: string, enum: [vnpay]}
+        amount_vnd: {$ref: '#/components/schemas/Decimal'}
+        fx_vnd_per_usd: {$ref: '#/components/schemas/Decimal', description: 'Tỷ giá đã chụp lúc tạo, không đổi'}
+        amount_usd: {$ref: '#/components/schemas/Decimal'}
+        status: {$ref: '#/components/schemas/PaymentStatus'}
+        response_code: {type: string, nullable: true}
+        funding_request_id: {type: integer, nullable: true}
+        created_at: {type: string, format: date-time}
+        expires_at: {type: string, format: date-time}
+        paid_at: {type: string, format: date-time, nullable: true}
+    PaymentCreated:
+      allOf:
+        - {$ref: '#/components/schemas/PaymentIntent'}
+        - {type: object, required: [payment_url], properties: {payment_url: {type: string, format: uri, description: 'Đường dẫn trang thanh toán của cổng, đã ký. Không chứa khoá bí mật'}}}
+    PaymentPage:
+      allOf:
+        - {$ref: '#/components/schemas/PageMeta'}
+        - {type: object, required: [items], properties: {items: {type: array, items: {$ref: '#/components/schemas/PaymentIntent'}}}}
+    PaymentReturn:
+      type: object
+      required: [signature_valid, status]
+      properties:
+        signature_valid: {type: boolean}
+        status: {$ref: '#/components/schemas/PaymentStatus'}
+        payment_id: {type: integer, nullable: true}
+    VnpayIpnResult:
+      type: object
+      required: [RspCode, Message]
+      properties:
+        RspCode: {type: string, description: '00 thành công; 01 không thấy đơn; 02 đơn đã xác nhận trước đó; 04 sai số tiền; 97 sai chữ ký; 99 lỗi khác. Đối chiếu tài liệu chính thức sandbox.vnpayment.vn/apis khi cài đặt'}
+        Message: {type: string}
+    Instrument:
+      type: object
+      required: [id, symbol, name, grp, contract_size, tick_size, margin_rate, maintenance_rate, status]
+      properties:
+        id: {type: integer}
+        symbol: {type: string, example: XAU-USD}
+        name: {type: string}
+        grp: {type: string, enum: [metal, energy, agri, crypto, index, equity, fx]}
+        quote_currency: {type: string}
+        contract_size: {$ref: '#/components/schemas/Decimal'}
+        tick_size: {$ref: '#/components/schemas/Decimal'}
+        price_decimals: {type: integer}
+        qty_step: {$ref: '#/components/schemas/Decimal'}
+        min_qty: {$ref: '#/components/schemas/Decimal'}
+        max_qty: {$ref: '#/components/schemas/Decimal'}
+        margin_rate: {$ref: '#/components/schemas/Decimal'}
+        maintenance_rate: {$ref: '#/components/schemas/Decimal'}
+        commission_per_lot: {$ref: '#/components/schemas/Decimal'}
+        price_source: {type: string, enum: [okx, mexc, sim, okx_basis, yahoo], description: 'Nguồn giá. sim là giá giả lập, giao diện phải ghi rõ. okx_basis là vàng kỳ hạn: giá OKX của XAU-USDT-SWAP nhân (1 + chênh lệch kỳ hạn tính theo ngày còn lại), không phải giá niêm yết CME'}
+        underlying: {type: string, description: 'Họ hợp đồng, ví dụ XAU-USD. Các kỳ hạn của cùng một mặt hàng có chung underlying'}
+        kind: {type: string, enum: [perpetual, dated], description: 'dated là hợp đồng có kỳ hạn (expiry_date khác null)'}
+        is_simulated: {type: boolean, description: true nếu giá không đến từ sàn thật (price_source = sim)}
+        expiry_date: {type: string, format: date, nullable: true, description: Ngày đáo hạn nếu hợp đồng có}
+        trading_hours: {type: object, nullable: true, additionalProperties: true}
+        status: {type: string, enum: [active, halted, delisted]}
+        category: {type: string, enum: [major, alt, commodity, equity, index, fx, dated]}
+        price: {type: string, nullable: true, description: 'Giá gần nhất, chuỗi thập phân, null nếu chưa có giá'}
+        bid: {type: string, nullable: true}
+        ask: {type: string, nullable: true}
+        change_24h: {type: string, nullable: true, description: 'Phần trăm thay đổi 24h, chuỗi thập phân'}
+        high_24h: {type: string, nullable: true}
+        low_24h: {type: string, nullable: true}
+        volume_24h: {type: string, nullable: true}
+        mark_price: {type: string, nullable: true, description: Giá đánh dấu dùng để tính lãi lỗ chưa chốt}
+        exchange_mark_price: {type: string, nullable: true, description: Giá đánh dấu do sàn gốc công bố nếu có}
+        price_band_min: {type: string, nullable: true, description: Giá tối thiểu cho lệnh giới hạn}
+        price_band_max: {type: string, nullable: true, description: Giá tối đa cho lệnh giới hạn}
+        price_ts: {type: integer, nullable: true, description: Mili giây Unix của giá}
+        price_stale: {type: boolean, description: true nếu giá quá cũ}
+        price_status: {type: string, enum: [LIVE, DELAYED, STALE, DISCONNECTED, MARKET_CLOSED], description: 'Trạng thái giá. LIVE thời gian thực (OKX); DELAYED trễ khoảng 15 phút (yahoo); STALE quá cũ; DISCONNECTED mất kết nối nguồn hoặc chưa có giá; MARKET_CLOSED thị trường đóng cửa. Khi không phải LIVE/DELAYED, lệnh mô phỏng không được khớp.'}
+    DemoFundStatus:
+      type: object
+      required: [account_id, received_total, limit, remaining]
+      properties:
+        account_id: {type: integer}
+        received_total: {$ref: '#/components/schemas/Decimal'}
+        limit: {$ref: '#/components/schemas/Decimal'}
+        remaining: {$ref: '#/components/schemas/Decimal'}
+    DemoFundResult:
+      allOf:
+        - $ref: '#/components/schemas/DemoFundStatus'
+        - type: object
+          required: [amount, balance]
+          properties:
+            amount: {$ref: '#/components/schemas/Decimal'}
+            balance: {$ref: '#/components/schemas/Decimal'}
+            ledger_transaction_id: {type: integer, nullable: true}
+    DemoResetResult:
+      allOf:
+        - $ref: '#/components/schemas/DemoFundStatus'
+        - type: object
+          required: [balance, orders_deleted, positions_deleted]
+          properties:
+            balance: {$ref: '#/components/schemas/Decimal'}
+            orders_deleted: {type: integer}
+            positions_deleted: {type: integer}
+            ledger_transaction_id: {type: integer, nullable: true}
+    Sentiment:
+      type: object
+      required: [value, classification, classification_vi, as_of, history, source, scope, stale]
+      properties:
+        value: {type: integer, minimum: 0, maximum: 100}
+        classification: {type: string}
+        classification_vi: {type: string}
+        as_of: {type: integer, description: Giây Unix}
+        history:
+          type: array
+          items:
+            type: object
+            required: [time, value]
+            properties:
+              time: {type: integer}
+              value: {type: integer}
+              classification: {type: string}
+              classification_vi: {type: string}
+        source: {type: string}
+        scope: {type: string, enum: [crypto]}
+        stale: {type: boolean}
+        fetched_at: {type: integer, nullable: true}
+    OrderBookLevel:
+      type: object
+      required: [price, size]
+      properties:
+        price: {$ref: '#/components/schemas/Decimal'}
+        size: {$ref: '#/components/schemas/Decimal'}
+    OrderBook:
+      type: object
+      required: [symbol, source, simulated, ts, stale, bids, asks]
+      properties:
+        symbol: {type: string}
+        source: {type: string, enum: [okx, mexc, sim, okx_basis, yahoo]}
+        simulated: {type: boolean}
+        ts: {type: integer, description: Mili giây Unix của ảnh chụp sổ lệnh}
+        stale: {type: boolean, description: true nếu ảnh chụp quá cũ}
+        mark_price: {type: string, nullable: true}
+        price_band_min: {type: string, nullable: true}
+        price_band_max: {type: string, nullable: true}
+        bids: {type: array, items: {$ref: '#/components/schemas/OrderBookLevel'}, description: Giá giảm dần}
+        asks: {type: array, items: {$ref: '#/components/schemas/OrderBookLevel'}, description: Giá tăng dần}
+    TradePrint:
+      type: object
+      required: [time, price, size, side]
+      properties:
+        time: {type: integer, description: Mili giây Unix}
+        price: {$ref: '#/components/schemas/Decimal'}
+        size: {$ref: '#/components/schemas/Decimal'}
+        side: {$ref: '#/components/schemas/Side'}
+        id: {type: string, description: 'Mã giao dịch, dùng để khử trùng giữa ảnh chụp và tin trực tiếp'}
+    TradeTape:
+      type: object
+      required: [symbol, source, simulated, items]
+      properties:
+        symbol: {type: string}
+        source: {type: string, enum: [okx, mexc, sim, okx_basis, yahoo]}
+        simulated: {type: boolean}
+        stale: {type: boolean}
+        items: {type: array, items: {$ref: '#/components/schemas/TradePrint'}}
+    ScenarioStatus: {type: string, enum: [waiting, armed, triggered, invalidated, expired, insufficient_data, stale_feed]}
+    ScenarioEvidence:
+      type: object
+      required: [name, value]
+      properties:
+        name: {type: string, example: 'EMA20'}
+        value: {type: string, description: 'Giá trị hoặc mô tả, số là chuỗi thập phân'}
+        note: {type: string, nullable: true}
+    ScenarioIdea:
+      type: object
+      nullable: true
+      description: 'Chỉ có khi status là armed hoặc triggered và đủ điều kiện, còn lại là null'
+      required: [side, entry_low, entry_high, stop, targets, rr, fee_assumption]
+      properties:
+        side: {$ref: '#/components/schemas/Side'}
+        entry_low: {$ref: '#/components/schemas/Decimal'}
+        entry_high: {$ref: '#/components/schemas/Decimal'}
+        stop: {$ref: '#/components/schemas/Decimal'}
+        targets: {type: array, items: {$ref: '#/components/schemas/Decimal'}}
+        rr: {$ref: '#/components/schemas/Decimal'}
+        fee_assumption: {type: string, description: Giả định phí dùng để tính R:R}
+    Scenario:
+      type: object
+      required: [symbol, timeframe, as_of, status, bias, context, reason, evidence, levels, path, engine_version, input_hash]
+      properties:
+        symbol: {type: string}
+        timeframe: {$ref: '#/components/schemas/Timeframe'}
+        as_of: {type: integer, description: 'Giây Unix GIỜ MỞ của nến đã đóng cuối cùng dùng để phân tích, cùng quy ước Candle.time'}
+        status: {$ref: '#/components/schemas/ScenarioStatus'}
+        bias: {type: string, enum: [up, down, range]}
+        context: {type: string, description: Bối cảnh và lý do kịch bản xuất hiện}
+        reason: {type: string, description: 'Vì sao đang ở trạng thái này, ví dụ đang chờ nến đóng vượt vùng A, hoặc thiếu dữ liệu'}
+        evidence: {type: array, items: {$ref: '#/components/schemas/ScenarioEvidence'}}
+        levels:
+          type: object
+          properties:
+            zone_low: {$ref: '#/components/schemas/Decimal'}
+            zone_high: {$ref: '#/components/schemas/Decimal'}
+            trigger: {$ref: '#/components/schemas/Decimal'}
+            invalidation: {$ref: '#/components/schemas/Decimal'}
+            targets: {type: array, items: {$ref: '#/components/schemas/Decimal'}}
+        path:
+          type: array
+          description: 'Các mốc đường đi giả định do engine trả về. Biểu đồ vẽ nét đứt đúng các mốc này'
+          items:
+            type: object
+            required: [time, price]
+            properties:
+              time: {type: integer, description: 'Giây Unix, có thể là thời điểm tương lai ước lượng'}
+              price: {$ref: '#/components/schemas/Decimal'}
+              label: {type: string, nullable: true}
+        idea: {$ref: '#/components/schemas/ScenarioIdea'}
+        engine_version: {type: string}
+        input_hash: {type: string, description: 'Băm của chuỗi nến, tham số và phiên bản engine, để chứng minh chạy lại cho cùng kết quả'}
+    Candle:
+      type: object
+      required: [time, open, high, low, close, volume]
+      properties:
+        time: {type: integer, description: Giây Unix UTC của giờ mở nến}
+        open: {$ref: '#/components/schemas/Decimal'}
+        high: {$ref: '#/components/schemas/Decimal'}
+        low: {$ref: '#/components/schemas/Decimal'}
+        close: {$ref: '#/components/schemas/Decimal'}
+        volume: {$ref: '#/components/schemas/Decimal'}
+    OrderCreate:
+      type: object
+      required: [account_id, symbol, side, type, qty]
+      properties:
+        account_id: {type: integer}
+        symbol: {type: string}
+        side: {$ref: '#/components/schemas/Side'}
+        type: {type: string, enum: [market, limit, stop]}
+        qty: {$ref: '#/components/schemas/Decimal'}
+        price: {$ref: '#/components/schemas/Decimal'}
+        sl: {$ref: '#/components/schemas/Decimal'}
+        tp: {$ref: '#/components/schemas/Decimal'}
+        signal_id: {type: integer}
+    Order:
+      type: object
+      required: [id, account_id, symbol, side, type, qty, status, created_at]
+      properties:
+        id: {type: integer}
+        account_id: {type: integer}
+        symbol: {type: string}
+        side: {$ref: '#/components/schemas/Side'}
+        type: {type: string, enum: [market, limit, stop]}
+        qty: {$ref: '#/components/schemas/Decimal'}
+        price: {$ref: '#/components/schemas/Decimal'}
+        status: {type: string, enum: [pending, filled, cancelled, rejected, expired]}
+        reject_reason: {type: string, nullable: true}
+        created_at: {type: string, format: date-time}
+    OrderPage:
+      allOf:
+        - {$ref: '#/components/schemas/PageMeta'}
+        - {type: object, required: [items], properties: {items: {type: array, items: {$ref: '#/components/schemas/Order'}}}}
+    Position:
+      type: object
+      required: [id, account_id, symbol, side, qty, entry_price, margin_used, status, opened_at]
+      properties:
+        id: {type: integer}
+        account_id: {type: integer}
+        symbol: {type: string}
+        side: {$ref: '#/components/schemas/Side'}
+        qty: {$ref: '#/components/schemas/Decimal'}
+        entry_price: {$ref: '#/components/schemas/Decimal'}
+        mark_price: {$ref: '#/components/schemas/Decimal'}
+        unrealized_pnl: {$ref: '#/components/schemas/Decimal'}
+        margin_used: {$ref: '#/components/schemas/Decimal'}
+        sl: {$ref: '#/components/schemas/Decimal'}
+        tp: {$ref: '#/components/schemas/Decimal'}
+        status: {type: string, enum: [open, closed]}
+        opened_at: {type: string, format: date-time}
+        closed_at: {type: string, format: date-time, nullable: true}
+        close_reason: {type: string, enum: [manual, sl, tp, stop_out], nullable: true}
+        realized_pnl: {$ref: '#/components/schemas/Decimal'}
+    Signal:
+      type: object
+      required: [id, symbol, strategy, timeframe, side, signal_time, entry, sl, tp, status]
+      properties:
+        id: {type: integer}
+        symbol: {type: string}
+        strategy: {type: string}
+        version: {type: string}
+        timeframe: {$ref: '#/components/schemas/Timeframe'}
+        side: {$ref: '#/components/schemas/Side'}
+        signal_time: {type: string, format: date-time}
+        entry: {$ref: '#/components/schemas/Decimal'}
+        sl: {$ref: '#/components/schemas/Decimal'}
+        tp: {$ref: '#/components/schemas/Decimal'}
+        flags: {type: object, additionalProperties: true}
+        status: {type: string, enum: [open, tp, sl, expired]}
+        pnl_pct: {$ref: '#/components/schemas/Decimal'}
+    TradingSummary:
+      type: object
+      required: [from, to, rows, top_symbols, pnl_distribution, totals]
+      properties:
+        from: {type: string, format: date}
+        to: {type: string, format: date}
+        rows:
+          type: array
+          items:
+            type: object
+            required: [date, trades, lots, fees, closed, realized_pnl, commissions]
+            properties:
+              date: {type: string, format: date}
+              trades: {type: integer}
+              lots: {$ref: '#/components/schemas/Decimal'}
+              fees: {$ref: '#/components/schemas/Decimal'}
+              closed: {type: integer}
+              realized_pnl: {$ref: '#/components/schemas/Decimal'}
+              commissions: {$ref: '#/components/schemas/Decimal'}
+        top_symbols:
+          type: array
+          items:
+            type: object
+            required: [symbol, lots, fees, trades]
+            properties:
+              symbol: {type: string}
+              lots: {$ref: '#/components/schemas/Decimal'}
+              fees: {$ref: '#/components/schemas/Decimal'}
+              trades: {type: integer}
+        pnl_distribution:
+          type: object
+          required: [labels, counts]
+          properties:
+            labels: {type: array, items: {type: string}}
+            counts: {type: array, items: {type: integer}}
+        totals:
+          type: object
+          required: [trades, lots, fees, closed, realized_pnl, commissions]
+          properties:
+            trades: {type: integer}
+            lots: {$ref: '#/components/schemas/Decimal'}
+            fees: {$ref: '#/components/schemas/Decimal'}
+            closed: {type: integer}
+            realized_pnl: {$ref: '#/components/schemas/Decimal'}
+            commissions: {$ref: '#/components/schemas/Decimal'}
+    ReportRun:
+      type: object
+      required: [id, kind, period_from, period_to, created_at]
+      properties:
+        id: {type: integer}
+        kind: {type: string, enum: [daily, weekly]}
+        period_from: {type: string, format: date}
+        period_to: {type: string, format: date}
+        created_at: {type: string, format: date-time}
+    ReportRunPage:
+      allOf:
+        - {$ref: '#/components/schemas/PageMeta'}
+        - {type: object, required: [items], properties: {items: {type: array, items: {$ref: '#/components/schemas/ReportRun'}}}}
+    ReportRunDetail:
+      type: object
+      required: [id, kind, created_at, summary]
+      properties:
+        id: {type: integer}
+        kind: {type: string, enum: [daily, weekly]}
+        created_at: {type: string, format: date-time}
+        summary: {$ref: '#/components/schemas/TradingSummary'}
+    SecurityState:
+      type: object
+      required: [two_factor, recovery_codes_left, email_verified, mail_enabled]
+      properties:
+        two_factor: {type: boolean}
+        recovery_codes_left: {type: integer}
+        email_verified: {type: boolean}
+        mail_enabled: {type: boolean, description: 'false khi máy chủ chưa cấu hình SMTP: thư không được gửi'}
+    TotpSetup:
+      type: object
+      required: [secret, otpauth_url]
+      properties:
+        secret: {type: string, description: 'Khoá base32 để nhập vào ứng dụng xác thực'}
+        otpauth_url: {type: string}
+    RecoveryCodes:
+      type: object
+      required: [recovery_codes]
+      properties:
+        recovery_codes: {type: array, items: {type: string}, description: 'Chỉ hiện một lần, mỗi mã dùng một lần'}
+    CodeRequest:
+      type: object
+      required: [code]
+      properties: {code: {type: string, minLength: 6, maxLength: 20}}
+    DisableTotpRequest:
+      type: object
+      required: [code, password]
+      properties: {code: {type: string, minLength: 6, maxLength: 20}, password: {type: string}}
+    MfaLoginRequest:
+      type: object
+      required: [mfa_token, code]
+      properties: {mfa_token: {type: string}, code: {type: string, minLength: 6, maxLength: 20}}
+    MfaChallenge:
+      type: object
+      required: [mfa_required, mfa_token]
+      properties: {mfa_required: {type: boolean, enum: [true]}, mfa_token: {type: string, description: 'Hiệu lực 5 phút, sai 5 lần thì huỷ'}}
+    ForgotRequest:
+      type: object
+      required: [email]
+      properties: {email: {type: string}}
+    ResetRequest:
+      type: object
+      required: [token, new_password]
+      properties: {token: {type: string}, new_password: {type: string, minLength: 10}}
+    TokenRequest:
+      type: object
+      required: [token]
+      properties: {token: {type: string}}
+    EmailChangeRequest:
+      type: object
+      required: [new_email, password]
+      properties: {new_email: {type: string}, password: {type: string}}
+    PasswordRequest:
+      type: object
+      required: [password]
+      properties: {password: {type: string}}
+    NewsItem:
+      type: object
+      required: [id, kind, source, title, published_at]
+      properties:
+        id: {type: integer}
+        kind: {type: string, enum: [headline, event]}
+        source: {type: string, description: 'fed, ecb, bea hoặc calendar'}
+        title: {type: string}
+        summary: {type: string}
+        url: {type: string}
+        published_at: {type: string, format: date-time, description: 'Giờ phát hành (tin) hoặc giờ sự kiện (lịch), UTC'}
+        country: {type: string}
+        impact: {type: string}
+        forecast: {type: string}
+        previous: {type: string}
+    NewsPage:
+      allOf:
+        - {$ref: '#/components/schemas/PageMeta'}
+        - {type: object, required: [items], properties: {items: {type: array, items: {$ref: '#/components/schemas/NewsItem'}}}}
+    SignalPage:
+      allOf:
+        - {$ref: '#/components/schemas/PageMeta'}
+        - {type: object, required: [items], properties: {items: {type: array, items: {$ref: '#/components/schemas/Signal'}}}}

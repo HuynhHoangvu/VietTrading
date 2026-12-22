@@ -1,0 +1,28 @@
+{
+  "interval_seconds": 30,
+  "delayed_seconds": 900,
+  "closed_after_seconds": 21600,
+  "symbols": [
+    {"symbol": "XAU-USD", "yahoo": "GC=F"},
+    {"symbol": "XAU-USD-26Z", "yahoo": "GCZ26.CMX"},
+    {"symbol": "XAU-USD-27G", "yahoo": "GCG27.CMX"},
+    {"symbol": "XAU-USD-27M", "yahoo": "GCM27.CMX"},
+    {"symbol": "XAG-USD", "yahoo": "SI=F"},
+    {"symbol": "XPT-USD", "yahoo": "PL=F"},
+    {"symbol": "XPD-USD", "yahoo": "PA=F"},
+    {"symbol": "WTI-USD", "yahoo": "CL=F"},
+    {"symbol": "BRENT-USD", "yahoo": "BZ=F"},
+    {"symbol": "COPPER-USD", "yahoo": "HG=F"},
+    {"symbol": "NATGAS-USD", "yahoo": "NG=F"},
+    {"symbol": "EURUSD", "yahoo": "EURUSD=X"},
+    {"symbol": "GBPUSD", "yahoo": "GBPUSD=X"},
+    {"symbol": "USDJPY", "yahoo": "USDJPY=X"},
+    {"symbol": "AUDUSD", "yahoo": "AUDUSD=X"},
+    {"symbol": "USDCAD", "yahoo": "USDCAD=X"},
+    {"symbol": "USDCHF", "yahoo": "USDCHF=X"},
+    {"symbol": "NZDUSD", "yahoo": "NZDUSD=X"},
+    {"symbol": "EURJPY", "yahoo": "EURJPY=X"},
+    {"symbol": "GBPJPY", "yahoo": "GBPJPY=X"},
+    {"symbol": "EURGBP", "yahoo": "EURGBP=X"}
+  ]
+}

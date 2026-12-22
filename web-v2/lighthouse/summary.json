@@ -1,0 +1,35 @@
+{
+ "/login": {
+  "scores": {
+   "performance": 100,
+   "accessibility": 100,
+   "best-practices": 100
+  },
+  "finalUrl": "http://localhost:3103/login",
+  "lcpMs": 680,
+  "tbtMs": 0,
+  "cls": 0
+ },
+ "/markets": {
+  "scores": {
+   "performance": 76,
+   "accessibility": 100,
+   "best-practices": 100
+  },
+  "finalUrl": "http://localhost:3103/markets",
+  "lcpMs": 1109,
+  "tbtMs": 732,
+  "cls": 0.15
+ },
+ "/trade/XAU-USD-26Z": {
+  "scores": {
+   "performance": 94,
+   "accessibility": 97,
+   "best-practices": 100
+  },
+  "finalUrl": "http://localhost:3103/trade/XAU-USD-26Z",
+  "lcpMs": 1739,
+  "tbtMs": 289,
+  "cls": 0.007
+ }
+}

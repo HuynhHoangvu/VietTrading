@@ -1,0 +1,12 @@
+# Phụ thuộc để chạy test ở máy và trên CI
+ccxt
+pandas
+numpy
+pyarrow
+requests
+python-dotenv
+pytest
+sympy
+openapi-spec-validator
+jsonschema
+pyyaml

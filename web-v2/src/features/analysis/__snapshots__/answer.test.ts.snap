@@ -1,0 +1,112 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`buildAnswer > armed down: snapshot 1`] = `
+"BTC-USDT khung 5m: Sẵn sàng (đã có nến đóng vượt vùng, chờ nhịp kiểm tra lại)
+Dựa trên nến đã đóng cuối cùng, giờ mở 2025-12-21 08:00 UTC.
+Kịch bản giảm. Hỗ trợ pivot 116.4 đã xác nhận; EMA20 dưới EMA50 (xu hướng giảm).
+Chưa nến nào đóng dưới 116.4.
+Bằng chứng Giá đóng cửa 116.9 EMA20 116.2 EMA50 115.4 (50 nến)
+Các mốc của engine Vùng tham khảo 116.4 đến 116.9 Mức kích hoạt 116.4 Mức vô hiệu 117.3 Mục tiêu tham khảo 115.2, 114.0
+Gợi ý tham khảo Nếu nến kế tiếp chạm lại vùng 116.4 đến 116.9 rồi đóng dưới 116.4 thì kịch bản giảm được xác nhận. Nếu giá đóng nến trên 117.3 thì kịch bản giảm mất hiệu lực. Nếu kịch bản còn hiệu lực, vùng tham khảo phía bán là 116.4 đến 116.9, mức dừng tham khảo 117.3, mục tiêu tham khảo 115.2, 114.0. R:R hình học 1.6 (Đã trừ phí 0.05% mỗi chiều trên giá trị danh nghĩa, chưa tính trượt giá và funding). Gợi ý mang tính tham khảo, dựng từ quy tắc cố định trên dữ liệu đã đóng nến. Không phải lời khuyên đầu tư và không có xác suất thắng. Bạn tự quyết định mọi lệnh."
+`;
+
+exports[`buildAnswer > armed up, không có idea: snapshot 1`] = `
+"BTC-USDT khung 5m: Sẵn sàng (đã có nến đóng vượt vùng, chờ nhịp kiểm tra lại)
+Dựa trên nến đã đóng cuối cùng, giờ mở 2025-12-21 08:00 UTC.
+Kịch bản tăng. Kháng cự pivot 117.3 đã xác nhận; EMA20 trên EMA50 (xu hướng tăng).
+Chưa nến nào đóng trên 117.3.
+Bằng chứng Giá đóng cửa 116.9 EMA20 116.2 EMA50 115.4 (50 nến)
+Các mốc của engine Vùng tham khảo 116.8 đến 117.3 Mức kích hoạt 117.3 Mức vô hiệu 116.4 Mục tiêu tham khảo 118.5, 119.7
+Gợi ý tham khảo Nếu nến kế tiếp chạm lại vùng 116.8 đến 117.3 rồi đóng trên 117.3 thì kịch bản tăng được xác nhận. Nếu giá đóng nến dưới 116.4 thì kịch bản tăng mất hiệu lực. Chưa đủ điều kiện nêu vùng tham khảo cụ thể (thiếu mục tiêu hoặc R:R sau phí dưới ngưỡng của engine). Gợi ý mang tính tham khảo, dựng từ quy tắc cố định trên dữ liệu đã đóng nến. Không phải lời khuyên đầu tư và không có xác suất thắng. Bạn tự quyết định mọi lệnh."
+`;
+
+exports[`buildAnswer > armed up: snapshot 1`] = `
+"BTC-USDT khung 5m: Sẵn sàng (đã có nến đóng vượt vùng, chờ nhịp kiểm tra lại)
+Dựa trên nến đã đóng cuối cùng, giờ mở 2025-12-21 08:00 UTC.
+Kịch bản tăng. Kháng cự pivot 117.3 đã xác nhận; EMA20 trên EMA50 (xu hướng tăng).
+Chưa nến nào đóng trên 117.3.
+Bằng chứng Giá đóng cửa 116.9 EMA20 116.2 EMA50 115.4 (50 nến)
+Các mốc của engine Vùng tham khảo 116.8 đến 117.3 Mức kích hoạt 117.3 Mức vô hiệu 116.4 Mục tiêu tham khảo 118.5, 119.7
+Gợi ý tham khảo Nếu nến kế tiếp chạm lại vùng 116.8 đến 117.3 rồi đóng trên 117.3 thì kịch bản tăng được xác nhận. Nếu giá đóng nến dưới 116.4 thì kịch bản tăng mất hiệu lực. Nếu kịch bản còn hiệu lực, vùng tham khảo phía mua là 116.8 đến 117.3, mức dừng tham khảo 116.4, mục tiêu tham khảo 118.5, 119.7. R:R hình học 1.82 (Đã trừ phí 0.05% mỗi chiều trên giá trị danh nghĩa, chưa tính trượt giá và funding). Gợi ý mang tính tham khảo, dựng từ quy tắc cố định trên dữ liệu đã đóng nến. Không phải lời khuyên đầu tư và không có xác suất thắng. Bạn tự quyết định mọi lệnh."
+`;
+
+exports[`buildAnswer > expired: snapshot 1`] = `
+"BTC-USDT khung 5m: Đã hết hạn
+Dựa trên nến đã đóng cuối cùng, giờ mở 2025-12-21 08:00 UTC.
+Kịch bản tăng. Kháng cự pivot 117.3 đã xác nhận; EMA20 trên EMA50 (xu hướng tăng).
+Đã chạm mục tiêu đầu.
+Bằng chứng Giá đóng cửa 116.9 EMA20 116.2 EMA50 115.4 (50 nến)
+Các mốc của engine Vùng tham khảo 116.8 đến 117.3 Mức kích hoạt 117.3 Mức vô hiệu 116.4 Mục tiêu tham khảo 118.5, 119.7
+Gợi ý tham khảo Kịch bản này đã hết hạn nên không có gợi ý cho vùng này. Gợi ý mang tính tham khảo, dựng từ quy tắc cố định trên dữ liệu đã đóng nến. Không phải lời khuyên đầu tư và không có xác suất thắng. Bạn tự quyết định mọi lệnh."
+`;
+
+exports[`buildAnswer > insufficient_data: snapshot 1`] = `
+"BTC-USDT khung 5m: Không đủ dữ liệu
+Không đủ dữ liệu để phân tích: Chỉ có 12 nến liên tục, cần tối thiểu 63.
+Gợi ý tham khảo Không có gợi ý và không có đường kẻ trên biểu đồ ở trạng thái này. Gợi ý mang tính tham khảo, dựng từ quy tắc cố định trên dữ liệu đã đóng nến. Không phải lời khuyên đầu tư và không có xác suất thắng. Bạn tự quyết định mọi lệnh."
+`;
+
+exports[`buildAnswer > invalidated: snapshot 1`] = `
+"BTC-USDT khung 5m: Đã vô hiệu
+Dựa trên nến đã đóng cuối cùng, giờ mở 2025-12-21 08:00 UTC.
+Kịch bản tăng. Kháng cự pivot 117.3 đã xác nhận; EMA20 trên EMA50 (xu hướng tăng).
+Nến đóng dưới 116.4.
+Bằng chứng Giá đóng cửa 116.9 EMA20 116.2 EMA50 115.4 (50 nến)
+Các mốc của engine Vùng tham khảo 116.8 đến 117.3 Mức kích hoạt 117.3 Mức vô hiệu 116.4 Mục tiêu tham khảo 118.5, 119.7
+Gợi ý tham khảo Kịch bản này đã bị vô hiệu nên không có gợi ý cho vùng này. Gợi ý mang tính tham khảo, dựng từ quy tắc cố định trên dữ liệu đã đóng nến. Không phải lời khuyên đầu tư và không có xác suất thắng. Bạn tự quyết định mọi lệnh."
+`;
+
+exports[`buildAnswer > stale_feed: snapshot 1`] = `
+"BTC-USDT khung 5m: Dữ liệu cũ
+Dựa trên nến đã đóng cuối cùng, giờ mở 2025-12-21 08:00 UTC.
+Dữ liệu nến đã cũ: Nến đóng cuối đã cũ hơn 2 khung.
+Gợi ý tham khảo Không có gợi ý và không có đường kẻ trên biểu đồ ở trạng thái này. Gợi ý mang tính tham khảo, dựng từ quy tắc cố định trên dữ liệu đã đóng nến. Không phải lời khuyên đầu tư và không có xác suất thắng. Bạn tự quyết định mọi lệnh."
+`;
+
+exports[`buildAnswer > triggered down: snapshot 1`] = `
+"BTC-USDT khung 5m: Đã kích hoạt
+Dựa trên nến đã đóng cuối cùng, giờ mở 2025-12-21 08:00 UTC.
+Kịch bản giảm. Hỗ trợ pivot 116.4 đã xác nhận; EMA20 dưới EMA50 (xu hướng giảm).
+Chưa nến nào đóng dưới 116.4.
+Bằng chứng Giá đóng cửa 116.9 EMA20 116.2 EMA50 115.4 (50 nến)
+Các mốc của engine Vùng tham khảo 116.4 đến 116.9 Mức kích hoạt 116.4 Mức vô hiệu 117.3 Mục tiêu tham khảo 115.2, 114.0
+Gợi ý tham khảo Kịch bản giảm đang ở trạng thái đã kích hoạt; mốc mục tiêu tham khảo 115.2, 114.0. Nếu giá đóng nến trên 117.3 thì kịch bản giảm mất hiệu lực. Nếu kịch bản còn hiệu lực, vùng tham khảo phía bán là 116.4 đến 116.9, mức dừng tham khảo 117.3, mục tiêu tham khảo 115.2, 114.0. R:R hình học 1.6 (Đã trừ phí 0.05% mỗi chiều trên giá trị danh nghĩa, chưa tính trượt giá và funding). Gợi ý mang tính tham khảo, dựng từ quy tắc cố định trên dữ liệu đã đóng nến. Không phải lời khuyên đầu tư và không có xác suất thắng. Bạn tự quyết định mọi lệnh."
+`;
+
+exports[`buildAnswer > triggered up: snapshot 1`] = `
+"BTC-USDT khung 5m: Đã kích hoạt
+Dựa trên nến đã đóng cuối cùng, giờ mở 2025-12-21 08:00 UTC.
+Kịch bản tăng. Kháng cự pivot 117.3 đã xác nhận; EMA20 trên EMA50 (xu hướng tăng).
+Chưa nến nào đóng trên 117.3.
+Bằng chứng Giá đóng cửa 116.9 EMA20 116.2 EMA50 115.4 (50 nến)
+Các mốc của engine Vùng tham khảo 116.8 đến 117.3 Mức kích hoạt 117.3 Mức vô hiệu 116.4 Mục tiêu tham khảo 118.5, 119.7
+Gợi ý tham khảo Kịch bản tăng đang ở trạng thái đã kích hoạt; mốc mục tiêu tham khảo 118.5, 119.7. Nếu giá đóng nến dưới 116.4 thì kịch bản tăng mất hiệu lực. Nếu kịch bản còn hiệu lực, vùng tham khảo phía mua là 116.8 đến 117.3, mức dừng tham khảo 116.4, mục tiêu tham khảo 118.5, 119.7. R:R hình học 1.82 (Đã trừ phí 0.05% mỗi chiều trên giá trị danh nghĩa, chưa tính trượt giá và funding). Gợi ý mang tính tham khảo, dựng từ quy tắc cố định trên dữ liệu đã đóng nến. Không phải lời khuyên đầu tư và không có xác suất thắng. Bạn tự quyết định mọi lệnh."
+`;
+
+exports[`buildAnswer > waiting down: snapshot 1`] = `
+"BTC-USDT khung 5m: Đang chờ
+Dựa trên nến đã đóng cuối cùng, giờ mở 2025-12-21 08:00 UTC.
+Kịch bản giảm. Hỗ trợ pivot 116.4 đã xác nhận; EMA20 dưới EMA50 (xu hướng giảm).
+Chưa nến nào đóng dưới 116.4.
+Bằng chứng Giá đóng cửa 116.9 EMA20 116.2 EMA50 115.4 (50 nến)
+Các mốc của engine Vùng tham khảo 116.4 đến 116.9 Mức kích hoạt 116.4 Mức vô hiệu 117.3 Mục tiêu tham khảo 115.2, 114.0
+Gợi ý tham khảo Nếu giá đóng nến dưới 116.4 (và EMA20 cùng chiều EMA50) thì kịch bản giảm được kích hoạt, vùng tham khảo 116.4 đến 116.9, mức vô hiệu 117.3. Chưa có vùng vào cụ thể cho tới khi kịch bản được kích hoạt. Gợi ý mang tính tham khảo, dựng từ quy tắc cố định trên dữ liệu đã đóng nến. Không phải lời khuyên đầu tư và không có xác suất thắng. Bạn tự quyết định mọi lệnh."
+`;
+
+exports[`buildAnswer > waiting range, không có vùng: snapshot 1`] = `
+"BTC-USDT khung 5m: Đang chờ
+Dựa trên nến đã đóng cuối cùng, giờ mở 2025-12-21 08:00 UTC.
+Kịch bản đi ngang. Kháng cự pivot 117.3 đã xác nhận; EMA20 trên EMA50 (xu hướng tăng).
+Không có vùng đáng theo dõi.
+Gợi ý tham khảo Chưa có vùng đáng theo dõi nên chưa có gợi ý. Gợi ý mang tính tham khảo, dựng từ quy tắc cố định trên dữ liệu đã đóng nến. Không phải lời khuyên đầu tư và không có xác suất thắng. Bạn tự quyết định mọi lệnh."
+`;
+
+exports[`buildAnswer > waiting up: snapshot 1`] = `
+"BTC-USDT khung 5m: Đang chờ
+Dựa trên nến đã đóng cuối cùng, giờ mở 2025-12-21 08:00 UTC.
+Kịch bản tăng. Kháng cự pivot 117.3 đã xác nhận; EMA20 trên EMA50 (xu hướng tăng).
+Chưa nến nào đóng trên 117.3.
+Bằng chứng Giá đóng cửa 116.9 EMA20 116.2 EMA50 115.4 (50 nến)
+Các mốc của engine Vùng tham khảo 116.8 đến 117.3 Mức kích hoạt 117.3 Mức vô hiệu 116.4 Mục tiêu tham khảo 118.5, 119.7
+Gợi ý tham khảo Nếu giá đóng nến trên 117.3 (và EMA20 cùng chiều EMA50) thì kịch bản tăng được kích hoạt, vùng tham khảo 116.8 đến 117.3, mức vô hiệu 116.4. Chưa có vùng vào cụ thể cho tới khi kịch bản được kích hoạt. Gợi ý mang tính tham khảo, dựng từ quy tắc cố định trên dữ liệu đã đóng nến. Không phải lời khuyên đầu tư và không có xác suất thắng. Bạn tự quyết định mọi lệnh."
+`;

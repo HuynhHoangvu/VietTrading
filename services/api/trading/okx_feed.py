@@ -1,0 +1,217 @@
+"""Lớp dữ liệu thị trường OKX CÔNG KHAI (chỉ GET, không khoá API) dùng chung cho sổ lệnh, lịch sử khớp, ticker, giá đánh dấu, nến và nguồn giá giao dịch.
+
+Nguyên tắc (trình duyệt KHÔNG bao giờ gọi OKX, chỉ qua API của ta):
+- Cache Redis ngắn (TTL theo loại dữ liệu) + giới hạn tần suất toàn tiến trình (okx_rate_limit lần/2 giây, cửa sổ cố định, dùng chung mọi loại gọi).
+- Ticker và giá đánh dấu lấy THEO LOẠI (instType=SWAP|FUTURES|SPOT) bằng MỘT lời gọi cho cả trăm mã, không gọi từng mã.
+- OKX lỗi hoặc bị giới hạn: còn bản cache dưới market_stale_ms thì trả bản đó kèm stale=true; không còn thì ApiError 503 dependency_unavailable.
+  KHÔNG BAO GIỜ bịa số.
+- Whitelist đường dẫn: chỉ các endpoint đọc dữ liệu công khai bên dưới; không có đường nào đặt lệnh.
+"""
+from __future__ import annotations
+
+import json
+import logging
+import re
+import time
+import urllib.parse
+import urllib.request
+from decimal import Decimal, InvalidOperation
+from typing import Callable, Optional
+
+from services.api.core.errors import ApiError
+
+from .prices import Quote
+
+log = logging.getLogger('okx_feed')
+OKX_BASE = 'https://www.okx.com'
+OKX_PATHS = {'books': '/api/v5/market/books', 'trades': '/api/v5/market/trades', 'tickers': '/api/v5/market/tickers',
+             'candles': '/api/v5/market/candles', 'history_candles': '/api/v5/market/history-candles', 'mark': '/api/v5/public/mark-price',
+             'instruments': '/api/v5/public/instruments'}
+# khung của ta -> bar của OKX (ngày dùng 1Dutc để mốc ngày theo UTC như phần còn lại của hệ thống)
+OKX_BAR = {'1m': '1m', '5m': '5m', '15m': '15m', '1h': '1H', '4h': '4H', '1d': '1Dutc'}
+TICKER_TTL_MS, CANDLE_TTL_MS = 1000, 2000  # TTL mặc định theo loại; sổ lệnh/khớp dùng cfg.market_cache_ms
+
+
+def okx_http_get(path: str, params: dict, timeout: float = 3.0) -> dict:
+    if path not in OKX_PATHS.values():
+        raise ValueError('đường dẫn OKX ngoài whitelist')
+    req = urllib.request.Request(f'{OKX_BASE}{path}?{urllib.parse.urlencode(params)}', headers={'User-Agent': 'finalbottrade-demo/0.1'}, method='GET')
+    with urllib.request.urlopen(req, timeout=timeout) as r:  # noqa: S310 (URL cố định https)
+        return json.loads(r.read())
+
+
+def inst_type(symbol: str) -> str:
+    """Loại hợp đồng OKX theo tên instId: ...-SWAP, ...-YYMMDD (kỳ hạn), còn lại là SPOT (BTC-USDT)."""
+    if symbol.endswith('-SWAP'):
+        return 'SWAP'
+    return 'FUTURES' if re.search(r'-\d{6}$', symbol) else 'SPOT'
+
+
+def _dec(x) -> Decimal:
+    try:
+        d = Decimal(str(x))
+    except InvalidOperation as e:
+        raise ValueError(f'số không hợp lệ: {x!r}') from e
+    if not d.is_finite() or d < 0:
+        raise ValueError(f'số không hợp lệ: {x!r}')
+    return d
+
+
+def _s(x) -> str:
+    return format(_dec(x), 'f')
+
+
+def _opt(x) -> Optional[str]:
+    return None if x in (None, '') else _s(x)
+
+
+def _check(payload: dict) -> list:
+    if payload.get('code') != '0' or not isinstance(payload.get('data'), list):
+        raise ValueError(f"OKX trả lỗi: {payload.get('code')} {payload.get('msg')}")
+    return payload['data']
+
+
+# ---------- phân tích (thuần, test được bằng fixture) ----------
+def parse_book(payload: dict) -> dict:
+    data = _check(payload)
+    if not data:
+        raise ValueError('sổ lệnh rỗng')
+    d = data[0]
+    lv = lambda rows: [[_s(r[0]), _s(r[1])] for r in rows]  # noqa: E731
+    return {'ts': int(d['ts']), 'bids': lv(d['bids']), 'asks': lv(d['asks'])}
+
+
+def parse_trades(payload: dict) -> list[dict]:
+    out = [{'time': int(t['ts']), 'price': _s(t['px']), 'size': _s(t['sz']), 'side': t['side']} for t in _check(payload)]
+    if any(t['side'] not in ('buy', 'sell') for t in out):
+        raise ValueError('side lạ')
+    return sorted(out, key=lambda t: -t['time'])  # mới nhất trước
+
+
+def parse_tickers(payload: dict) -> dict:
+    """{instId: {last, bid, ask, open24h, high24h, low24h, vol24h, ts}}. Dòng thiếu giá (last/bid/ask rỗng) bị bỏ, không điền số."""
+    out = {}
+    for t in _check(payload):
+        try:
+            out[t['instId']] = {'last': _s(t['last']), 'bid': _s(t['bidPx']), 'ask': _s(t['askPx']), 'open24h': _opt(t.get('open24h')),
+                                'high24h': _opt(t.get('high24h')), 'low24h': _opt(t.get('low24h')), 'vol24h': _opt(t.get('volCcy24h')), 'ts': int(t['ts'])}
+        except (ValueError, KeyError):
+            continue
+    return out
+
+
+def parse_mark(payload: dict) -> dict:
+    out = {}
+    for t in _check(payload):
+        try:
+            out[t['instId']] = {'mark': _s(t['markPx']), 'ts': int(t['ts'])}
+        except (ValueError, KeyError):
+            continue
+    return out
+
+
+def parse_candles(payload: dict) -> list[list]:
+    """[[time_s, o, h, l, c, vol], ...] cũ -> mới, CHỈ nến đã đóng (confirm=1); nến đang chạy bị bỏ (cùng nguyên tắc với bảng candles)."""
+    rows = [[int(r[0]) // 1000, _s(r[1]), _s(r[2]), _s(r[3]), _s(r[4]), _s(r[5])] for r in _check(payload) if len(r) > 8 and r[8] == '1']
+    return sorted(rows, key=lambda r: r[0])
+
+
+def parse_instruments(payload: dict) -> list[dict]:
+    return [{k: t.get(k) for k in ('instId', 'instType', 'uly', 'instFamily', 'instCategory', 'ctVal', 'ctValCcy', 'ctType', 'tickSz', 'lotSz', 'minSz',
+                                   'expTime', 'state', 'settleCcy', 'baseCcy', 'quoteCcy', 'maxMktSz', 'alias')} for t in _check(payload)]
+
+
+# ---------- cache + giới hạn tần suất ----------
+def cached(state, key: str, ttl_ms: int, fetch: Callable[[Callable], object], now: int) -> tuple[object, int, bool]:
+    """(dữ liệu, thời điểm lấy (ms), stale). Redis cache -> gọi OKX (nếu còn hạn mức) -> bản cũ (stale) -> 503. fetch(http) gọi và phân tích."""
+    r, cfg = state.redis, state.cfg
+    rk = f'mkt:okx:{key}'
+    raw = r.get(rk)
+    hit = json.loads(raw) if raw else None
+    if hit and now - hit['at'] <= ttl_ms:
+        return hit['data'], hit['at'], False
+    http = getattr(state, 'okx_http', None) or okx_http_get
+    win = f'rl:okx:{now // 2000}'
+    n = r.incr(win)  # cửa sổ cố định 2 giây, dùng chung mọi loại gọi OKX
+    if n == 1:
+        r.expire(win, 5)
+    if n <= cfg.okx_rate_limit:
+        try:
+            data = fetch(http)
+            r.set(rk, json.dumps({'at': now, 'data': data}), px=max(cfg.market_stale_ms, ttl_ms))
+            return data, now, False
+        except Exception as e:  # mạng, JSON, định dạng, mã lỗi OKX: đều coi là OKX không dùng được
+            log.warning('OKX %s lỗi: %s', key, type(e).__name__)
+    if hit and now - hit['at'] <= cfg.market_stale_ms:
+        return hit['data'], hit['at'], True
+    raise ApiError(503, 'dependency_unavailable', 'Không lấy được dữ liệu thị trường từ OKX.')
+
+
+def book(state, inst_id: str, now: int):
+    return cached(state, f'books:{inst_id}', state.cfg.market_cache_ms,
+                  lambda http: parse_book(http(OKX_PATHS['books'], {'instId': inst_id, 'sz': 50})), now)
+
+
+def trades(state, inst_id: str, now: int):
+    return cached(state, f'trades:{inst_id}', state.cfg.market_cache_ms,
+                  lambda http: parse_trades(http(OKX_PATHS['trades'], {'instId': inst_id, 'limit': 100})), now)
+
+
+def tickers(state, itype: str, now: int):
+    """Cả loại hợp đồng trong một lần gọi. Trả ({instId: ticker}, at, stale)."""
+    return cached(state, f'tickers:{itype}', TICKER_TTL_MS, lambda http: parse_tickers(http(OKX_PATHS['tickers'], {'instType': itype})), now)
+
+
+def marks(state, itype: str, now: int):
+    if itype == 'SPOT':
+        return {}, now, False  # spot không có giá đánh dấu
+    return cached(state, f'mark:{itype}', TICKER_TTL_MS, lambda http: parse_mark(http(OKX_PATHS['mark'], {'instType': itype})), now)
+
+
+def candles(state, inst_id: str, timeframe: str, limit: int, before_ms: Optional[int], now: int):
+    """Nến đã đóng. Không có `before`: /market/candles (tối đa 300 nến mới nhất). Có `before`: /market/history-candles trước mốc đó (tối đa 100)."""
+    bar = OKX_BAR[timeframe]
+    if before_ms is None:
+        lim = min(limit + 1, 300)  # +1: nến đang chạy bị bỏ, nên xin dư một nến để đủ `limit` nến đã đóng
+        return cached(state, f'candles:{inst_id}:{bar}:{lim}', CANDLE_TTL_MS,
+                      lambda http: parse_candles(http(OKX_PATHS['candles'], {'instId': inst_id, 'bar': bar, 'limit': lim})), now)
+    lim = min(limit, 100)
+    return cached(state, f'hcandles:{inst_id}:{bar}:{lim}:{before_ms}', 60_000,
+                  lambda http: parse_candles(http(OKX_PATHS['history_candles'], {'instId': inst_id, 'bar': bar, 'limit': lim, 'after': before_ms})), now)
+
+
+# ---------- nguồn giá giao dịch ----------
+class OkxQuoteProvider:
+    """PriceProvider cho hợp đồng price_source='okx': bid/ask từ ticker theo loại (một lời gọi cho cả loại, có cache). Dùng trong Chain sau Redis.
+    okx_symbols(): tập symbol thuộc OKX (đọc DB, cache 60 giây). Hợp đồng ngoài tập này trả None (không đụng tới mạng)."""
+
+    def __init__(self, state, okx_symbols: Callable[[], set]):
+        self.state, self.okx_symbols = state, okx_symbols
+
+    def get_quote(self, symbol: str) -> Optional[Quote]:
+        if symbol not in self.okx_symbols():
+            return None
+        try:
+            tk, _, stale = tickers(self.state, inst_type(symbol), int(time.time() * 1000))
+        except ApiError:
+            return None
+        t = tk.get(symbol)
+        if t is None:
+            return None
+        return Quote(Decimal(t['bid']), Decimal(t['ask']), t['ts'], stale)
+
+
+def build_provider(state, engine):
+    """Chuỗi nguồn giá giao dịch: Redis (gateway, gồm kịch bản mô phỏng) -> OKX công khai (ticker có cache, chỉ cho price_source='okx') -> nến DB."""
+    from sqlalchemy import text
+
+    from .prices import ChainPriceProvider, DbPriceProvider, RedisPriceProvider
+    box = {'at': 0.0, 'set': set()}
+
+    def okx_symbols() -> set:
+        if time.time() - box['at'] > 60:
+            with engine.connect() as c:
+                box['set'] = {r[0] for r in c.execute(text("SELECT symbol FROM instruments WHERE price_source='okx' AND status='active'"))}
+            box['at'] = time.time()
+        return box['set']
+    return ChainPriceProvider(RedisPriceProvider(state.redis), ChainPriceProvider(OkxQuoteProvider(state, okx_symbols), DbPriceProvider(engine)))
