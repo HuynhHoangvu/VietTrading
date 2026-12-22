@@ -52,7 +52,6 @@ export default function Spike() {
       chart.setDataLoader({ getBars: ({ callback }) => callback(bars as never, { forward: false, backward: false }) });
       chart.createIndicator({ name: "T_EMA20", paneId: "candle_pane" } as never, true); chart.createIndicator({ name: "T_BOLL", paneId: "candle_pane" } as never, true);
       chart.createIndicator("VOL"); chart.createIndicator("T_RSI14"); chart.createIndicator("T_MACD");
-      // --- lưu bản vẽ + undo/redo ---
       const KEY = "klc-spike-drawings:v1";
       const spec = (o: { name: string; points?: unknown[]; styles?: unknown; extendData?: unknown }) => ({ name: o.name, points: o.points, styles: o.styles, extendData: o.extendData });
       const save = () => { try { localStorage.setItem(KEY, JSON.stringify(chart.getOverlays({ groupId: "draw" }).map(spec))); } catch { /* đầy */ } };
@@ -68,7 +67,6 @@ export default function Spike() {
         // Lớp kịch bản: đường ngang đứt nét (vào, SL, TP), khoá không cho kéo, nhóm riêng "scenario" tách khỏi công cụ vẽ
         scenario: () => { const last = bars[bars.length - 1]!.close; chart.removeOverlay({ groupId: "scenario" }); [["entry", last], ["sl", last * 0.99], ["tp", last * 1.02]].forEach(([k, v]) => chart.createOverlay({ name: "horizontalStraightLine", groupId: "scenario", lock: true, points: [{ value: v as number }], extendData: k, styles: { line: { style: "dashed", dashedValue: [6, 4], color: k === "sl" ? "#EB4763" : k === "tp" ? "#35BF63" : "#FFFFFF" } } } as never)); },
       };
-      // --- so chỉ báo MẶC ĐỊNH của KLineChart với expected.json (chỉ có ý nghĩa với 300 nến thật) ---
       const report: Record<string, unknown> = {};
       // chỉ báo mặc định của thư viện, tính trên cùng dữ liệu (đọc kết quả bằng chart.getIndicators({name}).result)
       if (n === 300) for (const [name, calcParams] of [["EMA", [20]], ["MA", [20]], ["RSI", [14]], ["MACD", [12, 26, 9]], ["BOLL", [20, 2]]] as const) chart.createIndicator({ name, calcParams: [...calcParams] } as never, false);

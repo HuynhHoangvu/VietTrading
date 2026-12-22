@@ -71,7 +71,6 @@ def _check(payload: dict) -> list:
     return payload['data']
 
 
-# ---------- phân tích (thuần, test được bằng fixture) ----------
 def parse_book(payload: dict) -> dict:
     data = _check(payload)
     if not data:
@@ -121,7 +120,6 @@ def parse_instruments(payload: dict) -> list[dict]:
                                    'expTime', 'state', 'settleCcy', 'baseCcy', 'quoteCcy', 'maxMktSz', 'alias')} for t in _check(payload)]
 
 
-# ---------- cache + giới hạn tần suất ----------
 def cached(state, key: str, ttl_ms: int, fetch: Callable[[Callable], object], now: int) -> tuple[object, int, bool]:
     """(dữ liệu, thời điểm lấy (ms), stale). Redis cache -> gọi OKX (nếu còn hạn mức) -> bản cũ (stale) -> 503. fetch(http) gọi và phân tích."""
     r, cfg = state.redis, state.cfg
@@ -180,7 +178,6 @@ def candles(state, inst_id: str, timeframe: str, limit: int, before_ms: Optional
                   lambda http: parse_candles(http(OKX_PATHS['history_candles'], {'instId': inst_id, 'bar': bar, 'limit': lim, 'after': before_ms})), now)
 
 
-# ---------- nguồn giá giao dịch ----------
 class OkxQuoteProvider:
     """PriceProvider cho hợp đồng price_source='okx': bid/ask từ ticker theo loại (một lời gọi cho cả loại, có cache). Dùng trong Chain sau Redis.
     okx_symbols(): tập symbol thuộc OKX (đọc DB, cache 60 giây). Hợp đồng ngoài tập này trả None (không đụng tới mạng)."""

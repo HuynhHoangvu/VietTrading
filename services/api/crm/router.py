@@ -40,7 +40,6 @@ class FundingDecision(BaseModel):
     reason: str | None = Field(None, max_length=255)
 
 
-# ---- CRM ----
 @plain.get('/customers')
 def list_customers(q: str | None = Query(None, max_length=100), ib_user_id: int | None = Query(None, ge=1), page: int = PageQ, page_size: int = SizeQ,
                    p: Principal = Depends(get_principal), db: Session = Depends(get_db)):
@@ -57,7 +56,6 @@ def get_customer(id: int = Path(ge=1), p: Principal = Depends(get_principal), db
     return customers.get_customer(db, p, id)
 
 
-# ---- cây IB và hoa hồng ----
 @plain.get('/ib/tree')
 def ib_tree(p: Principal = Depends(get_principal), db: Session = Depends(get_db)):
     return [{**r, 'rebate_per_lot': fmt(r['rebate_per_lot'])} for r in ib.tree_for(db, p.role, p.id)]
@@ -82,7 +80,6 @@ def ib_commissions(from_: date | None = Query(None, alias='from'), to: date | No
                       for r in rows]}
 
 
-# ---- sổ cái ----
 def _prov(request):
     from ..trading.router import provider_of  # nguồn giá dùng chung với gói giao dịch
     return provider_of(request)
@@ -123,7 +120,6 @@ def ledger_entries(account_id: int = Query(ge=1), page: int = PageQ, page_size: 
             'items': [{**r, 'amount': fmt(r['amount']), 'created_at': iso(r['created_at'])} for r in rows]}
 
 
-# ---- nạp / rút ----
 @plain.get('/funding-requests')
 def list_funding(status: str | None = Query(None, pattern='^(pending|approved|completed|rejected|cancelled)$'),
                  kind: str | None = Query(None, pattern='^(deposit|withdrawal)$'), user_id: int | None = Query(None, ge=1),

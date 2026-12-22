@@ -19,7 +19,6 @@ def _ledger_invariant(pw):
     assert_ledger_balanced(pw)
 
 
-# ---- cấu hình và khoá production ----
 def test_config_endpoint_and_notice(papi):
     r = papi.get('/v1/payments/config', headers=papi.h['c2'])
     assert r.status_code == 200, r.text
@@ -62,7 +61,6 @@ def test_production_works_only_with_explicit_allow_and_all_settings(make_client,
     assert r.status_code == 200 and r.json()['env'] == 'production'
 
 
-# ---- tạo đơn ----
 def test_create_signs_url_and_snapshots_rate(make_client, pw):
     api = make_api(make_client, pw, vnd_per_usd=D('24500'))
     r = create(api, amount='1000000', key='pay-key-fixed01')
@@ -137,7 +135,6 @@ def test_create_rate_limit_per_user(make_client, pw):
     assert 'retry-after' in r.headers
 
 
-# ---- IPN ----
 def test_signed_ipn_credits_exactly_once(papi, pw):
     j, ref = make_intent(papi, amount='1000000')  # 1.000.000 / 25.000 = 40 USD
     assert cash_balance(pw, 'c2') == 0
@@ -247,7 +244,6 @@ def test_failed_and_cancelled_orders_are_closed_and_never_credited_later(papi, p
     assert 'rejected_cancelled' in [e['outcome'] for e in q(pw, 'SELECT outcome FROM payment_events')]
 
 
-# ---- trang trả về: không bao giờ cộng tiền ----
 def test_return_page_never_credits(papi, pw):
     j, ref = make_intent(papi)
     r = papi.get('/v1/payments/vnpay/return', params=ipn_params(ref, 500_000))
@@ -263,7 +259,6 @@ def test_return_page_never_credits(papi, pw):
     assert [e['kind'] for e in q(pw, "SELECT kind FROM payment_events WHERE kind = 'return'")] == ['return'] * 4
 
 
-# ---- đọc, phạm vi ----
 def test_list_and_get_scope(papi, pw):
     a, _ = make_intent(papi, 'c2')
     b, _ = make_intent(papi, 'c3')

@@ -127,7 +127,6 @@ export function computeIndicator(c: IndConfig, bars: Bar[]): Computed {
   }
 }
 
-// ---- thao tác trên cấu hình (thuần, trả về bản mới) ----
 /** Đổi chỗ chỉ báo với chỉ báo kề cùng loại (phủ lên giá, hoặc ngăn riêng). Chỉ báo đang ẩn không có ngăn nên bị bỏ qua. */
 export function moveIndicator(p: ChartPrefs, id: string, dir: -1 | 1): ChartPrefs {
   const i = p.indicators.findIndex((x) => x.id === id); if (i < 0) return p;

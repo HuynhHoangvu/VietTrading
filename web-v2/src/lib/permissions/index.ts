@@ -79,7 +79,6 @@ export function denyReason(role: Role | null | undefined, cap: Capability): stri
 }
 export const SELF_APPROVAL_REASON = "Bạn không thể tự duyệt yêu cầu của chính mình.";
 
-// ---- Điều hướng theo vai trò ----
 export interface NavItem { href: string; label: string; icon: string; cap: Capability }
 export const CLIENT_NAV: NavItem[] = [
   { href: "/dashboard", label: "Tổng quan", icon: "home", cap: "portal.overview" },

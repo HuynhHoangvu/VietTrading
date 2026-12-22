@@ -207,7 +207,6 @@ export function handleCrm(path: string, m: string, q: URLSearchParams, body: Rec
     const t = row("total", "Tổng", rows.length ? booked.filter((f) => by === "day" || role !== "ib" || branch(me).has(ibOf(f.user_id) ?? -1)) : []);
     return json(200, { from, to, group_by: by, rows, totals: { deposit_total: t.deposit_total, withdrawal_total: t.withdrawal_total, net: t.net, count: t.count } });
   }
-  // ---- phân công, nhân viên, kiểm toán, rủi ro, mã giới thiệu (bắt chước services/api/staff) ----
   const asg = /^\/customers\/(\d+)\/assignment$/.exec(path);
   if (asg && m === "PUT") {
     if (!["admin", "manager"].includes(role)) return prob(403, "Không có quyền", "forbidden_role");

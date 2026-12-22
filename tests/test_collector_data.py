@@ -55,7 +55,6 @@ def count(db, sql='SELECT COUNT(*) FROM candles', *a):
         return cur.fetchone()[0]
 
 
-# ---------- seed ----------
 def test_seed_counts_and_idempotent(db):
     assert count(db, "SELECT COUNT(*) FROM instruments WHERE grp='crypto' AND price_source='okx'") == 24
     assert count(db, "SELECT COUNT(*) FROM instruments WHERE grp<>'crypto'") == 8
@@ -64,7 +63,6 @@ def test_seed_counts_and_idempotent(db):
     assert count(db, 'SELECT COUNT(*) FROM instruments') == 32
 
 
-# ---------- importer ----------
 def test_import_roundtrip_unclosed_and_idempotent(db, tmp_path):
     rows = [mk(i) for i in range(10)]
     last_open = rows[-1].open_time
@@ -135,7 +133,6 @@ def test_import_real_file_matches_row_count(db):
     assert count(db) == n_file
 
 
-# ---------- collector tăng dần ----------
 def test_incremental_overwrites_partial_last_candle_and_drops_unclosed(db):
     with db.cursor() as cur:
         cur.execute("UPDATE instruments SET status='delisted' WHERE symbol<>'BTC-USDT' AND price_source='okx'")
@@ -161,7 +158,6 @@ def test_incremental_source_failure_recorded_not_invented(db):
     assert _all(db, "SELECT status, error FROM ingest_runs")[0][0] == 'failed'
 
 
-# ---------- quality ----------
 def _prep(db, sym='BTC-USDT', tf='1h', n=10):
     inst = common.instrument_id(db, sym)
     upsert_candles(db, inst, tf, [mk(i) for i in range(n)])
@@ -228,7 +224,6 @@ def test_quality_run_checks_reports_all_three_injected(db):
     assert r['gap'] >= 1 and r['ohlc_invalid'] >= 1 and r['stale'] >= 1
 
 
-# ---------- marketdata ----------
 def test_marketdata_never_leaks_future_candles(db):
     inst = _prep(db, n=10)
     md = DbMarketData(db)
@@ -243,7 +238,6 @@ def test_marketdata_never_leaks_future_candles(db):
         md.read_candles('ZZZ-USDT', '1h', 5, as_of)
 
 
-# ---------- indicators ----------
 def test_indicators_ok_and_available_at(db):
     ts = int(datetime(2026, 1, 1).replace(tzinfo=__import__('datetime').timezone.utc).timestamp())
     fng = {'data': [{'value': '25', 'value_classification': 'Fear', 'timestamp': str(ts)}, {'value': '30', 'timestamp': str(ts + 86400)}]}

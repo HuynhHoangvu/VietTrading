@@ -54,7 +54,6 @@ def test_replay_length_and_as_of():
     assert len(ROWS) == len(BARS) == 198 and [r.as_of for r in ROWS] == [b.time for b in BARS]
 
 
-# ---------------- (c) chưa đủ điều kiện ----------------
 def test_c_insufficient_then_waiting():
     # Nến 0..61: thiếu lịch sử (min_bars = EMA50 + 10 + 3 = 63 nến) -> insufficient_data, không đoán.
     assert all(r.status == 'insufficient_data' and 'nến liên tục' in r.reason for r in ROWS[:62])
@@ -65,7 +64,6 @@ def test_c_insufficient_then_waiting():
     assert all(b.close <= D('117.31') for b in BARS[57:74])  # đúng là chưa nến nào đóng vượt
 
 
-# ---------------- (a) kích hoạt ----------------
 def test_a_armed_triggered_expired_with_reasons():
     ref = BARS[56].high
     assert ref == D('117.31')
@@ -87,7 +85,6 @@ def test_a_armed_triggered_expired_with_reasons():
     assert s83['idea']['side'] == 'buy' and s83['idea']['stop'] == s83['levels']['invalidation'] == '116.72'
 
 
-# ---------------- (b) vô hiệu ----------------
 def test_b_invalidated():
     ref = BARS[101].high
     assert ref == D('129.26')
@@ -124,7 +121,6 @@ def test_expected_sequence_of_state_changes():
                            (90, 'expired'), (93, 'waiting')]
 
 
-# ---------------- lệch một nến ----------------
 def test_shift_one_candle_changes_replay():
     """Dịch OHLC một nến (nến k nhận giá nến k-1, giữ giờ) thì chuỗi trạng thái đổi: test (a)(b)(c) ở trên sẽ FAIL."""
     shifted = [dataclasses.replace(BARS[max(k - 1, 0)], time=BARS[k].time) for k in range(len(BARS))]
@@ -133,7 +129,6 @@ def test_shift_one_candle_changes_replay():
     assert rs[74].status != ROWS[74].status or rs[83].status != ROWS[83].status or rs[125].status != ROWS[125].status
 
 
-# ---------------- không nhìn trước tương lai ----------------
 @pytest.mark.parametrize('t', [62, 70, 74, 77, 78, 79, 80, 81, 83, 84, 100, 117, 123, 125, 150, 195])
 def test_future_candles_do_not_change_result(t):
     base = at(t)
@@ -153,7 +148,6 @@ def test_pivot_enters_only_after_right_candles_scenario_level():
     assert '120.26' in json.dumps(at(87))  # đã dùng được làm vùng khi nến 87 đóng vượt; chứng minh tương lai không ảnh hưởng: test_future_candles_do_not_change_result
 
 
-# ---------------- đầu vào ----------------
 def test_rejects_unclosed_candle():
     r = analyze([*BARS[:100], dataclasses.replace(BARS[100], closed=False)], **KW)
     assert r['status'] == 'insufficient_data' and 'unclosed' in r['reason'] and r['idea'] is None
@@ -230,7 +224,6 @@ def test_param_and_tick_validation():
         Params(ema_fast=50, ema_slow=20)
 
 
-# ---------------- input_hash ----------------
 def test_input_hash_stable_and_sensitive():
     a, b = at(100), at(100)
     assert a == b and a['input_hash'] == b['input_hash'] and a['engine_version'] == ENGINE_VERSION
@@ -245,7 +238,6 @@ def test_input_hash_stable_and_sensitive():
     assert analyze(BARS, as_of=BARS[100].time, **KW)['input_hash'] == a['input_hash']
 
 
-# ---------------- idea hợp lệ, hợp đồng ----------------
 def all_prices(s):
     lv, out = s['levels'], []
     for k in ('zone_low', 'zone_high', 'trigger', 'invalidation'):

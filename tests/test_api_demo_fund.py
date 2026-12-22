@@ -278,7 +278,6 @@ def test_reset_scope(api):
     problem(reset_req(api, who='ib2', key='reset-key-0004'), 403, 'forbidden_role')
 
 
-# ---------- chế độ DEMO: không có đường nào ra sàn ngoài ----------
 def test_order_flow_makes_no_outbound_network_calls(api, monkeypatch):
     """Chặn mọi kết nối socket ra ngoài loopback (MySQL/Redis của test chạy ở 127.0.0.1), rồi chạy trọn luồng nhận tiền, đặt, hủy, đóng, đặt lại và đọc sổ lệnh mô phỏng."""
     attempts = []

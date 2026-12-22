@@ -80,7 +80,6 @@ export const useCreateFunding = (a: number) => {
   });
 };
 
-// ---- endpoint demo (chưa có trong contracts/openapi.yaml; lớp mỏng dễ đổi tên khi backend chốt) ----
 export const DEMO_ENDPOINTS = { fund: "/v1/demo/fund-account", reset: "/v1/demo/reset-account", status: "/v1/demo/fund-status" } as const;
 async function demoPost(path: string, account_id: number, key: string): Promise<unknown> {
   const res = await authFetch(new Request(`${typeof window === "undefined" ? "http://localhost" : window.location.origin}${path}`, { method: "POST", headers: { "content-type": "application/json", "Idempotency-Key": key }, body: JSON.stringify({ account_id }) }));

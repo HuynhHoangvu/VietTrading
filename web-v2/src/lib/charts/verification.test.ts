@@ -78,7 +78,6 @@ const T = (f: Fx, k: string) => LIB[f.name]!.talib[k]!;
 const A = (f: Fx, k: string) => LIB[f.name]!.ta[k]!;
 const each = (fn: (f: Fx) => Pair | Pair[]): Pair[] => FX.flatMap((f) => { const r = fn(f); return Array.isArray(r) ? r : [r]; });
 
-// ---- SMA, EMA, WMA ----
 for (const [kind, ps, tiCls, tsCls] of [["sma", [20, 50], TiSMA, TsSMA], ["ema", [12, 20, 26, 50], TiEMA, null], ["wma", [10, 20], TiWMA, TsWMA]] as const) {
   const pf = (p: number) => ({ period: p });
   def(kind, "Fraction (định nghĩa)", each((f) => ps.filter((p) => kind !== "wma" || p === 10).map((p) => ({ got: ours(f, kind, pf(p)).v!, want: frac(f, `${kind}${p}`) }))));
@@ -90,7 +89,6 @@ for (const [kind, ps, tiCls, tsCls] of [["sma", [20, 50], TiSMA, TsSMA], ["ema",
 lib("wma", "ta (Python) WMAIndicator", PTA, each((f) => ({ got: ours(f, "wma", { period: 10 }).v!, want: clean(A(f, "wma10")) })));
 conv("ema", "trading-signals EMA", "hạt giống là giá đầu (không phải SMA); lệch co dần theo (1-2/(n+1))^k, so từ nến 200 (10x chu kỳ 20)", each((f) => ({ got: ours(f, "ema", { period: 20 }).v!, want: runTs(new TsEMA(20), f.c), skip: 200 })));
 
-// ---- Bollinger ----
 {
   const g = (f: Fx) => ours(f, "bb", { period: 20, k: 2 });
   def("bb", "Fraction (độ lệch chuẩn tổng thể)", each((f) => [["mid", "bb_mid"], ["up", "bb_up"], ["lo", "bb_lo"]].map(([a, b]) => ({ got: g(f)[a!]!, want: frac(f, b!) }))));
@@ -99,7 +97,6 @@ conv("ema", "trading-signals EMA", "hạt giống là giá đầu (không phải
   lib("bb", "trading-signals BollingerBands", TS, each((f) => { const r = runTs(new TsBB(20, 2), f.c, (x) => x); return [["mid", "middle"], ["up", "upper"], ["lo", "lower"]].map(([a, b]) => ({ got: g(f)[a!]!, want: r.map((x: any) => (x ? x[b!] : null)) })); }));
 }
 
-// ---- RSI ----
 {
   const g = (f: Fx) => ours(f, "rsi").v!;
   def("rsi", "Fraction (Wilder, hạt giống SMA)", each((f) => ({ got: g(f), want: frac(f, "rsi14") })));
@@ -108,7 +105,6 @@ conv("ema", "trading-signals EMA", "hạt giống là giá đầu (không phải
   lib("rsi", "technicalindicators RSI (thư viện làm tròn 2 chữ số, so với ngưỡng 0.005)", TI, each((f) => ({ got: g(f), want: tail(TiRSI.calculate({ period: 14, values: f.c }), f.N), abs: true })), 0.005 + 1e-9);
 }
 
-// ---- MACD ----
 {
   const g = (f: Fx) => ours(f, "macd");
   const keys = [["macd", "macd"], ["signal", "macd_signal"], ["hist", "macd_hist"]];
@@ -118,14 +114,12 @@ conv("ema", "trading-signals EMA", "hạt giống là giá đầu (không phải
   conv("macd", "TA-Lib MACD gốc", "EMA nhanh gieo ở nến 25 thay vì nến 11 nên lệch co dần; so từ nến 260 (10x chu kỳ chậm)", each((f) => [{ got: g(f).macd!, want: clean(T(f, "macd_native")), skip: 260 }]));
 }
 
-// ---- Volume ----
 {
   const csv = (f: Fx) => fs.readFileSync(path.join(FIXDIR, `${f.name}.csv`), "utf8").trim().split("\n").slice(1).map((r) => r.split(",").map(Number));
   def("volume", "Fraction (expected.json: volume và volume*close)", each((f) => [{ got: ours(f, "volume", { mode: 0 }).v!, want: (EXP[f.name].indicators.volume as string[]).map(Number) }, { got: ours(f, "volume", { mode: 1 }).v!, want: frac(f, "volume_value") }]));
   def("volume", "CSV nến OKX gốc (đọc lại độc lập từ file)", each((f) => { const rows = csv(f); return [{ got: ours(f, "volume", { mode: 0 }).v!, want: rows.map((r) => r[5]!) }, { got: ours(f, "volume", { mode: 1 }).v!, want: rows.map((r) => r[5]! * r[4]!) }]; }));
 }
 
-// ---- VWMA, ATR, VWAP ----
 def("vwma", "Fraction (tổng close*volume / tổng volume)", each((f) => ({ got: ours(f, "vwma").v!, want: frac(f, "vwma20") })));
 lib("vwma", "trading-signals VWMA", TS, each((f) => ({ got: ours(f, "vwma").v!, want: runTs(new TsVWMA(20), f.bars.map((_, i) => hlcv(f, i))) })));
 def("atr", "Fraction (RMA hạt giống SMA của TR[0..13])", each((f) => ({ got: ours(f, "atr").v!, want: frac(f, "atr14") })));
@@ -138,7 +132,6 @@ def("vwap", "Fraction (hlc3, reset 00:00 UTC)", each((f) => ({ got: ours(f, "vwa
 lib("vwap", "technicalindicators VWAP (chạy từng ngày UTC)", TI, each((f) => ({ got: ours(f, "vwap").v!, want: perDay(f, (s, e) => TiVWAP.calculate({ high: f.h.slice(s, e), low: f.l.slice(s, e), close: f.c.slice(s, e), volume: f.v.slice(s, e) })) })));
 lib("vwap", "trading-signals VWAP (chạy từng ngày UTC)", TS, each((f) => ({ got: ours(f, "vwap").v!, want: perDay(f, (s, e) => { const w = new TsVWAP(); return f.bars.slice(s, e).map((_, k) => { const r = w.add(hlcv(f, s + k)); return r == null ? null : r; }); }) })));
 
-// ---- SAR ----
 {
   const g = (f: Fx) => ours(f, "sar").v!;
   def("sar", "Fraction (Wilder, quy tắc TA-Lib ta_SAR.c)", each((f) => ({ got: g(f), want: frac(f, "sar") })));
@@ -150,14 +143,12 @@ lib("vwap", "trading-signals VWAP (chạy từng ngày UTC)", TS, each((f) => ({
   conv("sar", "technicalindicators và trading-signals PSAR, 60 nến đầu", "hướng ban đầu chọn khác TA-Lib nên khác nhau tới lần đảo chiều chung đầu tiên, sau đó trùng tuyệt đối", each((f) => ({ got: g(f), want: tiS(f), skip: 1 })));
 }
 
-// ---- Supertrend ----
 {
   const lines = (f: Fx) => ours(f, "supertrend").v!;
   def("supertrend", "Fraction (công thức ta.supertrend của Pine)", each((f) => ({ got: lines(f), want: frac(f, "supertrend") })));
   lib("supertrend", "trading-signals SuperTrend", TS, each((f) => ({ got: lines(f), want: runTs(new TsST({ interval: 10, multiplier: 3 }), f.bars.map((_, i) => hlcv(f, i)), (r) => r.supertrend) })));
 }
 
-// ---- Stochastic ----
 {
   const g = (f: Fx, smooth = 3) => ours(f, "stoch", { k: 14, smooth, d: 3 });
   def("stoch", "Fraction (ta.stoch + SMA)", each((f) => [{ got: g(f).k!, want: frac(f, "stoch_k") }, { got: g(f).d!, want: frac(f, "stoch_d") }]));
@@ -167,7 +158,6 @@ lib("vwap", "trading-signals VWAP (chạy từng ngày UTC)", TS, each((f) => ({
   lib("stoch", "trading-signals StochasticOscillator (từ nến 17)", TS, each((f) => { const s = new TsStoch({ kPeriod: 14, kSlowingPeriod: 3, dPeriod: 3 }); const r = runTs(s, f.bars.map((_, i) => hlcv(f, i)), (x) => x); return [{ got: g(f).k!, want: r.map((x: any) => (x ? x.stochK : null)), skip: 17 }, { got: g(f).d!, want: r.map((x: any) => (x ? x.stochD : null)), skip: 17 }]; }));
 }
 
-// ---- OBV ----
 {
   const g = (f: Fx) => ours(f, "obv").v!;
   def("obv", "Fraction (tổng dồn sign(đổi giá)*volume từ nến 1)", each((f) => ({ got: g(f), want: frac(f, "obv") })));
@@ -176,7 +166,6 @@ lib("vwap", "trading-signals VWAP (chạy từng ngày UTC)", TS, each((f) => ({
   lib("obv", "trading-signals OBV", TS, each((f) => ({ got: g(f), want: runTs(new TsOBV(2), f.bars.map((_, i) => hlcv(f, i))) })));
 }
 
-// ---- CCI ----
 {
   const g = (f: Fx) => ours(f, "cci").v!;
   def("cci", "Fraction (hlc3, độ lệch tuyệt đối trung bình, hằng số 0.015)", each((f) => ({ got: g(f), want: frac(f, "cci20") })));
@@ -187,7 +176,6 @@ lib("vwap", "trading-signals VWAP (chạy từng ngày UTC)", TS, each((f) => ({
 }
 REPORT.sr!.note = "Không có phép tính ở web-v2 (cần endpoint engine, ENGINE_PIVOT_AVAILABLE=false); engine Python có pivot nhưng mới đối chiếu một nguồn (Fraction), nên không gắn nhãn.";
 
-// ---- quy tắc: verified = >= 2 nguồn, mọi nguồn đạt ----
 const passes = (s: Src) => s.maxDev <= s.tol && s.nullMismatch === 0 && s.points > 100;
 for (const e of Object.values(REPORT)) e.verified = e.sources.length >= 2 && e.sources.every(passes);
 

@@ -83,7 +83,6 @@ def test_ema_none_prefix_for_signal_line():
     assert I.ema(s, 3) == [None, None, None, None, D(2), D('3')]  # hạt giống SMA(1,2,3)=2 tại chỉ số 4; sau đó 0.5*4+0.5*2=3
 
 
-# ---------------- pandas (tham chiếu thư viện) ----------------
 def seeded_ewm(x: pd.Series, alpha: float, n: int, first: int = 0) -> pd.Series:
     """ewm(adjust=False) với hạt giống SMA: thay phần tử n-1 bằng SMA của n phần tử đầu rồi chạy ewm từ đó. Khớp EMA/RMA có SMA seed."""
     y = x.copy().astype(float)
@@ -134,7 +133,6 @@ def test_sma_seed_vs_plain_pandas_ewm_converges(name):
         assert d.iloc[-1] < bound, (n, d.iloc[-1])
 
 
-# ---------------- pivot, không nhìn trước ----------------
 @pytest.mark.parametrize('name', NAMES)
 def test_pivots_match_reference_and_known_only_after_right_candles(name):
     x = cols(name)

@@ -18,7 +18,6 @@ def problem(r, status, code):
     assert r.json()['code'] == code
 
 
-# ---------- mô phỏng ----------
 def test_sim_orderbook_shape_levels_mark_and_band(api, monkeypatch):
     clk, _ = use_clock(monkeypatch, api)
     api.fake.set('XAU-USD', '2000', '2000.5', ts_ms=clk.t)
@@ -106,7 +105,6 @@ def test_mexc_source_has_no_book_503(api, monkeypatch):
     problem(get(api, '/v1/market/orderbook?symbol=MEX-USD'), 503, 'dependency_unavailable')
 
 
-# ---------- OKX ----------
 @pytest.fixture
 def okx(api, monkeypatch):
     add_instr(api.tw, 'BTC-USD-261225', tick='0.1', cs='1', grp='crypto', source='okx', expiry='2999-01-01', underlying='BTC-USD')
@@ -204,7 +202,6 @@ def test_okx_http_get_is_whitelisted_read_only():
                                              '/api/v5/market/history-candles', '/api/v5/public/mark-price', '/api/v5/public/instruments'}
 
 
-# ---------- vàng kỳ hạn: sổ lệnh OKX của mã gốc x basis ----------
 def test_okx_basis_book_and_trades_use_base_symbol_scaled_prices_unscaled_sizes(api, monkeypatch):
     from datetime import datetime, timezone
 

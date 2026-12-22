@@ -61,7 +61,6 @@ export const useCreateCustomer = () => {
   });
 };
 
-// ---------- quy tắc thuần (có test) ----------
 
 /** Ngưỡng bốn mắt (USD): khoản LỚN HƠN ngưỡng chỉ quản lý hoặc quản trị duyệt. Đề xuất 10.000 USD, CHƯA được chốt (xem báo cáo).
  *  Giao diện chỉ giải thích sớm; API mới là lớp chặn thật. */

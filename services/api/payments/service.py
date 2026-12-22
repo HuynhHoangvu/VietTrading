@@ -62,7 +62,6 @@ def payment_url(cfg: PaymentsConfig, r, ip: str | None) -> str:
     return vnpay.build_url(cfg.pay_url, cfg.hash_secret, params)
 
 
-# ---- tạo đơn ----
 def create_intent(engine, redis, cfg: PaymentsConfig, p: Principal, account_id: int, amount_s: str, key: str, ip: str | None) -> tuple[dict, bool]:
     ratelimit.hit(redis, f'rl:pay:create:{p.id}', cfg.rl_create, cfg.rl_window)
     if not INT_RE.match(amount_s or ''):
@@ -111,7 +110,6 @@ def create_intent(engine, redis, cfg: PaymentsConfig, p: Principal, account_id: 
     return out, True
 
 
-# ---- IPN ----
 def _digest(params: dict) -> str:
     return hashlib.sha256((vnpay.hash_data(params) + '|' + str(params.get('vnp_SecureHash', ''))).encode()).hexdigest()  # chỉ băm, không lưu payload
 
@@ -206,7 +204,6 @@ def _ipn_tx(engine, s: Session, params, ip, ref, amt, success: bool, rc: str, tx
     return '00', 'Confirm Success', iid
 
 
-# ---- trang trả về của trình duyệt: không bao giờ ghi sổ ----
 def process_return(engine, cfg: PaymentsConfig, params: dict, ip: str | None) -> dict:
     ok = vnpay.verify(cfg.hash_secret, params)
     iid = _intent_id_by_ref(engine, params.get('vnp_TxnRef'))
@@ -220,7 +217,6 @@ def process_return(engine, cfg: PaymentsConfig, params: dict, ip: str | None) ->
     return {'signature_valid': True, 'status': st, 'payment_id': iid}
 
 
-# ---- đọc ----
 def list_intents(db: Session, p: Principal, status: str | None, user_id: int | None, page: int, page_size: int) -> dict:
     expire_overdue(db)
     db.commit()

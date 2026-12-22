@@ -96,7 +96,6 @@ def r_step(pv, right, n):
     return [next((p for i, p in reversed(pv) if i + right <= t), None) for t in range(n)]
 
 
-# ---- gói T6: chỉ báo P2 (viết lại tách biệt khỏi engine, theo định nghĩa Pine/TA-Lib; xem docs/KIEM_CHUNG_CHI_BAO.md) ----
 def r_wma(x, n):
     return [sum((x[i - n + 1 + j] * (j + 1) for j in range(n)), F(0)) / F(n * (n + 1), 2) if i >= n - 1 else None for i in range(len(x))]
 

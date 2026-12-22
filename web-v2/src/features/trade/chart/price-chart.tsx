@@ -44,7 +44,6 @@ export function PriceChart({ symbol, tf, userId, decimals, tick, prefs, onPrefs,
   const raf = useRef(0);
   const drawingScope = drawingsKey(userId, symbol, tf);
 
-  // ---- vẽ dữ liệu: full = setData; không thì chỉ cập nhật điểm cuối ----
   const paint = useCallback((full: boolean) => {
     const st = s.current; if (!st.candle) return;
     const bars = st.bars, c = cssColors();
@@ -71,7 +70,6 @@ export function PriceChart({ symbol, tf, userId, decimals, tick, prefs, onPrefs,
     raf.current = requestAnimationFrame(() => setSnap({ bars: bars.slice(-400), computed: computed.map((x) => ({ ...x, lines: x.lines.map((l) => ({ ...l, values: l.values.slice(-400) })) })) }));
   }, []);
 
-  // ---- tạo biểu đồ một lần ----
   useEffect(() => {
     const el = box.current!, c = cssColors();
     const chart = createChart(el, {
@@ -95,7 +93,6 @@ export function PriceChart({ symbol, tf, userId, decimals, tick, prefs, onPrefs,
     return () => { ro.disconnect(); cancelAnimationFrame(raf.current); chart.remove(); st.chart = st.candle = null; st.ind.clear(); st.lines = []; };
   }, []);
 
-  // ---- màu theo giao diện sáng/tối ----
   useEffect(() => {
     const { chart, candle } = s.current; if (!chart || !candle) return;
     const c = cssColors();
@@ -106,7 +103,6 @@ export function PriceChart({ symbol, tf, userId, decimals, tick, prefs, onPrefs,
 
   useEffect(() => { s.current.candle?.applyOptions({ priceFormat: { type: "price", precision: decimals, minMove: Number(tick) || 10 ** -decimals } }); }, [decimals, tick]);
 
-  // ---- dựng lại ngăn và chuỗi chỉ báo khi cấu hình hoặc kích thước đổi ----
   useEffect(() => {
     prefsRef.current = prefs;
     const { chart } = s.current; if (!chart) return;
@@ -147,7 +143,6 @@ export function PriceChart({ symbol, tf, userId, decimals, tick, prefs, onPrefs,
     return applyScenarioOverlay(chart, candle, scenario, layerColors(cssColors()));
   }, [scenario, theme, symbol, tf]);
 
-  // ---- dữ liệu: tải lịch sử khi đổi mã/khung, kéo lùi, nến và tick trực tiếp ----
   useEffect(() => {
     const st = s.current, chart = st.chart!; let dead = false;
     st.bars = []; st.exhausted = false; st.loading = false; setStatus("loading"); setHover(null);
@@ -175,7 +170,6 @@ export function PriceChart({ symbol, tf, userId, decimals, tick, prefs, onPrefs,
     return () => { dead = true; offT(); offC(); chart.timeScale().unsubscribeVisibleLogicalRangeChange(onRange); };
   }, [symbol, tf, paint]);
 
-  // ---- đường entry / SL / TP của vị thế mở ----
   useEffect(() => {
     const st = s.current, ser = st.candle; if (!ser) return;
     st.lines.forEach((l) => ser.removePriceLine(l)); const c = cssColors();

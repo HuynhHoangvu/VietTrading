@@ -51,7 +51,6 @@ def session(engine) -> Session:
     return Session(engine.execution_options(isolation_level='READ COMMITTED'))
 
 
-# ---------- giá ----------
 def fresh_quote(provider, symbol: str, now: int) -> Quote | None:
     q = provider.get_quote(symbol)
     return q if is_fresh(q, now, DEFAULT_MAX_AGE_MS) else None
@@ -78,7 +77,6 @@ def price_band(tick_size, mark: Decimal, band_bps: int) -> tuple[Decimal, Decima
     return ((mark * (1 - k) / t).to_integral_value(ROUND_CEILING) * t, (mark * (1 + k) / t).to_integral_value(ROUND_FLOOR) * t)
 
 
-# ---------- sổ cái ----------
 def _platform_accounts(engine, cur: str = 'USD') -> tuple[int, int]:
     """(platform_pnl, platform_fees). Chưa có thì tạo, tuần tự bằng GET_LOCK (UNIQUE của MySQL không chặn trùng khi owner NULL)."""
     sel = text("SELECT kind, id FROM ledger_accounts WHERE owner_user_id IS NULL AND currency=:c AND kind IN ('platform_pnl','platform_fees')")
@@ -124,7 +122,6 @@ def _post(db, tx, ref_type: str, ref_id: int, created_by=None) -> None:
                    {'t': tid, 'a': e.account_id, 'm': e.amount, 'c': e.currency})
 
 
-# ---------- tài khoản ----------
 def _lock_account(db, account_id: int):
     """Câu lệnh ĐẦU TIÊN của mọi giao dịch ghi."""
     a = db.execute(text('SELECT * FROM trading_accounts WHERE id=:i FOR UPDATE'), {'i': account_id}).mappings().first()
@@ -166,7 +163,6 @@ def account_state(db, acct, cash_id: int, provider, now: int) -> dict:
             'margin_used': add(*(p['margin_used'] for p in pos))}
 
 
-# ---------- khớp lệnh ----------
 def _validate_qty(ins, qty: Decimal) -> None:
     if qty < ins['min_qty'] or qty > ins['max_qty']:
         raise Reject('invalid_qty', f"qty phải trong [{hum(ins['min_qty'])}, {hum(ins['max_qty'])}]")
@@ -360,7 +356,6 @@ def cancel_order(engine, role: str, uid: int, order_id: int, account_id: int) ->
     return order_out(row, row['symbol'])
 
 
-# ---------- đóng vị thế ----------
 def _close_locked(db, acct, cash: int, pos: dict, px: Decimal, reason: str, k: Decimal = Decimal(1)) -> dict:
     """Đóng một vị thế mở (đã giữ khoá tài khoản + hàng vị thế) tại giá px.
     Sổ cái: pnl_settle(gross) + fee(phí chiều đóng); phí chiều mở đã thu lúc mở. realized_pnl = gross - phí mở - phí đóng."""
@@ -432,7 +427,6 @@ def close_position(engine, provider, role: str, uid: int, position_id: int, acco
     return position_out(dict(row))
 
 
-# ---------- lệnh chờ ----------
 def pending_hit(side: str, typ: str, price: Decimal, q: Quote) -> bool:
     """buy limit: ask <= price; sell limit: bid >= price; buy stop: ask >= price; sell stop: bid <= price."""
     if typ == 'limit':
@@ -467,7 +461,6 @@ def scan_pending_orders(engine, provider, now: int | None = None) -> list[int]:
     return done
 
 
-# ---------- bộ giám sát rủi ro ----------
 def monitor_account(engine, account_id: int, provider, now: int | None = None) -> dict:
     """SL/TP rồi margin_call/stop_out cho một tài khoản, trong một giao dịch DB. Chạy lại không đóng hai lần (khoá hàng + status='open').
     Trả {'closed': [{'id','reason','price','realized_pnl'}], 'status': trạng thái tài khoản, 'margin_status': ok|margin_call|stop_out|None (None = thiếu giá)}."""

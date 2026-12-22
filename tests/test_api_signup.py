@@ -43,7 +43,6 @@ def one(api, sql):
     return q(api.tw, sql)
 
 
-# ---- đăng ký ----
 def test_register_creates_client_with_one_live_account_and_logs_in(api):
     r = reg(api)
     assert r.status_code == 201, r.text
@@ -88,7 +87,6 @@ def test_register_rate_limited_per_ip(api):
     assert codes[:5] == [201] * 5 and codes[5] == 429
 
 
-# ---- nhà cung cấp ----
 def test_providers_reflect_google_configuration(api, monkeypatch):
     r = api.get('/v1/auth/providers')
     assert r.status_code == 200 and r.json() == {'google': False, 'registration': True}
@@ -105,7 +103,6 @@ def test_google_disabled_without_keys(api):
     assert r.status_code == 503 and r.json()['code'] == 'google_disabled'
 
 
-# ---- Google ----
 @pytest.fixture
 def g(api, monkeypatch):
     monkeypatch.setenv('GOOGLE_CLIENT_ID', CID)

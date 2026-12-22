@@ -102,7 +102,6 @@ def test_vs_ta_library(name):
             assert abs(float(o[i] - o[i - 1]) - (w[i] - w[i - 1])) <= 1e-9 * max(1.0, abs(w[i] - w[i - 1])), (name, i)
 
 
-# ---------------- bài toán biên: cùng hành vi với web-v2 (verification.test.ts có bản tương ứng) ----------------
 def S(*x):
     return [None if v is None else D(str(v)) for v in x]
 

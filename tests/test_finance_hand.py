@@ -8,7 +8,6 @@ from libs.finance import commission as cm, funding as fd, ledger as lg, margin a
 CASH, CLR, PNL, FEES, W1, W2, W3 = 1, 2, 3, 4, 11, 12, 13
 
 
-# ---- money ----
 def test_money_rejects_float():
     for bad in (1.5, True, None):
         with pytest.raises(TypeError):
@@ -28,7 +27,6 @@ def test_round_half_even():
         mn.round_money(Dc("1e12"))
 
 
-# ---- margin ----
 def test_initial_margin_gold():
     # 0.5 lot * 100 oz * 2000 * 0.05 = 5000
     assert mg.initial_margin(Dc("0.5"), 100, Dc("2000"), Dc("0.05")) == Dc("5000")
@@ -95,7 +93,6 @@ def test_stop_out_victims_none_and_tiebreak():
     assert mg.stop_out_victims(Dc("0"), ps, 100, 50) == [9, 5, 7]
 
 
-# ---- pnl ----
 def test_pnl_buy_sell():
     # buy 0.5 @2000 -> 2010: +10*0.5*100 = +500 ; -> 1990: -500
     assert pl.gross_pnl("buy", 2000, 2010, Dc("0.5"), 100) == Dc("500")
@@ -127,7 +124,6 @@ def test_sl_tp():
     assert pl.triggered("sell", 2000, 2010, 1980) is None
 
 
-# ---- ledger ----
 def test_ledger_templates_balanced_and_values():
     d = lg.deposit("k1", CASH, CLR, Dc("10000"))
     assert [(e.account_id, e.amount) for e in d.entries] == [(CASH, Dc("10000")), (CLR, Dc("-10000"))]
@@ -176,7 +172,6 @@ def test_would_overdraw():
     assert lg.would_overdraw(base, bad, []) == []   # clearing am la binh thuong
 
 
-# ---- commission ----
 def tree3():
     return {1: cm.IbNode(1, None, Dc("8")), 2: cm.IbNode(2, 1, Dc("5")), 3: cm.IbNode(3, 2, Dc("3"))}
 
@@ -225,7 +220,6 @@ def test_tree_invariants():
         cm.compute_commissions(tree3(), 3, 0)
 
 
-# ---- funding ----
 def test_funding_table_and_roles():
     assert fd.transition("pending", "approved", "manager", 9, 5) == "approved"
     assert fd.transition("approved", "completed", "admin", 9, 5) == "completed"

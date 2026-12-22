@@ -35,7 +35,6 @@ const roleFromAuth = (h: string | null): Role | null => { const m = /^Bearer moc
 let tokenSeq = 0;
 const pair = (r: Role): S["TokenPair"] => ({ access_token: `mock.${r}.${++tokenSeq}`, refresh_token: `mockrt.${r}.${tokenSeq}`, token_type: "Bearer", expires_in: 900 });
 
-// ---- trạng thái tài khoản 1004 ----
 const ACCT = 1004;
 const now = () => new Date().toISOString();
 const ago = (h: number) => new Date(Date.now() - h * 3600_000).toISOString();
@@ -274,7 +273,6 @@ export async function mockFetch(input: Request): Promise<Response> {
   if (path === "/market/orderbook") { const s = q.get("symbol") ?? ""; return instrumentOf(s) ? json(200, makeOrderBook(s, Math.min(50, Number(q.get("depth") ?? 10)))) : prob(404, "Không có hợp đồng", "instrument_not_found"); }
   if (path === "/market/trades") { const s = q.get("symbol") ?? ""; return instrumentOf(s) ? json(200, makeTrades(s, Math.min(100, Number(q.get("limit") ?? 50)))) : prob(404, "Không có hợp đồng", "instrument_not_found"); }
 
-  // ---- phần dành cho khách hàng sở hữu tài khoản 1004 ----
   const acctId = Number(q.get("account_id") ?? body?.account_id), isLive = who === "client2" && acctId === LIVE_ACCT && m === "GET"; // Live chỉ đọc trong mock
   const acctGuard = () => ((acctId !== ACCT && !isLive) || role !== "client" ? prob(403, "Không đủ quyền", "forbidden_role", "Chỉ khách hàng xem được tài khoản giao dịch của mình.") : null);
   const needKey = () => (input.headers.get("idempotency-key") ? null : prob(422, "Thiếu Idempotency-Key", "idempotency_key_required"));

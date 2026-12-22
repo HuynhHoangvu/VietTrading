@@ -34,7 +34,6 @@ const DATED: MockInstrument[] = SPECS.flatMap((s, si) => s.tenors.map(([tag, exp
 export const INSTRUMENTS: MockInstrument[] = [...DATED, ...PERPS];
 export const instrumentOf = (symbol: string) => INSTRUMENTS.find((i) => i.symbol === symbol);
 
-// ---- giá: đường nền mượt theo thời gian + nhiễu cố định (một hàm cho nến và tick nên liền mạch) ----
 function hash(n: number): number { let x = Math.imul(n | 0, 0x9e3779b1) ^ 0x85ebca6b; x ^= x >>> 15; x = Math.imul(x, 0x2c1b3c6d); x ^= x >>> 12; return (x >>> 0) / 4294967296; }
 const symHash = (s: string) => [...s].reduce((a, c) => (a * 31 + c.charCodeAt(0)) | 0, 7);
 export function basePrice(symbol: string, tSec: number): number {
@@ -70,7 +69,6 @@ export function makeCandles(symbol: string, tf: S["Timeframe"], beforeSec: numbe
   return out.reverse();
 }
 
-// ---- giá trực tiếp: tick giả (Feed) và các hàm REST đọc cùng một nguồn ----
 const live = new Map<string, number>();
 export const livePrice = (symbol: string): number => live.get(symbol) ?? basePrice(symbol, Date.now() / 1000);
 /** Bước đi ngẫu nhiên có kéo về đường nền (liền mạch với nến). */

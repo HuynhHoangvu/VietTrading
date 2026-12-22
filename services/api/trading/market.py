@@ -28,7 +28,6 @@ log = logging.getLogger('market')
 # OKX_PATHS, okx_http_get: xem okx_feed (re-export để test và nơi khác dùng chung)
 
 
-# ---------- mô phỏng tất định ----------
 def _h(*parts) -> int:
     return int.from_bytes(hashlib.sha256('|'.join(map(str, parts)).encode()).digest()[:8], 'big')
 
@@ -76,7 +75,6 @@ def sim_trades(symbol: str, tick: Decimal, qty_step: Decimal, bid: Decimal, ask:
     return out[:limit]
 
 
-# ---------- điểm vào cho router ----------
 def _ins(db, symbol: str):
     from sqlalchemy import text
     r = db.execute(text('SELECT symbol, price_source, tick_size, qty_step, source_symbol FROM instruments WHERE symbol=:s'), {'s': symbol}).mappings().first()

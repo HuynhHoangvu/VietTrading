@@ -52,7 +52,6 @@ def _user_out(r) -> dict:
     return {'id': r['id'], 'email': r['email'], 'full_name': r['full_name'], 'role': r['role'], 'status': r['status'], 'created_at': iso(r['created_at'])}
 
 
-# ---- quản lý người dùng nhân viên (admin) ----
 @router.get('/staff/users')
 def list_staff(role: str | None = Query(None, pattern='^(admin|manager|ib|support|risk)$'), status: str | None = Query(None, pattern='^(active|locked|closed)$'),
                q: str | None = Query(None, max_length=100), page: int = PageQ, page_size: int = SizeQ,
@@ -117,7 +116,6 @@ def patch_staff(body: StaffPatch, request: Request, id: int = Path(ge=1), p: Pri
     return _user_out(row)
 
 
-# ---- phân công khách cho nhân viên CRM (manager, admin) ----
 @router.put('/customers/{id}/assignment')
 def assign_customer(body: AssignIn, request: Request, id: int = Path(ge=1), p: Principal = Depends(require_roles('admin', 'manager'))):
     eng = request.app.state.engine
@@ -133,7 +131,6 @@ def assign_customer(body: AssignIn, request: Request, id: int = Path(ge=1), p: P
     return {'user_id': id, 'assigned_to': body.support_user_id}
 
 
-# ---- mã giới thiệu (công khai, chỉ cho biết đúng/sai và tên IB đã che) ----
 def _mask(name: str) -> str:
     return ' '.join(w[0] + '*' * (len(w) - 1) if len(w) > 1 else w for w in name.split())
 
@@ -147,7 +144,6 @@ def referral_lookup(request: Request, code: str = Path(min_length=4, max_length=
     return {'valid': True, 'ib_name': _mask(n)}
 
 
-# ---- nhật ký kiểm toán ----
 @router.get('/audit-log')
 def audit_log(action: str | None = Query(None, max_length=64), actor_user_id: int | None = Query(None, ge=1), entity_type: str | None = Query(None, max_length=64),
               page: int = PageQ, page_size: int = SizeQ, p: Principal = Depends(require_roles('admin', 'manager', 'risk')), db: Session = Depends(get_db)):
@@ -173,7 +169,6 @@ def audit_log(action: str | None = Query(None, max_length=64), actor_user_id: in
     return {'page': page, 'page_size': page_size, 'total': total, 'items': items}
 
 
-# ---- rủi ro: tài khoản đang có vị thế, xếp theo mức ký quỹ thấp nhất; đóng băng / mở lại ----
 @router.get('/risk/accounts')
 def risk_accounts(request: Request, limit: int = Query(50, ge=1, le=200), p: Principal = Depends(require_roles('admin', 'manager', 'risk')),
                   db: Session = Depends(get_db)):

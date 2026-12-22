@@ -58,7 +58,6 @@ def _revoke_all(r, uid: int) -> None:
     r.delete(f'us:{uid}')
 
 
-# ---------- 2FA ----------
 class CodeIn(BaseModel):
     code: str = Field(min_length=6, max_length=20)
 
@@ -145,7 +144,6 @@ def login_2fa(body: MfaLoginIn, request: Request, db: Session = Depends(get_db))
     return security.issue_pair(st.cfg, st.redis, u['id'], u['role'])
 
 
-# ---------- quên / đặt lại mật khẩu ----------
 class ForgotIn(BaseModel):
     email: str = Field(max_length=255, pattern=EMAIL)
 
@@ -185,7 +183,6 @@ def reset(body: ResetIn, request: Request, db: Session = Depends(get_db)):
     write_audit(st.engine, 'auth.password_reset', 'user', t['user_id'], actor_id=t['user_id'], ip=ip)
 
 
-# ---------- xác minh và đổi email ----------
 class TokenIn(BaseModel):
     token: str = Field(min_length=20, max_length=100)
 
@@ -238,7 +235,6 @@ def verify_email(body: TokenIn, request: Request, db: Session = Depends(get_db))
     write_audit(st.engine, 'auth.email_verified' if kind == 'verify' else 'auth.email_changed', 'user', t['user_id'], actor_id=t['user_id'], ip=ip_of(request))
 
 
-# ---------- xoá tài khoản ----------
 class DeleteIn(BaseModel):
     password: str = Field(min_length=1, max_length=256)
 

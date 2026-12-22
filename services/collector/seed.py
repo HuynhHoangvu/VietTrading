@@ -101,7 +101,6 @@ def seed_term_contracts(conn) -> int:
         return cur.fetchone()[0] - before
 
 
-# ---------- danh mục OKX từ snapshot ----------
 CATALOG_FILE = Path(__file__).with_name('okx_catalog.json')
 # nhóm (grp) của hàng hoá theo tiền tệ của ctVal; mã lạ rơi vào 'index'
 _COMMODITY_GRP = {'XAU': 'metal', 'XAG': 'metal', 'XPT': 'metal', 'XPD': 'metal', 'XCU': 'metal', 'CL': 'energy', 'BZ': 'energy', 'NG': 'energy'}
@@ -179,7 +178,6 @@ def retire_instruments(conn, symbols=UNPRICED) -> int:
         return cur.rowcount
 
 
-# ---------- hàng hoá và ngoại hối từ Yahoo Finance (trễ ~15 phút, không có bid/ask) ----------
 # (symbol, source_symbol, tên). Thông số hợp đồng (contract_size, tick, ký quỹ) giữ nguyên bản đã seed; contract_size khớp đặc tả CME: GC 100 oz, SI 5000 oz, PL 50 oz, PA 100 oz,
 # CL/BZ 1000 thùng, NG 10000 mmBtu, HG 25000 lb. LME và TOCOM không có nguồn miễn phí hợp pháp nên không có mã.
 YAHOO_INSTRUMENTS = [

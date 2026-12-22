@@ -40,7 +40,6 @@ def parse_amount(s: str) -> Decimal:
     return a
 
 
-# ---- tài khoản sổ cái ----
 def cash_kind(mode: str) -> str:
     return 'client_cash' if mode == 'live' else 'client_cash_demo'  # tiền ảo ở ví riêng, không lẫn vào báo cáo nạp/rút
 
@@ -90,7 +89,6 @@ def post(db: Session, tx: fl.LedgerTransaction, *, ref_type: str, ref_id: int, c
     return tid
 
 
-# ---- tóm tắt tài khoản ----
 def open_positions_ex(db: Session, account_id: int, provider=None) -> tuple[list[fm.OpenPosition], bool]:
     """Lãi lỗ chưa chốt theo giá phía đóng của nguồn giá hiện tại. Không có provider hoặc giá cũ/thiếu thì tính 0 cho vị thế đó
     và trả complete=False (để giao diện không hiện số 0 như thể là số thật)."""
@@ -137,7 +135,6 @@ def get_account(db: Session, account_id: int, lock: bool = False) -> dict:
     return dict(r)
 
 
-# ---- nạp / rút ----
 FR_COLS = 'id, user_id, kind, amount, currency, status, requested_at, decided_at, reject_reason, idempotency_key'
 
 

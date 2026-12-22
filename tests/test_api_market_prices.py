@@ -119,7 +119,6 @@ def test_okx_quote_is_trading_price_hand_computed(make_client, tw, monkeypatch):
     assert_ledger_balanced(tw)
 
 
-# ---------- Sợ hãi và Tham lam ----------
 def test_sentiment_mapping_cache_and_stale(api, monkeypatch):
     clk, _ = use_clock(monkeypatch, api)
     calls = []
