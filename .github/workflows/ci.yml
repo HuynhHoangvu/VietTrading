@@ -8,7 +8,7 @@ concurrency:
 jobs:
   python-tests:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -21,11 +21,26 @@ jobs:
       - run: pip install -r requirements-dev.txt -r services/api/requirements.txt
       # Gồm: engine, hợp đồng OpenAPI, lược đồ và migration MySQL, API (MySQL 8.4 và Redis thật qua Docker có sẵn trên runner).
       # Test cần dữ liệu nến tự bỏ qua vì dữ liệu không nằm trong git.
-      # Mỗi file test tự dựng MySQL và Redis riêng; chạy chung một tiến trình thì giữ hàng chục container cùng lúc và hết RAM. Chạy từng file, mã 5 là file không có test chạy.
+      # Chỉ file không cần Docker (nhanh). Test cần MySQL/Redis thật: job python-db-smoke bên dưới và workflow db-tests (chạy tay).
+      - run: python -X utf8 -m pytest -q $(grep -LE "infra|world|make_client|_docker_ok|docker" tests/test_*.py)
+
+  python-db-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: |
+            requirements-dev.txt
+            services/api/requirements.txt
+      - run: pip install -r requirements-dev.txt -r services/api/requirements.txt
       - run: |
           fail=0
-          for f in tests/test_*.py; do
-            python -X utf8 -m pytest -q "$f" || { [ $? -eq 5 ] || fail=1; }
+          for f in test_schema_mysql test_api_core_auth test_api_policy_payouts; do
+            python -X utf8 -m pytest -q "tests/$f.py" || fail=1
           done
           exit $fail
 

@@ -15,7 +15,7 @@ from decimal import ROUND_DOWN
 from decimal import Decimal
 from typing import Mapping, Optional
 
-from .money import D, money_mul, round_money
+from .money import D, div, money_mul, mul, round_money
 
 
 class TreeError(ValueError):
@@ -94,7 +94,7 @@ def cap_commissions(lines: list, cap) -> list:
     if total <= cap:
         return list(lines)
     q = Decimal(1).scaleb(-8)
-    return [replace(ln, amount=(ln.amount * cap / total).quantize(q, rounding=ROUND_DOWN)) for ln in lines]
+    return [replace(ln, amount=div(mul(ln.amount, cap), total).quantize(q, rounding=ROUND_DOWN)) for ln in lines]
 
 
 def max_payout(nodes: Mapping[int, IbNode], leaf_id: int, lots) -> Decimal:
