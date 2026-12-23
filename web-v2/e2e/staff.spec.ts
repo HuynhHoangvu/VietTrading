@@ -111,7 +111,7 @@ test.describe("IB chỉ thấy nhánh của mình, không duyệt được", () 
     await expect(page.locator("table").first().getByRole("button", { name: "Duyệt" })).toHaveCount(0);
     await expect(page.locator("table").first()).toContainText("Không có quyền duyệt");
     await page.goto("/staff/ib");
-    await expect(page.getByText("Hoa hồng của tôi")).toBeVisible();
+    await expect(page.getByRole("heading", { name: /Hoa hồng của tôi tháng này/ })).toBeVisible();
     await shot(page, "ib-commissions-1440");
   });
 });
