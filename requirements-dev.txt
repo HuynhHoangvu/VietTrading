@@ -10,3 +10,4 @@ sympy
 openapi-spec-validator
 jsonschema
 pyyaml
+httpx2

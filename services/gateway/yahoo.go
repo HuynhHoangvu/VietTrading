@@ -78,8 +78,8 @@ type yahooChart struct {
 	Chart struct {
 		Result []struct {
 			Meta struct {
-				RegularMarketPrice float64 `json:"regularMarketPrice"`
-				RegularMarketTime  int64   `json:"regularMarketTime"`
+				RegularMarketPrice   float64 `json:"regularMarketPrice"`
+				RegularMarketTime    int64   `json:"regularMarketTime"`
 				CurrentTradingPeriod struct {
 					Regular struct{ Start, End int64 } `json:"regular"`
 				} `json:"currentTradingPeriod"`
