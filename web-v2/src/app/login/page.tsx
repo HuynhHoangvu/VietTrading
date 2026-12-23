@@ -8,8 +8,8 @@ import { AuthShell } from "@/features/auth/auth-shell";
 import { GoogleButton, OrDivider } from "@/features/auth/google-button";
 import { PasswordInput } from "@/features/auth/password-input";
 import { friendly } from "@/lib/api/problem";
-import { bootstrap, login, loginWithCode, useSession } from "@/lib/auth/session";
-import { MOCK_ENABLED } from "@/lib/config";
+import { bootstrap, demoLogin, login, loginWithCode, useSession } from "@/lib/auth/session";
+import { DEMO_ENTRY } from "@/lib/config";
 import { homeFor, isRole } from "@/lib/permissions";
 
 export default function LoginPage() {
@@ -34,6 +34,10 @@ export default function LoginPage() {
     if (Object.keys(fe).length) return;
     setBusy(true);
     try { const r = await login(email, password); if ("mfaToken" in r) setMfa(r.mfaToken); } catch (x) { const m = friendly(x); setErr(m.message); setFields(m.fields); } finally { setBusy(false); }
+  }
+  async function enter(role: "client" | "ib") {
+    setErr(null); setBusy(true);
+    try { await demoLogin(role); } catch (x) { setErr(friendly(x).message); setBusy(false); }
   }
   async function submitCode(e: FormEvent<HTMLFormElement>) {
     e.preventDefault(); setErr(null);
@@ -67,7 +71,13 @@ export default function LoginPage() {
         <p className="-mt-2 text-right text-sm"><Link href="/forgot-password" className="text-brand-text hover:underline">Quên mật khẩu?</Link></p>
         <Button type="submit" className="w-full" loading={busy || s.status === "authenticated"}>Đăng nhập</Button>
       </form>
-      {MOCK_ENABLED && <p className="text-xs text-muted">Dữ liệu giả: dùng client@demo.vn (khách), manager@demo.vn, risk@demo.vn... với mật khẩu bất kỳ từ 8 ký tự.</p>}
+      {DEMO_ENTRY && <section aria-label="Vào thử nhanh" className="space-y-2 border-t border-line pt-4">
+        <h2 className="text-sm font-semibold">Vào thử nhanh</h2>
+        <div className="grid gap-2 sm:grid-cols-2">
+          <button type="button" data-testid="demo-client" onClick={() => void enter("client")} disabled={busy} className="rounded-md border border-line p-3 text-left hover:border-brand-text disabled:opacity-60"><span className="block text-sm font-semibold">Khách hàng</span><span className="block text-xs text-muted">Biểu đồ, đặt lệnh, ví, báo cáo</span></button>
+          <button type="button" data-testid="demo-ib" onClick={() => void enter("ib")} disabled={busy} className="rounded-md border border-line p-3 text-left hover:border-brand-text disabled:opacity-60"><span className="block text-sm font-semibold">Môi giới IB</span><span className="block text-xs text-muted">Cây giới thiệu, hoa hồng</span></button>
+        </div>
+      </section>}
     </AuthShell>
   );
 }

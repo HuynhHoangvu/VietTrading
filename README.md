@@ -49,6 +49,8 @@ Chỉ xem giao diện, không cần backend: `NEXT_PUBLIC_API_MOCK=1 pnpm dev` t
 
 Đăng nhập Google, nạp VNPay sandbox và gửi email cần khóa riêng đặt trong `.env`; thiếu khóa thì các mục này tự tắt. Chi tiết: [docs/HUONG_DAN_ENV.md](docs/HUONG_DAN_ENV.md).
 
+Nút "Vào thử nhanh" ở trang đăng nhập cần `NEXT_PUBLIC_DEMO_ENTRY=1` và, ở máy chủ web, `DEMO_CLIENT_EMAIL/PASSWORD`, `DEMO_IB_EMAIL/PASSWORD` (tài khoản demo; mật khẩu không đi xuống trình duyệt).
+
 ## Kiểm thử
 
 ```bash

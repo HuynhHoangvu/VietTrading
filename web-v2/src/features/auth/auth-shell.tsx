@@ -28,7 +28,7 @@ export function AuthShell({ title, subtitle, children, footer }: { title: string
             ))}
           </ul>
         </div>
-        <p className="text-xs text-muted">Nền tảng mô phỏng. Tiền ảo, lệnh chỉ khớp trong hệ thống của chúng tôi. Giá tham chiếu từ thị trường công khai, không phải dịch vụ môi giới thật.</p>
+        <p className="text-xs text-muted">Môi trường demo, tiền ảo.</p>
       </aside>
       <section className="flex flex-col justify-center px-4 py-10 md:px-12">
         <div className="mx-auto w-full max-w-sm">
@@ -37,7 +37,7 @@ export function AuthShell({ title, subtitle, children, footer }: { title: string
           <p className="mt-1 text-sm text-muted">{subtitle}</p>
           <div className="mt-6 space-y-4">{children}</div>
           <div className="mt-6 text-center text-sm text-muted">{footer}</div>
-          <p className="mt-8 text-center text-xs text-muted md:hidden">Nền tảng mô phỏng: chỉ có tiền ảo, không nạp rút tiền thật.</p>
+          <p className="mt-8 text-center text-xs text-muted md:hidden">Môi trường demo, tiền ảo.</p>
         </div>
       </section>
     </main>

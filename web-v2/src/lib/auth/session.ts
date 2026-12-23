@@ -54,6 +54,11 @@ export async function login(email: string, password: string): Promise<LoginResul
   if (res.ok) { const b = (await res.clone().json()) as { mfa_required?: boolean; mfa_token?: string }; if (b.mfa_required && b.mfa_token) return { mfaToken: b.mfa_token }; }
   return { user: await signIn(res) };
 }
+/** Vào thử một chạm: máy chủ web giữ tài khoản demo (biến môi trường), trình duyệt không thấy mật khẩu. */
+export async function demoLogin(role: "client" | "ib"): Promise<User> {
+  if (MOCK_ENABLED) { const r = await login(`${role}@demo.vn`, "demo12345"); return (r as { user: User }).user; }
+  return signIn(await fetch("/api/session/demo", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ role }) }));
+}
 /** Bước hai: mã TOTP 6 số hoặc mã khôi phục. */
 export async function loginWithCode(mfaToken: string, code: string): Promise<User> { return signIn(await post("login/2fa", { mfa_token: mfaToken, code })); }
 async function signIn(res: Response): Promise<User> {
