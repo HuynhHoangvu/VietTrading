@@ -1,5 +1,6 @@
 "use client";
 import { Card } from "@/components/ui/card";
+import { Hint, HINTS } from "@/components/ui/hint";
 import { QueryView } from "@/components/ui/states";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
@@ -15,8 +16,8 @@ export const pnlClass = (v: string | null | undefined) => { const d = dec(v); re
 export const signed = (v: string | null | undefined) => { const d = dec(v); return d && d.gt(0) ? `+${fmtMoney(v)}` : fmtMoney(v); };
 
 export function Stat({ label, value, className, row }: { label: string; value: string; className?: string; row?: boolean }) {
-  if (row) return <div className="flex items-baseline justify-between gap-2"><dt className="text-xs text-muted">{label}</dt><dd className={cn("text-xs font-semibold tabular-nums", className)}>{value}</dd></div>;
-  return <div><dt className="text-xs text-muted">{label}</dt><dd className={cn("text-sm font-semibold tabular-nums", className)}>{value}</dd></div>;
+  if (row) return <div className="flex items-baseline justify-between gap-2"><dt className="text-xs text-muted">{label}{HINTS[label] && <Hint text={HINTS[label]} className="ml-1" />}</dt><dd className={cn("text-xs font-semibold tabular-nums", className)}>{value}</dd></div>;
+  return <div><dt className="text-xs text-muted">{label}{HINTS[label] && <Hint text={HINTS[label]} className="ml-1" />}</dt><dd className={cn("text-sm font-semibold tabular-nums", className)}>{value}</dd></div>;
 }
 
 /** Số dư, equity, ký quỹ và mức ký quỹ của tài khoản đang chọn. */

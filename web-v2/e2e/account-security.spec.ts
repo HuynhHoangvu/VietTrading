@@ -17,6 +17,7 @@ test("đăng nhập hai bước: sai mã báo lỗi, đúng mã vào được", 
 });
 
 test("quên mật khẩu không lộ email có tồn tại; đặt lại với liên kết hỏng báo lỗi, liên kết đúng thành công", async ({ page }) => {
+  await page.request.get("/forgot-password");
   await page.goto("/login");
   await page.getByRole("link", { name: "Quên mật khẩu?" }).click();
   await expect(page).toHaveURL(/forgot-password/);

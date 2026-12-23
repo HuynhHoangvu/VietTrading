@@ -1,4 +1,5 @@
 "use client";
+import { Hint } from "@/components/ui/hint";
 import { useRef, useState } from "react";
 import { AccountCard } from "@/features/account/summary-card";
 import { Badge } from "@/components/ui/badge";
@@ -62,7 +63,7 @@ function FundingForm({ live }: { live: boolean }) {
   const fe = friendly(m.error).fields;
   return (
     <Card>
-      <h2 className="mb-1 text-sm font-semibold">{live ? "Tạo yêu cầu rút tiền" : "Tạo yêu cầu nạp/rút tiền ảo"}</h2>
+      <h2 className="mb-1 text-sm font-semibold">{live ? "Tạo yêu cầu rút tiền" : "Tạo yêu cầu nạp/rút tiền ảo"} <Hint text="Yêu cầu đi vào hàng đợi, nhân viên duyệt rồi mới ghi sổ. Khoản lớn cần hai người duyệt." /></h2>
       <p className="mb-3 text-xs text-muted">{live ? "Có nhân viên duyệt, ghi sổ kép. Sandbox không chi tiền thật. Nạp tiền dùng nút Nạp tiền ở trên." : "Có nhân viên duyệt, ghi sổ kép. Chỉ là tiền mô phỏng, không có giao dịch tiền thật."}</p>
       {!live && <div role="radiogroup" aria-label="Loại yêu cầu" className="mb-3 grid grid-cols-2 gap-1 rounded-md bg-bg-alt p-1">
         {(["deposit", "withdrawal"] as const).map((k) => <button key={k} role="radio" aria-checked={kind === k} onClick={() => setKind(k)} className={`min-h-11 rounded text-sm font-medium md:min-h-9 ${kind === k ? "bg-bg text-brand-text shadow-sm ring-1 ring-line" : "text-muted"}`}>{k === "deposit" ? "Nạp" : "Rút"}</button>)}

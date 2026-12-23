@@ -1,4 +1,5 @@
 "use client";
+import { Hint } from "@/components/ui/hint";
 import Link from "next/link";
 import { useMemo } from "react";
 import { Card } from "@/components/ui/card";
@@ -107,7 +108,7 @@ function MyCommissions() {
   const q = useCommissions(from, to);
   return (
     <Card>
-      <h2 className="mb-3 text-sm font-semibold">Hoa hồng của tôi tháng này ({from} đến {to})</h2>
+      <h2 className="mb-3 text-sm font-semibold">Hoa hồng của tôi tháng này ({from} đến {to}) <Hint text="Phần phí giao dịch của khách trong nhánh của bạn được chia cho bạn theo tỷ lệ chính sách. Hoa hồng chỉ chuyển vào ví IB sau khi quản trị duyệt kỳ." /></h2>
       <QueryView q={q} rows={3} empty={{ when: (d) => d.items.length === 0, title: "Chưa có hoa hồng trong kỳ", hint: "Hoa hồng phát sinh khi khách thuộc nhánh của bạn khớp lệnh." }} render={(d) => {
         const total = d.items.reduce((a, c) => a.plus(dec(c.amount) ?? 0), dec("0")!), accrued = d.items.filter((c) => c.status === "accrued").reduce((a, c) => a.plus(dec(c.amount) ?? 0), dec("0")!);
         return (

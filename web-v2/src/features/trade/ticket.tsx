@@ -1,4 +1,5 @@
 "use client";
+import { Hint, HINTS } from "@/components/ui/hint";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import type { TicketFill } from "@/features/analysis";
@@ -120,11 +121,11 @@ export function Ticket({ i, quote, data, pickedPrice, scenarioFill, onDraft, dra
             <dt className="text-muted">Khả dụng</dt><dd className="tabular-nums" data-testid="avail">{sq.data ? fmtMoney(sq.data.free_margin, sq.data.currency) : "—"}</dd>
             <dt className="text-muted">{compact ? "Mua tối đa" : "Vị thế mua tối đa"}</dt><dd className="tabular-nums">{maxIn(maxBuy)}</dd>
             <dt className="text-muted">{compact ? "Bán tối đa" : "Vị thế bán tối đa"}</dt><dd className="tabular-nums">{maxIn(maxSell)}</dd>
-            {compact && <><dt className="text-muted">Mức ký quỹ</dt><dd className="tabular-nums">{sq.data?.margin_level ? `${fmtNumber(sq.data.margin_level, 0)}%` : "—"}</dd>
-              <dt className="text-muted">Ký quỹ cần</dt><dd className="tabular-nums">{buy.preview.margin ? fmtMoney(buy.preview.margin) : "—"}</dd>
+            {compact && <><dt className="text-muted">Mức ký quỹ <Hint text={HINTS["Mức ký quỹ"]!} /></dt><dd className="tabular-nums">{sq.data?.margin_level ? `${fmtNumber(sq.data.margin_level, 0)}%` : "—"}</dd>
+              <dt className="text-muted">Ký quỹ cần <Hint text={HINTS["Ký quỹ cần"]!} /></dt><dd className="tabular-nums">{buy.preview.margin ? fmtMoney(buy.preview.margin) : "—"}</dd>
               {i.expiry_date && <><dt className="text-muted">Đáo hạn</dt><dd className="tabular-nums">{fmtDate(i.expiry_date)}</dd></>}</>}
           </dl>
-          <label className="flex min-h-11 items-center gap-2 lg:min-h-6"><input type="checkbox" checked={tpsl} onChange={(e) => setTpsl(e.target.checked)} className="size-4" /> TP/SL (chốt lời, cắt lỗ)</label>
+          <label className="flex min-h-11 items-center gap-2 lg:min-h-6"><input type="checkbox" checked={tpsl} onChange={(e) => setTpsl(e.target.checked)} className="size-4" /> TP/SL (chốt lời, cắt lỗ) <Hint text="Chốt lời (TP) tự đóng vị thế khi đạt giá lãi bạn đặt. Cắt lỗ (SL) tự đóng khi giá chạm mức lỗ tối đa bạn chấp nhận." /></label>
           {tpsl && <div className="grid grid-cols-2 gap-2"><NumberField dense id="t-sl" label="Cắt lỗ (SL)" value={sl} onChange={setSl} step={i.tick_size} error={slErr} /><NumberField dense id="t-tp" label="Chốt lời (TP)" value={tp} onChange={setTp} step={i.tick_size} error={tpErr} /></div>}
           {filled && <p role="status" data-testid="scenario-fill-note" className="text-[11px] text-muted">{filled.from === "drawing" ? "Đã điền theo hình vị thế trên biểu đồ" : "Đã điền theo gợi ý tham khảo"} (phía {filled.side === "buy" ? "mua" : "bán"}). Bạn nhập khối lượng, chọn nút và xác nhận.</p>}
           <div className={cn("grid gap-2", compact ? "grid-cols-1" : "grid-cols-2")}>
