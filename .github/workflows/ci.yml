@@ -8,7 +8,7 @@ concurrency:
 jobs:
   python-tests:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -21,7 +21,13 @@ jobs:
       - run: pip install -r requirements-dev.txt -r services/api/requirements.txt
       # Gồm: engine, hợp đồng OpenAPI, lược đồ và migration MySQL, API (MySQL 8.4 và Redis thật qua Docker có sẵn trên runner).
       # Test cần dữ liệu nến tự bỏ qua vì dữ liệu không nằm trong git.
-      - run: python -X utf8 -m pytest -q
+      # Mỗi file test tự dựng MySQL và Redis riêng; chạy chung một tiến trình thì giữ hàng chục container cùng lúc và hết RAM. Chạy từng file, mã 5 là file không có test chạy.
+      - run: |
+          fail=0
+          for f in tests/test_*.py; do
+            python -X utf8 -m pytest -q "$f" || { [ $? -eq 5 ] || fail=1; }
+          done
+          exit $fail
 
   go-gateway:
     runs-on: ubuntu-latest
