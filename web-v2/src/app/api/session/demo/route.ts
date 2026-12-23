@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { API, COOKIE, RT_MAX_AGE, cookieOpts, forbidden, sameOrigin, unavailable } from "../_proxy";
 
-const ROLES = { client: ["DEMO_CLIENT_EMAIL", "DEMO_CLIENT_PASSWORD"], ib: ["DEMO_IB_EMAIL", "DEMO_IB_PASSWORD"] } as const;
+const ROLES = { client: ["DEMO_CLIENT_EMAIL", "DEMO_CLIENT_PASSWORD"], ib: ["DEMO_IB_EMAIL", "DEMO_IB_PASSWORD"], manager: ["DEMO_MANAGER_EMAIL", "DEMO_MANAGER_PASSWORD"], admin: ["DEMO_ADMIN_EMAIL", "DEMO_ADMIN_PASSWORD"] } as const;
 
 export async function POST(req: NextRequest) {
   if (!sameOrigin(req)) return forbidden();

@@ -991,7 +991,7 @@ components:
           type: string
           description: |
             Mã máy đọc. Đăng nhập và phiên: invalid_credentials, account_locked, rate_limited, token_expired, invalid_token, token_revoked,
-            refresh_reuse_detected, invalid_refresh_token, not_authenticated. Quyền và đầu vào: forbidden_role, forbidden_scope, validation_error.
+            refresh_reuse_detected, invalid_refresh_token, not_authenticated. Quyền và đầu vào: forbidden_role, forbidden_scope, demo_readonly (tài khoản demo chỉ xem, mọi thao tác ghi trả 403), validation_error.
             Idempotency: idempotency_key_required (422), idempotency_key_reuse (422, cùng khoá khác nội dung), idempotency_in_progress (409, đang xử lý song song).
             Hệ thống: dependency_unavailable (503), internal_error (500). Nghiệp vụ: insufficient_margin, invalid_transition, self_approval_forbidden, insufficient_balance, price_unavailable (giá cũ hoặc thiếu), invalid_qty, invalid_sl_tp, account_not_tradable, instrument_not_active, instrument_not_found, position_closed, order_not_found, order_not_cancellable, invalid_price_tick, invalid_price_side, invalid_price_band, demo_fund_limit_reached, data_insufficient, scenario_unavailable. Thanh toán: account_not_live, payment_amount_out_of_range, payment_expired, payment_signature_invalid, payments_disabled. Đăng ký và Google: email_exists (409), account_exists_password (409), oauth_failed (400), google_disabled (503).
         errors: {type: array, items: {type: object, properties: {field: {type: string}, message: {type: string}}}}

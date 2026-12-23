@@ -35,7 +35,7 @@ export default function LoginPage() {
     setBusy(true);
     try { const r = await login(email, password); if ("mfaToken" in r) setMfa(r.mfaToken); } catch (x) { const m = friendly(x); setErr(m.message); setFields(m.fields); } finally { setBusy(false); }
   }
-  async function enter(role: "client" | "ib") {
+  async function enter(role: "client" | "ib" | "manager" | "admin") {
     setErr(null); setBusy(true);
     try { await demoLogin(role); } catch (x) { setErr(friendly(x).message); setBusy(false); }
   }
@@ -76,6 +76,8 @@ export default function LoginPage() {
         <div className="grid gap-2 sm:grid-cols-2">
           <button type="button" data-testid="demo-client" onClick={() => void enter("client")} disabled={busy} className="rounded-md border border-line p-3 text-left hover:border-brand-text disabled:opacity-60"><span className="block text-sm font-semibold">Khách hàng</span><span className="block text-xs text-muted">Biểu đồ, đặt lệnh, ví, báo cáo</span></button>
           <button type="button" data-testid="demo-ib" onClick={() => void enter("ib")} disabled={busy} className="rounded-md border border-line p-3 text-left hover:border-brand-text disabled:opacity-60"><span className="block text-sm font-semibold">Môi giới IB</span><span className="block text-xs text-muted">Cây giới thiệu, hoa hồng</span></button>
+          <button type="button" data-testid="demo-manager" onClick={() => void enter("manager")} disabled={busy} className="rounded-md border border-line p-3 text-left hover:border-brand-text disabled:opacity-60"><span className="block text-sm font-semibold">Quản lý CRM</span><span className="block text-xs text-muted">Khách, duyệt nạp rút, báo cáo</span></button>
+          <button type="button" data-testid="demo-admin" onClick={() => void enter("admin")} disabled={busy} className="rounded-md border border-line p-3 text-left hover:border-brand-text disabled:opacity-60"><span className="block text-sm font-semibold">Quản trị hệ thống</span><span className="block text-xs text-muted">Người dùng, cây IB, mức thưởng, phí (chỉ xem)</span></button>
         </div>
       </section>}
     </AuthShell>

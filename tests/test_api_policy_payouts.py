@@ -70,6 +70,7 @@ def fund_fees(w, amount):
         post(s, fl.make_transaction('fee', f'seed-fees-{amount}', [fl.PostingEntry(clr, -D(amount), 'USD'), fl.PostingEntry(fees, D(amount), 'USD')]), ref_type='test', ref_id=1, created_by=w['ids']['admin'])
 
 
+# ---- bước 1: trần rebate và hoa hồng không vượt phí ----
 def test_rebate_cap_on_create_and_edit_and_cap_is_editable(make_client, world):
     tc, ids = make_client(), world['ids']
     r = tc.post('/v1/staff/users', json={'email': 'ibx@example.com', 'full_name': 'Ib X', 'password': 'Passw0rd!new1', 'role': 'ib', 'rebate_per_lot': '7'}, headers=H(tc, 'admin'))
@@ -104,6 +105,7 @@ def test_commission_never_exceeds_fees_collected_and_demo_earns_none(world):
     assert commissions(world, t_demo) == {}
 
 
+# ---- bước 3: phí theo sản phẩm, có lịch sử ----
 def test_fee_admin_with_history_and_ranges(make_client, world):
     tc = make_client()
     iid = instrument(world['engine'], 'XAU-USD', '3')
@@ -124,6 +126,7 @@ def test_fee_admin_with_history_and_ranges(make_client, world):
     assert tc.get('/v1/policy/fees', headers=H(tc, 'c1')).status_code == 403
 
 
+# ---- ngưỡng bốn mắt đổi được từ trang quy định ----
 def test_four_eyes_threshold_is_a_setting(make_client, world):
     tc = make_client()
     with world['engine'].begin() as c:
@@ -139,6 +142,7 @@ def test_four_eyes_threshold_is_a_setting(make_client, world):
     assert dec('dec-fe-0000002').status_code == 200
 
 
+# ---- bước 2: chốt kỳ, duyệt bởi người khác, ghi sổ vào ví IB ----
 def make_accrued(world):
     instrument(world['engine'])
     t1 = closed_trade(world, 'c4', '1', '50')   # ib1: 5
@@ -181,3 +185,15 @@ def test_period_cancel_returns_commissions_to_open(make_client, world):
     assert tc.post(f'/v1/commission-periods/{pid}/cancel', headers=H(tc, 'admin')).status_code == 200
     assert tc.get('/v1/commission-periods', headers=H(tc, 'manager')).json()['unassigned_count'] == 3
     assert tc.post(f'/v1/commission-periods/{pid}/approve', headers=H(tc, 'admin')).status_code == 409
+
+
+def test_tai_khoan_demo_chi_xem(make_client, world, monkeypatch):
+    tc = make_client()
+    em = one(world['engine'], "SELECT email FROM users WHERE role = 'admin' LIMIT 1")
+    monkeypatch.setenv('DEMO_READONLY_EMAILS', em)
+    h = H(tc, 'admin')
+    assert tc.get('/v1/policy/settings', headers=h).status_code == 200
+    r = tc.put('/v1/policy/settings/ib_max_rebate_per_lot', json={'value': '9', 'reason': 'thử'}, headers=h)
+    assert r.status_code == 403 and r.json()['code'] == 'demo_readonly'
+    monkeypatch.delenv('DEMO_READONLY_EMAILS')
+    assert tc.put('/v1/policy/settings/ib_max_rebate_per_lot', json={'value': '9', 'reason': 'thử'}, headers=h).status_code == 200

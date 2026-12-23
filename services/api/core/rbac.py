@@ -1,4 +1,5 @@
 """Người gọi hiện tại, kiểm vai trò, và phạm vi dữ liệu. Phạm vi kiểm ở tầng dịch vụ (gọi hàm này trong service, không chỉ ở route)."""
+import os
 from dataclasses import dataclass
 
 from fastapi import Depends, Request
@@ -40,6 +41,9 @@ def get_principal(request: Request, db: Session = Depends(get_db)) -> Principal:
     u = db.execute(text('SELECT id, email, role, status FROM users WHERE id = :i'), {'i': int(c['sub'])}).mappings().first()
     if not u or u['status'] != 'active':
         raise ApiError(401, 'invalid_token', headers={'WWW-Authenticate': 'Bearer'})
+    if request.method not in ('GET', 'HEAD', 'OPTIONS') and not request.url.path.endswith('/auth/logout') \
+            and u['email'].lower() in {e.strip().lower() for e in os.environ.get('DEMO_READONLY_EMAILS', '').split(',') if e.strip()}:
+        raise ApiError(403, 'demo_readonly')
     return Principal(u['id'], u['role'], u['email'], c['jti'], c['sid'], c['exp'])
 
 

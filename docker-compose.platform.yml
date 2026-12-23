@@ -11,6 +11,7 @@ x-api: &api
     JWT_SECRET: ${JWT_SECRET:?đặt JWT_SECRET trong .env}
     TICK_MAX_AGE_MS: ${TICK_MAX_AGE_MS:-10000}
     APP_URL: ${APP_URL:-https://vietrading.vercel.app}
+    DEMO_READONLY_EMAILS: ${DEMO_READONLY_EMAILS:-}
     SMTP_HOST: ${SMTP_HOST:-}  # trống = không gửi thư (quên mật khẩu và xác minh email chỉ ghi nhật ký)
     SMTP_PORT: ${SMTP_PORT:-587}
     SMTP_USER: ${SMTP_USER:-}
