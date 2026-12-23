@@ -58,7 +58,7 @@ export function grantOf(role: Role | null | undefined, cap: Capability): Grant |
 }
 export function can(role: Role | null | undefined, cap: Capability): boolean { return grantOf(role, cap) !== null; }
 
-export const ROLE_LABEL: Record<Role, string> = { client: "Khách hàng", ib: "Môi giới (IB)", support: "Nhân viên CRM", risk: "Rủi ro / vận hành", manager: "Quản lý", admin: "Quản trị" };
+export const ROLE_LABEL: Record<Role, string> = { client: "Khách hàng", ib: "Môi giới", support: "Nhân viên CRM", risk: "Rủi ro / vận hành", manager: "Quản lý", admin: "Quản trị" };
 
 /** Lý do hiện cạnh nút bị vô hiệu (nguyên tắc: không ẩn lặng lẽ khi người dùng cần biết vì sao). */
 const WHY: Partial<Record<Capability, string>> = {
@@ -79,6 +79,7 @@ export function denyReason(role: Role | null | undefined, cap: Capability): stri
 }
 export const SELF_APPROVAL_REASON = "Bạn không thể tự duyệt yêu cầu của chính mình.";
 
+// ---- Điều hướng theo vai trò ----
 export interface NavItem { href: string; label: string; icon: string; cap: Capability }
 export const CLIENT_NAV: NavItem[] = [
   { href: "/dashboard", label: "Tổng quan", icon: "home", cap: "portal.overview" },

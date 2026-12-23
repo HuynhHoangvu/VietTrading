@@ -18,7 +18,7 @@ function TwoFactor({ on, left }: { on: boolean; left: number }) {
   return (
     <Card>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div><h2 className="text-sm font-semibold">Xác thực hai bước (TOTP) <Hint text="Ngoài mật khẩu, bạn nhập thêm mã 6 số đổi mỗi 30 giây từ ứng dụng xác thực. Lộ mật khẩu vẫn chưa vào được tài khoản." /></h2><p className="text-xs text-muted">Dùng ứng dụng như Google Authenticator hoặc Authy. Khi đăng nhập cần thêm mã 6 số.</p></div>
+        <div><h2 className="text-sm font-semibold">Xác thực hai bước <Hint text="Ngoài mật khẩu, bạn nhập thêm mã 6 số đổi mỗi 30 giây từ ứng dụng xác thực. Lộ mật khẩu vẫn chưa vào được tài khoản." /></h2><p className="text-xs text-muted">Dùng ứng dụng như Google Authenticator hoặc Authy. Khi đăng nhập cần thêm mã 6 số.</p></div>
         {on ? <Badge tone="up">Đang bật</Badge> : <Badge>Chưa bật</Badge>}
       </div>
       {codes && (

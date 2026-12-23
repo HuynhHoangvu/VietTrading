@@ -24,7 +24,7 @@ type Position = components["schemas"]["Position"];
 type Order = components["schemas"]["Order"];
 const SIDE = { buy: ["Mua", "text-up"], sell: ["Bán", "text-down"] } as const;
 const SideTag = ({ side }: { side: "buy" | "sell" }) => <span className={cn("font-semibold", SIDE[side][1])}>{SIDE[side][0]}</span>;
-const REASON: Record<string, string> = { manual: "Đóng tay", sl: "Cắt lỗ (SL)", tp: "Chốt lời (TP)", stop_out: "Stop-out" };
+const REASON: Record<string, string> = { manual: "Đóng tay", sl: "Cắt lỗ", tp: "Chốt lời", stop_out: "Stop-out" };
 const ORDER_STATUS: Record<Order["status"], [string, "up" | "down" | "warn" | "neutral"]> = { pending: ["Chờ khớp", "warn"], filled: ["Đã khớp", "up"], cancelled: ["Đã huỷ", "neutral"], rejected: ["Bị từ chối", "down"], expired: ["Hết hạn", "neutral"] };
 const REJECT: Record<string, string> = { insufficient_margin: "Thiếu ký quỹ", invalid_qty: "Sai khối lượng", price_unavailable: "Giá cũ", invalid_price_tick: "Sai bước giá", invalid_price_band: "Giá ngoài dải", instrument_not_active: "Hợp đồng tạm dừng", account_not_tradable: "Tài khoản bị khoá", invalid_sl_tp: "SL/TP sai" };
 const symLink = (s: string) => <Link href={`/trade/${s}`} className="font-medium text-brand-text hover:underline">{s}</Link>;

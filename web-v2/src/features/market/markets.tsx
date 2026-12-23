@@ -73,7 +73,7 @@ export function Markets() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-xl font-bold">Thị trường</h1>
       </div>
-      {/* Chỉ số Sợ hãi và Tham lam là của CẢ thị trường crypto (một số mỗi ngày): chỉ hiện ở tab có crypto; tâm lý từng mã nằm ở cột "Tâm lý (RSI 1h)". */}
+      {/* Chỉ số Sợ hãi và Tham lam là của CẢ thị trường crypto (một số mỗi ngày): chỉ hiện ở tab có crypto; tâm lý từng mã nằm ở cột "Tâm lý 1h". */}
       {(tab === "all" || tab === "crypto" || tab === "altcoin") && <SentimentBlock />}
       <ReconnectNote offline={status === "retrying"} />
       <Tabs value={tab} onValueChange={(v) => setTab(v as Tab)}>
@@ -101,7 +101,7 @@ export function Markets() {
               <caption className="sr-only">Bảng giá hợp đồng</caption>
               <thead><tr className="border-b border-line text-left text-xs text-muted">
                 <th className="w-10" scope="col"><span className="sr-only">Yêu thích</span></th>{th("name", "Hợp đồng", "py-2 text-left")}<th scope="col" className="font-medium">Kỳ hạn</th>{th("price", "Giá")}{th("change", "24h")}{th("turnover", "Doanh số 24h")}
-                <th scope="col" className="pl-4 font-medium">Đường 24h</th><th scope="col" className="font-medium" title={MOOD_HELP}>Tâm lý (RSI 1h)</th><th scope="col" className="font-medium">Nguồn</th><th scope="col" className="text-right font-medium">Thao tác</th>
+                <th scope="col" className="pl-4 font-medium">Đường 24h</th><th scope="col" className="font-medium" title={MOOD_HELP}>Tâm lý 1h</th><th scope="col" className="font-medium">Nguồn</th><th scope="col" className="text-right font-medium">Thao tác</th>
               </tr></thead>
               <tbody>
                 {ordered.map((r, k) => {
@@ -174,7 +174,7 @@ function Card({ r, fav }: { r: Row; fav: boolean }) {
         <div><p className="text-lg"><Price r={r} /></p><Change pct={st?.changePct} className="text-sm" /><p className="text-xs text-muted">Doanh số 24h {compactUsd(r.turnover)}</p></div>
         {st ? <Sparkline values={st.series} up={(dec(st.change)?.gte(0) ?? true)} label={`Đường giá 24 giờ của ${i.symbol}`} /> : null}
       </div>
-      {st && <div title={MOOD_HELP}><p className="mb-1 text-[11px] text-muted">Tâm lý (RSI 1h)</p><MoodBar series={st.series} /></div>}
+      {st && <div title={MOOD_HELP}><p className="mb-1 text-[11px] text-muted">Tâm lý 1h</p><MoodBar series={st.series} /></div>}
       <div className="flex justify-end"><Actions i={i} /></div>
     </div>
   );

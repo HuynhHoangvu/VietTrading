@@ -11,3 +11,4 @@ openapi-spec-validator
 jsonschema
 pyyaml
 httpx2
+hypothesis

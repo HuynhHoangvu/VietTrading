@@ -30,7 +30,7 @@ test("đồng bộ hai chiều: phiếu lệnh đổi thì đường nháp đổ
   await page.getByRole("radio", { name: "Giới hạn" }).click();
   const min = await dd(page, "Giá tối thiểu"), max = await dd(page, "Giá tối đa"), mid = Math.round((min + max) / 2 * 10) / 10;
   await page.locator("#t-price").fill(String(mid));
-  await page.getByLabel("TP/SL (chốt lời, cắt lỗ)").check();
+  await page.getByLabel("Chốt lời / Cắt lỗ").check();
   await page.locator("#t-sl").fill(String(mid - 100));
   await page.locator("#t-tp").fill(String(mid + 150));
   await expect.poll(async () => (await probe<{ kind: string; price: number }[]>(page, "lines")).map((l) => `${l.kind}:${l.price}`)).toEqual([`entry:${mid}`, `sl:${mid - 100}`, `tp:${mid + 150}`]);
