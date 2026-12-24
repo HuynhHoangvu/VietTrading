@@ -1,7 +1,7 @@
 # Next.js 15 (web-v2). Build context = thư mục web-v2. Cổng 3000 trong container.
 # NEXT_PUBLIC_GATEWAY_WS_URL và API_INTERNAL_URL được nướng vào bản build (rewrites đọc lúc build), nên phải truyền bằng --build-arg.
 FROM node:22-slim AS build
-RUN corepack enable
+RUN npm i -g pnpm@10
 WORKDIR /app
 COPY package.json pnpm-lock.yaml ./
 RUN pnpm install --frozen-lockfile
@@ -12,7 +12,7 @@ ENV NEXT_PUBLIC_API_MOCK= NEXT_PUBLIC_GATEWAY_WS_URL=$NEXT_PUBLIC_GATEWAY_WS_URL
 RUN pnpm build
 
 FROM node:22-slim
-RUN corepack enable
+RUN npm i -g pnpm@10
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1
 WORKDIR /app
 COPY --from=build /app ./
