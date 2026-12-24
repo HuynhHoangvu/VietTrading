@@ -1,6 +1,6 @@
 "use client";
 import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
-import { useSession, type User } from "@/lib/auth/session";
+import { takeAccess, useSession, type User } from "@/lib/auth/session";
 import { useQuery } from "@tanstack/react-query";
 import { call } from "@/lib/api/raw";
 import { isAnyRole, type AnyRole } from "@/lib/permissions";
@@ -18,7 +18,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   const { user } = useSession();
   const [picked, setPicked] = useState<number | null>(() => { try { return Number(localStorage.getItem("account-id")) || null; } catch { return null; } });
   // Vai trò đang giữ lấy từ /me/access; lỗi hoặc chưa có thì chỉ dùng vai trò chính (an toàn: ít quyền hơn, không nhiều hơn).
-  const access = useQuery({ queryKey: ["me", "access", user?.id], enabled: !!user, staleTime: 5 * 60_000, queryFn: () => call<{ roles: string[] }>("GET", "/me/access") });
+  const access = useQuery({ queryKey: ["me", "access", user?.id], enabled: !!user, staleTime: 5 * 60_000, queryFn: async () => (await takeAccess()) ?? call<{ roles: string[] }>("GET", "/me/access") });
   const value = useMemo<Ctx>(() => {
     const accounts = user?.accounts ?? [];
     const account = accounts.find((a) => a.id === picked) ?? accounts[0];

@@ -12,9 +12,11 @@ from __future__ import annotations
 import json
 import logging
 import re
+import threading
 import time
 import urllib.parse
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from decimal import Decimal, InvalidOperation
 from typing import Callable, Optional
 
@@ -155,15 +157,90 @@ def trades(state, inst_id: str, now: int):
                   lambda http: parse_trades(http(OKX_PATHS['trades'], {'instId': inst_id, 'limit': 100})), now)
 
 
-def tickers(state, itype: str, now: int):
+def tickers(state, itype: str, now: int, ttl_ms: int = TICKER_TTL_MS):
     """Cả loại hợp đồng trong một lần gọi. Trả ({instId: ticker}, at, stale)."""
-    return cached(state, f'tickers:{itype}', TICKER_TTL_MS, lambda http: parse_tickers(http(OKX_PATHS['tickers'], {'instType': itype})), now)
+    return cached(state, f'tickers:{itype}', ttl_ms, lambda http: parse_tickers(http(OKX_PATHS['tickers'], {'instType': itype})), now)
 
 
-def marks(state, itype: str, now: int):
+def marks(state, itype: str, now: int, ttl_ms: int = TICKER_TTL_MS):
     if itype == 'SPOT':
         return {}, now, False  # spot không có giá đánh dấu
-    return cached(state, f'mark:{itype}', TICKER_TTL_MS, lambda http: parse_mark(http(OKX_PATHS['mark'], {'instType': itype})), now)
+    return cached(state, f'mark:{itype}', ttl_ms, lambda http: parse_mark(http(OKX_PATHS['mark'], {'instType': itype})), now)
+
+
+_POOL = ThreadPoolExecutor(max_workers=8, thread_name_prefix='okx')
+
+
+WARM_TTL_MS = 800  # luồng giữ ấm làm mới khi bản cũ hơn mức này
+
+
+def request_ttl_ms(state) -> int:
+    """Có luồng giữ ấm (okx_keepwarm_s > 0) thì yêu cầu người dùng chấp nhận bản tới 2 giây tuổi: luồng làm mới mỗi giây nên luôn trúng cache."""
+    return TICKER_TTL_MS * 2 if state.cfg.okx_keepwarm_s > 0 else TICKER_TTL_MS
+
+
+def snapshots(state, types: set, now: int, marks_for: Optional[set] = None, ttl_ms: int = TICKER_TTL_MS) -> dict:
+    """{loại: (tickers, marks, stale)}, None nếu ticker của loại đó lỗi (mark lỗi thì marks = {}). Mọi lời gọi OKX chạy SONG SONG: mỗi lời gọi chờ OKX
+    khoảng 300 ms, nên năm lời gọi lần lượt mất ~1,5 giây còn song song chỉ ~0,3 giây. marks_for: các loại cần giá đánh dấu (mặc định mọi loại)."""
+    want = types if marks_for is None else marks_for
+    jobs = {}
+    for it in types:
+        jobs[it, 't'] = _POOL.submit(tickers, state, it, now, ttl_ms)
+        if it in want:
+            jobs[it, 'm'] = _POOL.submit(marks, state, it, now, ttl_ms)
+    out = {}
+    for it in types:
+        try:
+            tk, _, tst = jobs[it, 't'].result()
+        except ApiError:
+            out[it] = None
+            continue
+        try:
+            mk = jobs[it, 'm'].result()[0] if (it, 'm') in jobs else {}
+        except ApiError:
+            mk = {}
+        out[it] = (tk, mk, tst)
+    return out
+
+
+class Warmer:
+    """cfg.okx_keepwarm_s > 0: khi có người đang xem danh sách hợp đồng, luồng nền làm mới ticker/mark của các loại đang được hỏi mỗi 1 giây (khoảng 5 lời gọi
+    OKX mỗi giây, trong hạn mức okx_rate_limit dùng chung) để yêu cầu của người dùng, vốn chấp nhận bản tới 2 giây tuổi, luôn trúng cache thay vì chờ OKX.
+    Không ai gọi trong chừng đó giây thì tự dừng."""
+
+    def __init__(self, state):
+        self.state, self.types, self.last, self.t, self.lock = state, set(), 0.0, None, threading.Lock()
+
+    def touch(self, types: set) -> None:
+        if self.state.cfg.okx_keepwarm_s <= 0 or not types:
+            return
+        with self.lock:
+            self.types |= types
+            self.last = time.monotonic()
+            if self.t is None:
+                self.t = threading.Thread(target=self._run, name='okx-warm', daemon=True)
+                self.t.start()
+
+    def _run(self) -> None:
+        nxt = time.monotonic()
+        while True:
+            nxt = max(nxt + TICKER_TTL_MS / 1000, time.monotonic())  # chu kỳ 1 giây tính từ lúc bắt đầu, không cộng thêm thời gian chờ OKX
+            time.sleep(max(0.0, nxt - time.monotonic()))
+            with self.lock:
+                if time.monotonic() - self.last >= self.state.cfg.okx_keepwarm_s:
+                    self.t = None
+                    return
+                types = set(self.types)
+            try:
+                snapshots(self.state, types, int(time.time() * 1000), ttl_ms=WARM_TTL_MS)
+            except Exception as e:  # noqa: BLE001 (luồng nền không được chết vì một lần lỗi)
+                log.warning('OKX giữ ấm lỗi: %s', type(e).__name__)
+
+
+def warmer(state) -> Warmer:
+    if getattr(state, 'okx_warmer', None) is None:
+        state.okx_warmer = Warmer(state)
+    return state.okx_warmer
 
 
 def candles(state, inst_id: str, timeframe: str, limit: int, before_ms: Optional[int], now: int):

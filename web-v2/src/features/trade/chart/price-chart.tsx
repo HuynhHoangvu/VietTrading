@@ -3,6 +3,7 @@ import { fmtNumber } from "@/lib/format";
 import { CandlestickSeries, ColorType, createChart, CrosshairMode, HistogramSeries, LineSeries, LineStyle, type IChartApi, type IPriceLine, type ISeriesApi, type UTCTimestamp } from "lightweight-charts";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, unwrap } from "@/lib/api/client";
+import { candlesKey, take } from "@/lib/api/prefetch";
 import { applyCandle, mergeTick, prependBars, TF_SECONDS, toBar, type Timeframe } from "@/lib/charts/candles";
 import { computeIndicator, isOverlay, type ChartPrefs, type Computed, type IndConfig } from "@/lib/charts/config";
 import { supertrend, type Bar } from "@/lib/charts/indicators";
@@ -147,7 +148,11 @@ export function PriceChart({ symbol, tf, userId, decimals, tick, prefs, onPrefs,
   useEffect(() => {
     const st = s.current, chart = st.chart!; let dead = false;
     st.bars = []; st.exhausted = false; st.loading = false; setStatus("loading"); setHover(null);
-    const load = async (before?: string) => (await unwrap(api.GET("/candles", { params: { query: { symbol, timeframe: tf, limit: 300, before } } }))).map(toBar);
+    const fetchCandles = (before?: string) => unwrap(api.GET("/candles", { params: { query: { symbol, timeframe: tf, limit: 300, before } } }));
+    const load = async (before?: string) => {
+      const early = before === undefined ? await take<Awaited<ReturnType<typeof fetchCandles>>>(candlesKey(symbol, tf))?.catch(() => undefined) : undefined; // nến tải sớm từ lúc có token
+      return (early ?? await fetchCandles(before)).map(toBar);
+    };
     load().then((d) => { if (dead) return; st.bars = d; paint(true); chart.timeScale().fitContent();
       if ((box.current?.clientWidth ?? 1000) < 500 && d.length > 60) chart.timeScale().setVisibleLogicalRange({ from: d.length - 60, to: d.length + 3 }); /* khung hẹp: 60 nến mới nhất cho dễ đọc */ setStatus("ready"); }).catch(() => !dead && setStatus("error"));
     const onRange = (r: { from: number; to: number } | null) => {

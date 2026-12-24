@@ -25,6 +25,8 @@ class Settings:
     demo_fund_amount: int = 10000   # mỗi lần nhận tiền ảo (USD)
     demo_fund_max_total: int = 10000   # hạn mức TỔNG tiền ảo nhận từ quỹ demo mỗi tài khoản (người dùng chốt 10.000 USD); đặt lại thì tính từ đầu
     demo_fund_min_interval: int = 30   # giây giữa hai lần nhận
+    okx_keepwarm_s: int = 0         # >0: khi có người xem danh sách hợp đồng, luồng nền giữ cache ticker/mark OKX luôn mới; tự dừng sau chừng này giây không ai gọi (0 = tắt)
+    catalog_cache_s: int = 0        # >0: giữ bảng instruments trong bộ nhớ chừng này giây (thông số hợp đồng ít đổi); 0 = tắt
 
     def __post_init__(self):
         if len(self.jwt_secret) < 32:

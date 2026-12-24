@@ -1,6 +1,7 @@
 "use client";
 import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { api, authFetch, unwrap } from "./client";
+import { take } from "./prefetch";
 import { ApiError, type Problem } from "./problem";
 import type { components } from "./schema";
 import type { Instrument } from "@/lib/market/ticker";
@@ -22,7 +23,8 @@ export const qk = {
 };
 
 /** refetchMs: làm mới giá 24h của danh sách (trang Thị trường); không truyền thì chỉ tải một lần mỗi 5 phút. */
-export const useInstruments = (refetchMs?: number) => useQuery({ queryKey: qk.instruments, queryFn: () => unwrap(api.GET("/instruments")), staleTime: refetchMs ? refetchMs / 2 : 5 * 60_000, refetchInterval: refetchMs ?? false });
+const fetchInstruments = () => unwrap(api.GET("/instruments"));
+export const useInstruments = (refetchMs?: number) => useQuery({ queryKey: qk.instruments, queryFn: async () => { const early = take<Awaited<ReturnType<typeof fetchInstruments>>>("instruments"); if (early) { try { return await early; } catch { /* tải sớm lỗi: gọi lại theo đường thường */ } } return fetchInstruments(); }, staleTime: refetchMs ? refetchMs / 2 : 5 * 60_000, refetchInterval: refetchMs ?? false });
 /** Giá của MỘT hợp đồng qua REST (dùng khi gateway không phát mã này): GET /instruments?q=&limit= rồi lấy đúng mã. Làm mới mỗi 3 giây. */
 export const useTickerPoll = (symbol: string, enabled: boolean) => useQuery({
   queryKey: ["ticker", symbol], enabled, refetchInterval: 3000, staleTime: 2000,

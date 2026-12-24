@@ -4,6 +4,8 @@ import { MOCK_ENABLED } from "@/lib/config";
 import type { components } from "@/lib/api/schema";
 import { ApiError, type Problem } from "@/lib/api/problem";
 import { tr } from "@/i18n/runtime";
+import { getPrefs } from "@/lib/prefs";
+import { prefetchTrade } from "@/lib/api/prefetch";
 const mockFetch = async (req: Request) => (await (process.env.NEXT_PUBLIC_API_MOCK === "1" ? import("@/lib/api/mock/handlers") : Promise.reject(new Error(tr("ui.auth.session.duLieuGiaDang"))))).mockFetch(req);
 
 /** Phiên đăng nhập. Access token CHỈ nằm trong bộ nhớ trang. Refresh token nằm trong cookie httpOnly do route handler /api/session/* giữ
@@ -45,6 +47,22 @@ async function loadMe(): Promise<User | null> {
   return res.ok ? ((await res.json()) as User) : null;
 }
 
+/** Vai trò đang giữ: tải SONG SONG với /v1/me ngay khi có token; account.tsx lấy kết quả này (một lần) thay vì gọi nối đuôi sau /me. */
+let accessP: Promise<{ roles: string[] } | null> | null = null;
+export const takeAccess = () => { const p = accessP; accessP = null; return p; };
+async function loadAccess(): Promise<{ roles: string[] } | null> {
+  try {
+    const res = MOCK_ENABLED ? await mockFetch(new Request("http://localhost/v1/me/access", { headers: { authorization: `Bearer ${token}` } })) : await fetch("/v1/me/access", { headers: { authorization: `Bearer ${token}` } });
+    return res.ok ? ((await res.json()) as { roles: string[] }) : null;
+  } catch { return null; }
+}
+/** Có token là bắn song song: /me, /me/access và (nếu đang ở trang giao dịch) nến + danh mục hợp đồng. */
+function loadSession(): Promise<User | null> {
+  accessP = loadAccess();
+  if (!MOCK_ENABLED && token) prefetchTrade(token, getPrefs().tf);
+  return loadMe();
+}
+
 export interface RegisterInput { email: string; password: string; full_name: string; accept_terms: boolean; referral_code?: string }
 /** Tạo tài khoản khách rồi đăng nhập luôn (máy chủ trả cặp token). */
 export async function register(input: RegisterInput): Promise<User> { return signIn(await post("register", input)); }
@@ -65,7 +83,7 @@ export async function loginWithCode(mfaToken: string, code: string): Promise<Use
 async function signIn(res: Response): Promise<User> {
   if (!res.ok) throw await problemFrom(res);
   token = ((await res.json()) as { access_token: string }).access_token;
-  const user = await loadMe();
+  const user = await loadSession();
   if (!user) { token = null; throw new ApiError({ type: "about:blank", title: tr("ui.auth.session.khongDocDuocHo"), status: 500, code: "internal_error" }); }
   set({ status: "authenticated", user });
   return user;
@@ -88,7 +106,7 @@ export function refresh(): Promise<boolean> {
 /** Gọi khi mở trang: có cookie phiên thì lấy lại access token và hồ sơ, không thì về anonymous. */
 export async function bootstrap(): Promise<void> {
   if (state.status !== "loading") return;
-  if (await refresh()) { const user = await loadMe(); if (user) return set({ status: "authenticated", user }); }
+  if (await refresh()) { const user = await loadSession(); if (user) return set({ status: "authenticated", user }); }
   token = null; set({ status: "anonymous", user: null });
 }
 

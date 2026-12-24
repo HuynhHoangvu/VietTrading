@@ -120,6 +120,7 @@ def put_fee(body: FeeIn, request: Request, id: int = Path(ge=1), p: Principal = 
         if D(r['commission_per_lot']) != new:
             s.execute(text('UPDATE instruments SET commission_per_lot = :f WHERE id = :i'), {'f': f'{new:f}', 'i': id})
             _log(s, f"fee:{r['symbol']}", r['commission_per_lot'], new, body.reason, p.id)
+    request.app.state.catalog_rows = None  # bảng instruments đã đổi: bỏ cache danh mục của GET /v1/instruments
     write_audit(eng, 'policy.fee', 'instrument', id, actor_id=p.id, ip=ip_of(request), detail={'symbol': r['symbol'], 'from': fmt(r['commission_per_lot']), 'to': f'{new:f}', 'reason': body.reason})
     return {'id': id, 'symbol': r['symbol'], 'commission_per_lot': fmt(new)}
 
@@ -135,6 +136,7 @@ def put_group_fee(body: GroupFeeIn, request: Request, p: Principal = Depends(req
                 s.execute(text('UPDATE instruments SET commission_per_lot = :f WHERE id = :i'), {'f': f'{new:f}', 'i': r['id']})
                 _log(s, f"fee:{r['symbol']}", r['commission_per_lot'], new, body.reason, p.id)
                 changed += 1
+    request.app.state.catalog_rows = None
     write_audit(eng, 'policy.fee_group', 'instrument_group', body.grp, actor_id=p.id, ip=ip_of(request), detail={'to': f'{new:f}', 'changed': changed, 'reason': body.reason})
     return {'grp': body.grp, 'commission_per_lot': fmt(new), 'changed': changed}
 

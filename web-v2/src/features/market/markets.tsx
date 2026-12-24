@@ -90,7 +90,7 @@ export function Markets() {
             <Button key={v} size="sm" variant={chip === v ? "primary" : "outline"} aria-pressed={chip === v} onClick={() => setChip(chip === v ? null : v)}>{l}</Button>
           ))}
         </div>
-        <p className="ml-auto text-xs text-muted" aria-live="polite">{tr("ui.market.markets.hopDong", { length: filtered.length })}</p>
+        {!ins.isPending && <p className="ml-auto text-xs text-muted" aria-live="polite">{tr("ui.market.markets.hopDong", { length: filtered.length })}</p>}
       </div>
       {ins.isPending ? <LoadingState rows={6} className="h-14" />
         : ins.isError ? <ErrorState error={ins.error} onRetry={() => void ins.refetch()} />

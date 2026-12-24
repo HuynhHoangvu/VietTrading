@@ -101,6 +101,7 @@ def decide(body: DecisionIn, request: Request, id: int = Path(ge=1), p: Principa
                           {'s': f"param:{cur['symbol']}:{k}"[:96], 'o': str(cur[k])[:64], 'n': v[:64], 'r': req['reason'], 'u': p.id})
             to = 'applied'
         s.execute(text('UPDATE instrument_param_changes SET status = :t, decided_by = :b, decided_at = NOW(3) WHERE id = :i'), {'t': to, 'b': p.id, 'i': id})
+    request.app.state.catalog_rows = None  # bỏ cache danh mục của GET /v1/instruments
     write_audit(eng, f'product.change_{body.decision}', 'instrument', req['instrument_id'], actor_id=p.id, ip=ip_of(request), detail={'request': id})
     return {'id': id, 'status': to}
 

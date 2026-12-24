@@ -172,24 +172,20 @@ def instrument_quotes(state, rows, provider, now: int) -> dict:
     """Giá cho danh sách hợp đồng: {symbol: {price, bid, ask, change_24h(%), high_24h, low_24h, volume_24h, exchange_mark_price, price_ts, price_stale, quote}}.
     OKX: mỗi loại (SWAP/FUTURES/SPOT) MỘT lời gọi ticker + MỘT lời gọi mark-price cho cả danh sách (có cache). OKX lỗi và không còn cache: giá = None,
     price_stale = True (không bịa). Mô phỏng: lấy bid/ask của nguồn giá kịch bản (price = trung điểm), không có 24h."""
-    out, snaps = {}, {}
+    out = {}
+    okx_types = {okx_feed.inst_type(r['symbol']) for r in rows if r['price_source'] == 'okx'}
+    basis_rows = any(r['price_source'] == 'okx_basis' for r in rows)  # mã basis lấy thống kê 24h từ ticker SWAP của mã gốc
+    snaps = okx_feed.snapshots(state, okx_types | ({'SWAP'} if basis_rows else set()), now, marks_for=okx_types, ttl_ms=okx_feed.request_ttl_ms(state))
+    okx_feed.warmer(state).touch(okx_types | ({'SWAP'} if basis_rows else set()))
+    prim = getattr(provider, 'primary', provider)  # chỉ nguồn chính (Redis): không truy vấn DB cho từng mã
+    rest = [r['symbol'] for r in rows if r['price_source'] != 'okx']
+    quotes = prim.get_quotes(rest) if hasattr(prim, 'get_quotes') else {s: prim.get_quote(s) for s in rest}  # một lệnh MGET cho cả lô
     for r in rows:
         sym = r['symbol']
         empty = {'price': None, 'bid': None, 'ask': None, 'change_24h': None, 'high_24h': None, 'low_24h': None, 'volume_24h': None,
                  'exchange_mark_price': None, 'price_ts': None, 'price_stale': True, 'price_status': 'DISCONNECTED', 'quote': None}
         if r['price_source'] == 'okx':
-            it = okx_feed.inst_type(sym)
-            if it not in snaps:
-                try:
-                    tk, _, tst = okx_feed.tickers(state, it, now)
-                    try:
-                        mk = okx_feed.marks(state, it, now)[0]
-                    except ApiError:
-                        mk = {}
-                    snaps[it] = (tk, mk, tst)
-                except ApiError:
-                    snaps[it] = None
-            snap = snaps[it]
+            snap = snaps[okx_feed.inst_type(sym)]
             t = snap[0].get(sym) if snap else None
             if t is None:
                 out[sym] = empty
@@ -199,7 +195,7 @@ def instrument_quotes(state, rows, provider, now: int) -> dict:
                         'low_24h': t['low24h'], 'volume_24h': t['vol24h'], 'exchange_mark_price': (snap[1].get(sym) or {}).get('mark'),
                         'price_ts': t['ts'], 'price_stale': not svc.is_fresh(q, now), 'price_status': price_status(q, now), 'quote': q}
         else:
-            q = getattr(provider, 'primary', provider).get_quote(sym)  # chỉ nguồn chính (Redis): không truy vấn DB cho từng mã
+            q = quotes[sym]
             if q is None:
                 out[sym] = empty
                 continue
@@ -208,12 +204,7 @@ def instrument_quotes(state, rows, provider, now: int) -> dict:
             if r['price_source'] == 'yahoo':  # Yahoo không có bid/ask: bid = ask = last ở tầng khớp lệnh, nhưng KHÔNG công bố ra ngoài như một spread
                 out[sym].update(bid=None, ask=None, price_status=price_status(q, now, delayed=True))
             if r['price_source'] == 'okx_basis':  # giá lấy từ gateway (cùng giá giao dịch); thống kê 24h lấy từ mã gốc OKX rồi nhân basis, khối lượng giữ nguyên, lỗi thì bỏ trống (không bịa)
-                if 'bx-swap' not in snaps:
-                    try:
-                        snaps['bx-swap'] = (okx_feed.tickers(state, 'SWAP', now)[0],)
-                    except ApiError:
-                        snaps['bx-swap'] = None
-                t = snaps['bx-swap'][0].get(r['source_symbol']) if snaps['bx-swap'] else None
+                t = snaps['SWAP'][0].get(r['source_symbol']) if snaps['SWAP'] else None
                 if t is not None:
                     out[sym].update(change_24h=_pct(t['last'], t['open24h']), volume_24h=t['vol24h'],
                                     **{k: (_bx(sym, t[src], now) if t[src] else None) for k, src in (('high_24h', 'high24h'), ('low_24h', 'low24h'))})

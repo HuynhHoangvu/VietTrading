@@ -49,8 +49,16 @@ class RedisPriceProvider:
     def __init__(self, redis):
         self.r = redis
 
+    def get_quotes(self, symbols: list[str]) -> dict[str, Optional[Quote]]:
+        """Giá của nhiều mã bằng MỘT lệnh MGET (thay cho một lệnh GET mỗi mã)."""
+        raws = self.r.mget([TICK_KEY.format(symbol=s.upper()) for s in symbols]) if symbols else []
+        return {s: self._parse(raw) for s, raw in zip(symbols, raws)}
+
     def get_quote(self, symbol: str) -> Optional[Quote]:
-        raw = self.r.get(TICK_KEY.format(symbol=symbol.upper()))
+        return self._parse(self.r.get(TICK_KEY.format(symbol=symbol.upper())))
+
+    @staticmethod
+    def _parse(raw) -> Optional[Quote]:
         if not raw:
             return None
         try:

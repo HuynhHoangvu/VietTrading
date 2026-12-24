@@ -2,11 +2,14 @@
 from __future__ import annotations
 
 import calendar
+import hashlib
 import json
+import time
 from datetime import datetime, timezone
 from typing import Literal, Optional
 
 from fastapi import APIRouter, Depends, Header, Query, Request, Response
+from fastapi.encoders import jsonable_encoder
 from pydantic import BaseModel, Field
 from sqlalchemy import text
 from sqlalchemy.orm import Session
@@ -72,13 +75,24 @@ def category_of(r) -> str:
     return 'major' if (r['underlying'] or r['symbol']).split('-')[0] in ('BTC', 'ETH') else 'alt'
 
 
+def catalog_rows(request: Request, db: Session) -> list:
+    """Bảng instruments (thông số hợp đồng ít đổi). cfg.catalog_cache_s > 0: giữ trong bộ nhớ ngần ấy giây; nơi ghi bảng này xoá `catalog_rows`."""
+    st, ttl = request.app.state, request.app.state.cfg.catalog_cache_s
+    c = getattr(st, 'catalog_rows', None)
+    if ttl > 0 and c and time.monotonic() - c[0] < ttl:
+        return c[1]
+    rows = [dict(r) for r in db.execute(text("SELECT * FROM instruments WHERE status <> 'delisted' ORDER BY id")).mappings().all()]
+    st.catalog_rows = (time.monotonic(), rows) if ttl > 0 else None
+    return rows
+
+
 @router.get('/instruments')
 def instruments(request: Request, response: Response, category: Optional[Literal['major', 'alt', 'commodity', 'equity', 'index', 'fx', 'dated']] = None,
                 q: Optional[str] = Query(None, max_length=32), limit: Optional[int] = Query(None, ge=1, le=500), offset: int = Query(0, ge=0),
                 p: Principal = Depends(get_principal), db: Session = Depends(get_db)):
     """Không tham số: toàn bộ danh mục (tương thích cũ). category lọc theo nhóm, q tìm không phân biệt hoa thường theo symbol/name/underlying,
     limit+offset phân trang; tổng số dòng sau lọc nằm ở header X-Total-Count."""
-    rows = [r for r in db.execute(text("SELECT * FROM instruments WHERE status <> 'delisted' ORDER BY id")).mappings().all()]
+    rows = catalog_rows(request, db)
     if category:
         rows = [r for r in rows if category_of(r) == category]
     if q:
@@ -103,7 +117,13 @@ def instruments(request: Request, response: Response, category: Optional[Literal
                     **{k: v for k, v in px.items() if k != 'quote'},
                     'mark_price': None if mark is None else svc.fmt(mark), 'price_band_min': None if lo is None else svc.fmt(lo),
                     'price_band_max': None if hi is None else svc.fmt(hi)})
-    return out
+    # ETag + no-cache: trình duyệt luôn hỏi lại, nội dung không đổi thì nhận 304 (giá đổi mỗi giây nên chủ yếu lợi khi lọc theo mã/nhóm ít biến động)
+    body = json.dumps(jsonable_encoder(out), ensure_ascii=False, separators=(',', ':'), allow_nan=False).encode()
+    etag = 'W/"' + hashlib.md5(body).hexdigest() + '"'  # noqa: S324 (băm nhận dạng nội dung, không phải bảo mật)
+    headers = {'ETag': etag, 'Cache-Control': 'private, no-cache', 'X-Total-Count': response.headers['X-Total-Count']}
+    if request.headers.get('if-none-match') == etag:
+        return Response(status_code=304, headers=headers)
+    return Response(content=body, media_type='application/json', headers=headers)
 
 
 @router.get('/market/orderbook')
