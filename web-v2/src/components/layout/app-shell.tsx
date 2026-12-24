@@ -53,7 +53,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             : isStaff(role) ? <span className="hidden text-sm text-muted lg:inline">{t("roleHint", { name: user?.full_name ?? "", role: role ? roleLabel(role) : "" })}</span> : <span aria-hidden />}
           <div className="flex items-center gap-1">
             {accounts.length > 1 && (
-              <select aria-label={t("tradingAccount")} value={account?.id} onChange={(e) => setAccountId(Number(e.target.value))} className="min-h-11 rounded-md border border-line bg-bg px-2 text-sm md:min-h-8">
+              <select aria-label={t("tradingAccount")} value={account?.id} onChange={(e) => setAccountId(Number(e.target.value))} className="min-h-11 min-w-0 max-w-[6.5rem] rounded-md border border-line bg-bg px-2 text-sm sm:max-w-none md:min-h-8">
                 {accounts.map((a) => <option key={a.id} value={a.id}>{isLiveAccount(a) ? t("live") : t("demo")} #{a.id} ({a.currency})</option>)}
               </select>
             )}

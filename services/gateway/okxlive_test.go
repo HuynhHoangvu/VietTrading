@@ -250,6 +250,7 @@ func TestSimBook(t *testing.T) {
 	}
 }
 
+// ---- tích hợp: máy chủ OKX giả phát lại tin thật ----
 
 type fakeOKX struct {
 	srv      *httptest.Server
@@ -531,6 +532,7 @@ func TestParseSubBookTrades(t *testing.T) {
 	}
 }
 
+// ---- tick và nến theo nhu cầu, chế độ hỗn hợp, hạn mức lệnh ----
 
 func tickFixture(t *testing.T) func(int32, string, string) [][]byte {
 	ticks := fixtureLines(t, "tickers_BTC-USDT-SWAP.jsonl")

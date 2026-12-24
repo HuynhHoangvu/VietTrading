@@ -36,6 +36,9 @@
     "react-dom": "^19.3.1",
     "tailwind-merge": "^3.7.3"
   },
+  "pnpm": {
+    "ignoredBuiltDependencies": ["@parcel/watcher", "@swc/core"]
+  },
   "devDependencies": {
     "@eslint/eslintrc": "^3.3.7",
     "@playwright/test": "^1.66.1",

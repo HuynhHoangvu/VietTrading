@@ -128,6 +128,7 @@ func (p *livePub) flush(ch string, v any) {
 	}
 }
 
+// ---- số thập phân dạng chuỗi (không qua float) ----
 
 var okxDecRe = regexp.MustCompile(`^[0-9]+(\.[0-9]+)?$`)
 
@@ -160,6 +161,7 @@ func cmpDec(a, b string) int {
 	return strings.Compare(af+strings.Repeat("0", n-len(af)), bf+strings.Repeat("0", n-len(bf)))
 }
 
+// ---- sổ lệnh cục bộ dựng từ kênh `books` của OKX (snapshot rồi cập nhật) ----
 
 type bookState struct {
 	bids, asks map[string]string // giá chuẩn hoá -> số lượng
@@ -232,6 +234,7 @@ func (b *bookState) top(n int) (bids, asks []Level) {
 	return side(b.bids, true), side(b.asks, false)
 }
 
+// ---- khung OKX: books, trades ----
 
 type okxBookFrame struct {
 	Arg    struct{ Channel, InstID string } `json:"arg"`
@@ -267,6 +270,7 @@ func parseOKXTrades(b []byte) (inst string, out []Trade) {
 	return m.Arg.InstID, out
 }
 
+// ---- ánh xạ symbol của ta -> instId của OKX ----
 
 // Bảng tường minh (ưu tiên). Symbol của ta lấy đúng định dạng instId của OKX viết hoa, nên phần lớn là đồng nhất.
 //   - BTC-USD-261225, BTC-USD-270326: hợp đồng kỳ hạn quý ngược (coin-margined), hết hạn thứ sáu cuối quý (25/12/2026, 26/03/2027).
