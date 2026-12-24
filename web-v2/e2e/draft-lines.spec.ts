@@ -46,7 +46,7 @@ test("đồng bộ hai chiều: phiếu lệnh đổi thì đường nháp đổ
   const tpAfter = Number(await page.locator("#t-tp").inputValue());
   expect(tpAfter).toBeLessThan(mid + 120);
   expect(Math.abs(Math.round(tpAfter * 10) - tpAfter * 10)).toBeLessThan(1e-6);
-  expect((await probe<{ kind: string; price: number }[]>(page, "lines")).find((l) => l.kind === "tp")!.price).toBe(tpAfter);
+  await expect.poll(async () => (await probe<{ kind: string; price: number }[]>(page, "lines")).find((l) => l.kind === "tp")?.price).toBe(tpAfter);
 
   // kéo đường SL lên trên giá vào: bị chặn ở dưới giá vào một tick (lệnh mua)
   const sl = (await probe<{ kind: string; y: number }[]>(page, "lines")).find((l) => l.kind === "sl")!;
