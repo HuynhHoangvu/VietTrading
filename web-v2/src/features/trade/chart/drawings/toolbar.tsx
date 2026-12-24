@@ -6,6 +6,7 @@ import type { Interaction, InteractionState } from "./interaction";
 import { getTool, toolsByGroup } from "./registry";
 import { StyleDialog } from "./style-dialog";
 import { GROUP_LABEL, type Drawing, type DrawingGroup } from "./types";
+import { tr } from "@/i18n/runtime";
 
 const ICON: Record<DrawingGroup, LucideIcon> = { line: TrendingUp, fib: Layers, shape: Square, annotation: Type, measure: Ruler, position: Target };
 const FIELD = "min-h-11 rounded-sm border border-line bg-bg px-2 text-xs md:min-h-8";
@@ -37,8 +38,8 @@ export function DrawingToolbar({ ctrl, state, ready }: { ctrl: Interaction; stat
   const at = { left: pos.x, top: pos.y };
   const row = "flex min-h-9 w-full items-center px-3 text-left text-xs hover:bg-brand-soft";
   return (
-    <aside ref={rail} data-rail aria-label="Công cụ vẽ" className="relative z-30 flex w-9 shrink-0 flex-col items-center gap-0.5 overflow-y-auto border-r border-line bg-bg py-1 [scrollbar-width:none]">
-      <RailButton label="Con trỏ (thoát công cụ)" icon={MousePointer2} active={!tool} disabled={!ready} onClick={() => { ctrl.selectTool(""); setOpen(null); }} />
+    <aside ref={rail} data-rail aria-label={tr("ui.trade.chart.drawings.toolbar.congCuVe")} className="relative z-30 flex w-9 shrink-0 flex-col items-center gap-0.5 overflow-y-auto border-r border-line bg-bg py-1 [scrollbar-width:none]">
+      <RailButton label={tr("ui.trade.chart.drawings.toolbar.conTroThoatCong")} icon={MousePointer2} active={!tool} disabled={!ready} onClick={() => { ctrl.selectTool(""); setOpen(null); }} />
       {groups.map(({ group, tools }) => (
         <div key={group} className="relative">
           <RailButton label={GROUP_LABEL[group]} icon={ICON[group]} data-tool-group={group} aria-haspopup="menu" aria-expanded={open === group} active={open === group || tools.some((t) => t.id === tool)} disabled={!ready} onClick={(e) => setOpen(open === group ? null : group, e.currentTarget, tools.length)} />
@@ -50,14 +51,14 @@ export function DrawingToolbar({ ctrl, state, ready }: { ctrl: Interaction; stat
         </div>
       ))}
       <span aria-hidden className="my-1 h-px w-5 bg-line" />
-      <RailButton label="Hoàn tác bản vẽ" icon={Undo2} disabled={!history.past.length} onClick={ctrl.undo} />
-      <RailButton label="Làm lại bản vẽ" icon={Redo2} disabled={!history.future.length} onClick={ctrl.redo} />
-      <RailButton label={visible ? "Ẩn bản vẽ" : "Hiện bản vẽ"} icon={visible ? Eye : EyeOff} active={!visible} disabled={!items.length} onClick={() => ctrl.setVisible(!visible)} />
+      <RailButton label={tr("ui.trade.chart.drawings.toolbar.hoanTacBanVe")} icon={Undo2} disabled={!history.past.length} onClick={ctrl.undo} />
+      <RailButton label={tr("ui.trade.chart.drawings.toolbar.lamLaiBanVe")} icon={Redo2} disabled={!history.future.length} onClick={ctrl.redo} />
+      <RailButton label={visible ? tr("ui.trade.chart.drawings.toolbar.anBanVe") : tr("ui.trade.chart.drawings.toolbar.hienBanVe")} icon={visible ? Eye : EyeOff} active={!visible} disabled={!items.length} onClick={() => ctrl.setVisible(!visible)} />
       {items.length > 0 && (
         <div className="relative">
-          <RailButton label={`Bản vẽ đã lưu (${items.length})`} icon={List} aria-haspopup="menu" aria-expanded={open === "saved"} active={open === "saved"} onClick={(e) => setOpen(open === "saved" ? null : "saved", e.currentTarget, items.length)} />
+          <RailButton label={tr("ui.trade.chart.drawings.toolbar.banVeDaLuu", { length: items.length })} icon={List} aria-haspopup="menu" aria-expanded={open === "saved"} active={open === "saved"} onClick={(e) => setOpen(open === "saved" ? null : "saved", e.currentTarget, items.length)} />
           {open === "saved" && (
-            <div role="menu" data-rail aria-label="Bản vẽ đã lưu" className={menu} style={at}>
+            <div role="menu" data-rail aria-label={tr("ui.trade.chart.drawings.toolbar.banVeDaLuu2")} className={menu} style={at}>
               {items.map((d, i) => <button key={d.id} type="button" role="menuitemradio" aria-checked={d.id === selected} onClick={() => { ctrl.select(d.id); setOpen(null); }} className={cn(row, d.id === selected && "font-semibold text-brand-text")}>{i + 1}. {d.text || getTool(d.tool)?.label}</button>)}
             </div>
           )}
@@ -74,8 +75,8 @@ export function DrawingPanel({ ctrl, state, extra }: { ctrl: Interaction; state:
   return (
     <div className="absolute bottom-9 left-11 z-20 max-w-[calc(100%-12.5rem)] border border-line bg-bg/95 px-2">
       {tool ? <div className="flex flex-wrap items-center gap-2 py-1">
-        {tool === "text" && <input aria-label="Nội dung ghi chú" placeholder="Nhập ghi chú" value={text} maxLength={120} onChange={(e) => ctrl.setText(e.target.value)} className={FIELD} />}
-        <p role="status" className="text-xs text-muted">{tool === "text" && !text.trim() ? "Nhập nội dung ghi chú." : `Chọn điểm ${pending.length + 1}/${ctrl.clicksNeeded()} trên vùng nến.`}</p></div>
+        {tool === "text" && <input aria-label={tr("ui.trade.chart.drawings.toolbar.noiDungGhiChu")} placeholder={tr("ui.trade.chart.drawings.toolbar.nhapGhiChu")} value={text} maxLength={120} onChange={(e) => ctrl.setText(e.target.value)} className={FIELD} />}
+        <p role="status" className="text-xs text-muted">{tool === "text" && !text.trim() ? tr("ui.trade.chart.drawings.toolbar.nhapNoiDungGhi") : tr("ui.trade.chart.drawings.toolbar.chonDiemTrenVung", { p1: pending.length + 1, clicksNeeded: ctrl.clicksNeeded() })}</p></div>
         : current && <StyleDialog ctrl={ctrl} drawing={current} extra={extra?.(current)} />}
     </div>
   );

@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { friendly } from "@/lib/api/problem";
 import { Button } from "./button";
 import { Skeleton } from "./skeleton";
+import { tr } from "@/i18n/runtime";
 
 const box = "flex flex-col items-center gap-2 rounded-lg border border-dashed border-line px-4 py-8 text-center";
 
@@ -16,7 +17,7 @@ export function EmptyState({ title, hint, action }: { title: string; hint?: stri
     </div>
   );
 }
-export function ErrorState({ error, title = "Không tải được dữ liệu", onRetry }: { error?: unknown; title?: string; onRetry?: () => void }) {
+export function ErrorState({ error, title = tr("ui.ui.states.khongTaiDuocDu"), onRetry }: { error?: unknown; title?: string; onRetry?: () => void }) {
   const f = error === undefined ? null : friendly(error);
   if (f?.forbidden) return <ForbiddenState detail={f.message} />;
   return (
@@ -24,7 +25,7 @@ export function ErrorState({ error, title = "Không tải được dữ liệu",
       <AlertCircle className="size-7 text-down" aria-hidden />
       <p className="text-sm font-medium">{title}</p>
       {f && <p className="text-sm text-muted">{f.message}</p>}
-      {onRetry && <Button variant="outline" onClick={onRetry}>Thử lại</Button>}
+      {onRetry && <Button variant="outline" onClick={onRetry}>{tr("ui.ui.states.thuLai")}</Button>}
     </div>
   );
 }
@@ -32,13 +33,13 @@ export function ForbiddenState({ detail }: { detail?: string }) {
   return (
     <div className={box} role="alert">
       <Lock className="size-7 text-muted" aria-hidden />
-      <p className="text-sm font-medium">Bạn không có quyền xem nội dung này</p>
-      <p className="text-sm text-muted">{detail ?? "Vai trò hoặc phạm vi dữ liệu của bạn không cho phép."}</p>
+      <p className="text-sm font-medium">{tr("ui.ui.states.banKhongCoQuyen")}</p>
+      <p className="text-sm text-muted">{detail ?? tr("ui.ui.states.vaiTroHoacPham")}</p>
     </div>
   );
 }
 export function LoadingState({ rows = 3, className = "h-12" }: { rows?: number; className?: string }) {
-  return <div role="status" aria-label="Đang tải" className="space-y-2">{Array.from({ length: rows }, (_, i) => <Skeleton key={i} className={`${className} w-full`} />)}</div>;
+  return <div role="status" aria-label={tr("ui.ui.states.dangTai")} className="space-y-2">{Array.from({ length: rows }, (_, i) => <Skeleton key={i} className={`${className} w-full`} />)}</div>;
 }
 
 /** Bốn trạng thái của mọi vùng dữ liệu: tải, lỗi (kèm thiếu quyền), rỗng, có dữ liệu. */

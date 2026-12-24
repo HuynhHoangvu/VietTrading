@@ -2,6 +2,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, unwrap } from "./client";
 import type { components } from "./schema";
+import { tr } from "@/i18n/runtime";
 
 /** Mức quy định, phí, lịch sử, chi trả hoa hồng. Chỉ gọi endpoint đã có trong contracts/openapi.yaml; quyền do API quyết định. */
 type S = components["schemas"];
@@ -43,8 +44,8 @@ export const useIbWallet = (enabled = true) => useQuery({ queryKey: ["ib-wallet"
 /** Nhãn dễ đọc cho subject trong lịch sử: fee:XAU-USD, setting:four_eyes_usd, rebate:12. */
 export function subjectLabel(subject: string): string {
   const [kind, rest] = [subject.split(":")[0], subject.slice(subject.indexOf(":") + 1)];
-  if (kind === "fee") return `Phí ${rest}`;
+  if (kind === "fee") return tr("ui.api.policy.phi", { rest });
   if (kind === "rebate") return `Rebate IB #${rest}`;
-  if (kind === "setting") return rest === "ib_max_rebate_per_lot" ? "Trần rebate IB" : rest === "four_eyes_usd" ? "Ngưỡng bốn mắt" : rest;
+  if (kind === "setting") return rest === "ib_max_rebate_per_lot" ? tr("ui.api.policy.tranRebateIb") : rest === "four_eyes_usd" ? tr("ui.api.policy.nguongBonMat") : rest;
   return subject;
 }

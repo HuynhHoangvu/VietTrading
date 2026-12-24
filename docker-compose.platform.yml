@@ -19,6 +19,7 @@ x-api: &api
     SMTP_FROM: ${SMTP_FROM:-}
     SMTP_SECURITY: ${SMTP_SECURITY:-starttls}
     MONITOR_INTERVAL: ${MONITOR_INTERVAL:-1}
+    COMMISSION_MODE: ${COMMISSION_MODE:-inline}  # worker: hoa hồng tính bởi service outbox thay vì ngay trong giao dịch đóng vị thế
     # nạp tiền VNPay sandbox (services/api/payments/README.md); để trống thì mục thanh toán trả 503 payments_disabled
     VNPAY_ENV: ${VNPAY_ENV:-}
     VNPAY_TMN_CODE: ${VNPAY_TMN_CODE:-}
@@ -115,6 +116,13 @@ services:
   reports:  # bản chụp báo cáo giao dịch hằng ngày và hằng tuần (report_runs), xem trong khu nhân viên
     <<: *api
     command: ["python", "-m", "services.api.crm.reports_job", "--loop", "3600"]
+    mem_limit: 192m
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+
+  outbox:  # worker sự kiện: xử lý hàng đợi outbox (hoa hồng khi COMMISSION_MODE=worker, đồng bộ CRM) và áp thay đổi cây IB tới ngày hiệu lực
+    <<: *api
+    command: ["python", "-m", "services.api.outbox.worker", "--loop", "5"]
     mem_limit: 192m
     depends_on:
       migrate: {condition: service_completed_successfully}

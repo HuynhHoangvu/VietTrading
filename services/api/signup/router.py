@@ -74,12 +74,17 @@ def register(body: RegisterIn, request: Request):
     pw_hash = security.hash_password(body.password)
     try:
         with Session(st.engine) as s, s.begin():
-            ib_id = None
+            ib_id, trader_id = None, None
             if body.referral_code and body.referral_code.strip():
-                ib_id = s.execute(text('SELECT user_id FROM ib_nodes WHERE referral_code = :c'), {'c': body.referral_code.strip().upper()}).scalar()
-                if ib_id is None:
+                code = body.referral_code.strip().upper()
+                ib_id = s.execute(text('SELECT n.user_id FROM ib_nodes n LEFT JOIN ib_profiles ip ON ip.user_id = n.user_id WHERE n.referral_code = :c AND COALESCE(ip.status, \'active\') = \'active\''), {'c': code}).scalar()
+                if ib_id is None:  # mã Trader Referral: ghi nhận giới thiệu, không gắn IB
+                    trader_id = s.execute(text('SELECT user_id FROM trader_referral_codes WHERE code = :c'), {'c': code}).scalar()
+                if ib_id is None and trader_id is None:
                     raise ApiError(422, 'validation_error', 'Mã giới thiệu không đúng.', errors=[{'field': 'referral_code', 'message': 'Mã giới thiệu không đúng'}])
             uid = create_client(s, email, body.full_name.strip(), pw_hash, ib_id)
+            if trader_id is not None:
+                s.execute(text('INSERT INTO trader_referrals (referrer_user_id, referred_user_id) VALUES (:r, :u)'), {'r': trader_id, 'u': uid})
     except IntegrityError as e:
         if 'uq_users_email' in str(e):
             raise ApiError(409, 'email_exists', 'Email đã được dùng. Hãy đăng nhập hoặc dùng email khác.') from None

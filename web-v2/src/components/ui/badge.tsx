@@ -3,6 +3,7 @@ import type { HTMLAttributes } from "react";
 import { MOCK_ENABLED } from "@/lib/config";
 import { sourceInfo } from "@/lib/source";
 import { cn } from "@/lib/utils";
+import { tr } from "@/i18n/runtime";
 
 const badge = cva("inline-flex items-center gap-1 whitespace-nowrap rounded-sm px-1.5 py-0.5 text-[11px] font-semibold leading-4", {
   variants: { tone: { neutral: "bg-bg-alt text-muted ring-1 ring-line", brand: "bg-brand-soft text-brand-text", up: "bg-bg-alt text-up ring-1 ring-up", down: "bg-bg-alt text-down ring-1 ring-down", warn: "bg-bg-alt text-ref ring-1 ring-ref" } },
@@ -18,8 +19,8 @@ export function SourceBadge({ source, simulated, always }: { source?: string | n
   return <span className="inline-flex items-center gap-1"><Badge tone={s.tone} title={s.title}>{s.label}</Badge></span>;
 }
 
-/** Trạng thái giá cần cảnh báo: thị trường đóng cửa, mất kết nối nguồn, giá chưa cập nhật. LIVE/DELAYED không hiện (DELAYED đã nằm trong nhãn nguồn "Trễ ~15 phút"). */
+/** Trạng thái giá cần cảnh báo: thị trường đóng cửa, mất kết nối nguồn, giá chưa cập nhật. LIVE/DELAYED không hiện. */
 export function PriceStatusBadge({ status, stale }: { status?: string | null; stale?: boolean }) {
-  const s = status === "MARKET_CLOSED" ? { t: "Thị trường đóng cửa", tone: "warn" as const } : status === "DISCONNECTED" ? { t: "Mất kết nối giá", tone: "down" as const } : stale ? { t: "Giá chưa cập nhật", tone: "warn" as const } : null;
-  return s ? <Badge tone={s.tone} data-testid="price-status" title="Lệnh mô phỏng không khớp khi giá không còn hợp lệ">{s.t}</Badge> : null;
+  const s = status === "MARKET_CLOSED" ? { t: tr("ui.ui.badge.thiTruongDongCua"), tone: "warn" as const } : status === "DISCONNECTED" ? { t: tr("ui.ui.badge.matKetNoiGia"), tone: "down" as const } : stale ? { t: tr("ui.ui.badge.giaChuaCapNhat"), tone: "warn" as const } : null;
+  return s ? <Badge tone={s.tone} data-testid="price-status" title={tr("ui.ui.badge.lenhMoPhongKhong")}>{s.t}</Badge> : null;
 }

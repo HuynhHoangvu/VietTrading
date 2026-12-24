@@ -7,7 +7,7 @@ from redis import Redis
 from sqlalchemy import create_engine, text
 from sqlalchemy.orm import Session
 
-from . import errors, mfa, ratelimit, security
+from . import correlation, errors, mfa, ratelimit, security
 from .audit import write_audit
 from .config import Settings
 from .errors import ApiError
@@ -37,6 +37,7 @@ def create_app(cfg: Settings | None = None) -> FastAPI:
     app.state.engine = create_engine(cfg.database_url, pool_pre_ping=True, pool_recycle=1800)
     app.state.redis = Redis.from_url(cfg.redis_url, decode_responses=True)
     errors.install(app)
+    app.add_middleware(correlation.CorrelationMiddleware)
     v1 = APIRouter(prefix='/v1')
 
     @v1.get('/health')
@@ -117,7 +118,7 @@ def create_app(cfg: Settings | None = None) -> FastAPI:
 # Module nghiệp vụ tự nạp: mỗi gói tạo services/api/<tên>/router.py có biến `router` (APIRouter có tiền tố /v1). Thiếu module thì bỏ qua,
 # nhưng module có mà lỗi import thì PHẢI báo lỗi (không nuốt).
 MODULES = ('services.api.crm.router', 'services.api.trading.router', 'services.api.signals.router', 'services.api.analysis.router',
-           'services.api.payments.router', 'services.api.signup.router', 'services.api.account.router', 'services.api.staff.router', 'services.api.policy.router', 'services.api.payouts.router', 'services.api.news.router', 'services.api.reports.router', 'services.api.accountsec.router')
+           'services.api.payments.router', 'services.api.signup.router', 'services.api.account.router', 'services.api.staff.router', 'services.api.policy.router', 'services.api.payouts.router', 'services.api.news.router', 'services.api.reports.router', 'services.api.accountsec.router', 'services.api.access.router', 'services.api.org.router', 'services.api.pipeline.router', 'services.api.partner.router', 'services.api.commissions.router', 'services.api.products.router', 'services.api.finance.router', 'services.api.outbox.router', 'services.api.support.router', 'services.api.compliance.router')
 
 
 def _mount_modules(app: FastAPI) -> None:

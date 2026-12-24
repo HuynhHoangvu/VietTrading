@@ -1,6 +1,8 @@
+import { intlLocale } from "@/i18n/runtime";
 import { dec } from "./money";
 
-const nf = (min: number, max: number) => new Intl.NumberFormat("vi-VN", { minimumFractionDigits: min, maximumFractionDigits: max });
+/** Định dạng theo ngôn ngữ đang chọn (vi: 1.234,50; en: 1,234.50). */
+const nf = (min: number, max: number) => new Intl.NumberFormat(intlLocale(), { minimumFractionDigits: min, maximumFractionDigits: max });
 
 /** Số tiền dạng chuỗi -> "1.234,50" (không dùng float trong tính toán, chỉ định dạng hiển thị). */
 export function fmtNumber(v: string | null | undefined, decimals = 2): string {
@@ -21,10 +23,10 @@ export function fmtPercent(v: string | null | undefined, decimals = 2): string {
 export function fmtDateTime(iso: string | null | undefined): string {
   if (!iso) return "—";
   const d = new Date(iso);
-  return isNaN(d.getTime()) ? "—" : new Intl.DateTimeFormat("vi-VN", { dateStyle: "short", timeStyle: "short" }).format(d);
+  return isNaN(d.getTime()) ? "—" : new Intl.DateTimeFormat(intlLocale(), { dateStyle: "short", timeStyle: "short" }).format(d);
 }
 export function fmtDate(iso: string | null | undefined): string {
   if (!iso) return "—";
   const d = new Date(iso);
-  return isNaN(d.getTime()) ? "—" : new Intl.DateTimeFormat("vi-VN", { dateStyle: "medium", timeZone: "UTC" }).format(d);
+  return isNaN(d.getTime()) ? "—" : new Intl.DateTimeFormat(intlLocale(), { dateStyle: "medium", timeZone: "UTC" }).format(d);
 }

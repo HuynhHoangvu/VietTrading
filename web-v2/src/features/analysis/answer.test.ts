@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { answerText, BANNED, buildAnswer, FOOTER, findBanned, HINT_TITLE } from "./answer";
+import { answerText, BANNED, buildAnswer, footer, findBanned, hintTitle } from "./answer";
 import { downScenario, makeScenario } from "./fixtures";
 
 const noLevels = makeScenario({ status: "waiting", bias: "range", levels: {}, path: [], evidence: [], reason: "Không có vùng đáng theo dõi." });
@@ -20,14 +20,14 @@ describe("buildAnswer", () => {
     it(`${name}: khối cuối là Gợi ý tham khảo kèm dòng chân bắt buộc`, () => {
       const b = buildAnswer(s), last = b[b.length - 1]!;
       expect(last.kind).toBe("hint");
-      if (last.kind === "hint") { expect(last.title).toBe("Gợi ý tham khảo"); expect(last.title).toBe(HINT_TITLE); expect(last.footer).toBe(FOOTER); }
+      if (last.kind === "hint") { expect(last.title).toBe("Gợi ý tham khảo"); expect(last.title).toBe(hintTitle()); expect(last.footer).toBe(footer()); }
       expect(b.filter((x) => x.kind === "hint")).toHaveLength(1);
     });
     it(`${name}: không có từ cấm`, () => expect(findBanned(answerText(buildAnswer(s)))).toEqual([]));
   }
 
   it("dòng chân đúng nguyên văn người dùng yêu cầu", () => {
-    expect(FOOTER).toBe("Gợi ý mang tính tham khảo, dựng từ quy tắc cố định trên dữ liệu đã đóng nến. Không phải lời khuyên đầu tư và không có xác suất thắng. Bạn tự quyết định mọi lệnh.");
+    expect(footer()).toBe("Gợi ý mang tính tham khảo, dựng từ quy tắc cố định trên dữ liệu đã đóng nến. Không phải lời khuyên đầu tư và không có xác suất thắng. Bạn tự quyết định mọi lệnh.");
   });
   it("insufficient_data và stale_feed: nói thẳng, không gợi ý, không mốc giá", () => {
     for (const k of ["insufficient_data", "stale_feed"] as const) {
@@ -67,6 +67,6 @@ describe("buildAnswer", () => {
     const real = { symbol: "BTC-USDT", timeframe: "1h", as_of: 0, status: "insufficient_data", bias: "range", context: "Chưa có kịch bản: Chỉ có 0 nến liên tục, cần tối thiểu 63 để có EMA50 và pivot (10 trái, 3 phải).", reason: "Chỉ có 0 nến liên tục, cần tối thiểu 63 để có EMA50 và pivot (10 trái, 3 phải).", evidence: [], levels: {}, path: [], idea: null, engine_version: "analysis-1.0.0", input_hash: "48361325856b0ba8ee08288bc5f77ef76fc9534e61bdf40201d88576911a0777" } as const;
     const b = buildAnswer(real as never), t = answerText(b);
     expect(t).toContain("Không đủ dữ liệu để phân tích: Chỉ có 0 nến liên tục"); expect(t).not.toContain("giờ mở"); expect(findBanned(t)).toEqual([]);
-    expect(b[b.length - 1]).toMatchObject({ kind: "hint", none: true, footer: FOOTER });
+    expect(b[b.length - 1]).toMatchObject({ kind: "hint", none: true, footer: footer() });
   });
 });

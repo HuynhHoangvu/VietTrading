@@ -28,16 +28,17 @@ import { OrderBook } from "./orderbook";
 import { SpecPanel } from "./spec-panel";
 import { AssetsPanel, BotTab, livePnl, OpenPositionsTable, OrderHistoryTable, PendingOrdersTable, PositionHistoryTable, usePositionCloser } from "./tables";
 import { Ticket, type TicketFillEvent } from "./ticket";
+import { tr } from "@/i18n/runtime";
 
 /** Khung màn giao dịch theo "Pixel spec" (docs/DAC_TA_TERMINAL_DEMO.md): cột trái 62%, sổ lệnh 18%, phiếu lệnh 20%; hàng trên 46%, hàng dưới 50%,
  *  thanh yêu thích 28px; ô cách nhau 3px trên nền đường kẻ. Dưới 1024px xếp dọc, có thanh chuyển nhanh. */
 const PANEL = "min-h-0 min-w-0 overflow-hidden bg-bg";
 const BOTTOM: [string, string, ReactNode][] = [
-  ["pending", "Lệnh chờ khớp", <PendingOrdersTable key="p" />], ["orders", "Lịch sử lệnh", <OrderHistoryTable key="o" />],
-  ["open", "Vị thế mở", <OpenPositionsTable key="v" compact poll />], ["closed", "Lịch sử vị thế", <PositionHistoryTable key="c" />],
-  ["assets", "Tài sản", <AssetsPanel key="a" />], ["bot", "Giao dịch bot", <BotTab key="b" />],
+  ["pending", "ui.trade.terminal.bottom.pending", <PendingOrdersTable key="p" />], ["orders", "ui.trade.terminal.bottom.orders", <OrderHistoryTable key="o" />],
+  ["open", "ui.trade.terminal.bottom.open", <OpenPositionsTable key="v" compact poll />], ["closed", "ui.trade.terminal.bottom.closed", <PositionHistoryTable key="c" />],
+  ["assets", "ui.trade.terminal.bottom.assets", <AssetsPanel key="a" />], ["bot", "ui.trade.terminal.bottom.bot", <BotTab key="b" />],
 ];
-const JUMP: [string, string][] = [["t-info", "Thông tin"], ["t-chart", "Biểu đồ"], ["t-ticket", "Đặt lệnh"], ["t-book", "Sổ lệnh"], ["t-bottom", "Lệnh & vị thế"]];
+const JUMP: [string, string][] = [["t-info", "ui.trade.terminal.jump.info"], ["t-chart", "ui.trade.terminal.jump.chart"], ["t-ticket", "ui.trade.terminal.jump.ticket"], ["t-book", "ui.trade.terminal.jump.book"], ["t-bottom", "ui.trade.terminal.jump.bottom"]];
 
 const SPLIT_KEY = "terminal.chartRatio", SPLIT_MIN = 0.25, SPLIT_MAX = 2.5, DEF_CHART = 563 / 1171, DEF_BOTTOM = 608 / 1171, FIXED_ROWS = 79; // 42 (thông tin) + 28 (yêu thích) + 3 khe x 3px
 /** Chiều cao hàng biểu đồ so với phần cao còn lại của khung (null = đúng tỷ lệ mặc định của spec; >0,48 là nới rộng, có thể vượt 1). Lưu trình duyệt. */
@@ -123,7 +124,7 @@ export function Terminal({ symbol }: { symbol: string }) {
 
   if (ins.isPending || mobile === null) return <div className="p-3"><LoadingState rows={4} /></div>;
   if (ins.isError) return <div className="p-3">{ins.error instanceof ApiError && ins.error.status === 403 ? <ForbiddenState /> : <ErrorState error={ins.error} onRetry={() => void ins.refetch()} />}</div>;
-  if (!i) return <div className="p-3"><ErrorState title="Không có hợp đồng này" error={{ detail: `Không tìm thấy ${symbol}. Chọn hợp đồng khác ở trang Thị trường.` }} /></div>;
+  if (!i) return <div className="p-3"><ErrorState title={tr("ui.trade.terminal.khongCoHopDong")} error={{ detail: tr("ui.trade.terminal.khongTimThayChon", { symbol }) }} /></div>;
   const dp = i.price_decimals ?? 2;
 
   if (mobile) return (
@@ -134,22 +135,22 @@ export function Terminal({ symbol }: { symbol: string }) {
 
   return (
     <div ref={setWrap} className="flex flex-col lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
-      <nav aria-label="Chuyển nhanh" className="sticky top-9 z-20 flex overflow-x-auto border-b border-line bg-bg lg:hidden [scrollbar-width:none]">
-        {JUMP.map(([id, l]) => <a key={id} href={`#${id}`} className="min-h-11 shrink-0 px-3 py-3 text-xs font-medium text-muted hover:text-fg">{l}</a>)}
+      <nav aria-label={tr("ui.trade.terminal.chuyenNhanh")} className="sticky top-9 z-20 flex overflow-x-auto border-b border-line bg-bg lg:hidden [scrollbar-width:none]">
+        {JUMP.map(([id, l]) => <a key={id} href={`#${id}`} className="min-h-11 shrink-0 px-3 py-3 text-xs font-medium text-muted hover:text-fg">{tr(l)}</a>)}
       </nav>
       <div ref={gridRef} data-terminal-grid style={chartPx === null ? undefined : { "--r1": `${chartPx}px`, "--r2": `${bottomPx}px`, "--grid-h": `${FIXED_ROWS + chartPx + bottomPx}px` } as React.CSSProperties} className={cn("flex flex-1 flex-col gap-[3px] bg-line lg:min-h-0 lg:grid lg:grid-cols-[minmax(0,1351fr)_minmax(0,392fr)_minmax(0,437fr)] lg:grid-rows-[42px_minmax(0,var(--r1,563fr))_minmax(0,var(--r2,608fr))_28px]", chartPx !== null && "lg:h-[var(--grid-h)] lg:flex-none")}>
         <section data-panel="info" id="t-info" className={cn(PANEL, "scroll-mt-24 max-lg:order-1 lg:col-span-2 lg:col-start-1 lg:row-start-1")}><InfoBar i={i} siblings={siblings} all={all} quote={quote} data={state} onAnalyze={() => setAnalysisOpen(true)} /></section>
-        <section data-panel="chart" id="t-chart" aria-label="Biểu đồ" className={cn(PANEL, "relative scroll-mt-24 max-lg:order-2 h-[60dvh] min-h-[360px] lg:col-start-1 lg:row-start-2 lg:h-auto lg:min-h-0", pinned && "max-lg:sticky max-lg:top-20 max-lg:z-10 max-lg:!h-[48dvh] max-lg:!min-h-[300px]", full && "!fixed inset-0 z-40 !h-auto !min-h-0")}>
-          <button type="button" aria-pressed={full} aria-label={full ? "Thu nhỏ biểu đồ (Esc)" : "Xem biểu đồ toàn màn hình"} title={full ? "Thu nhỏ (Esc)" : "Toàn màn hình"} onClick={() => setFull((v) => !v)}
+        <section data-panel="chart" id="t-chart" aria-label={tr("ui.trade.terminal.bieuDo")} className={cn(PANEL, "relative scroll-mt-24 max-lg:order-2 h-[60dvh] min-h-[360px] lg:col-start-1 lg:row-start-2 lg:h-auto lg:min-h-0", pinned && "max-lg:sticky max-lg:top-20 max-lg:z-10 max-lg:!h-[48dvh] max-lg:!min-h-[300px]", full && "!fixed inset-0 z-40 !h-auto !min-h-0")}>
+          <button type="button" aria-pressed={full} aria-label={full ? tr("ui.trade.terminal.thuNhoBieuDo") : tr("ui.trade.terminal.xemBieuDoToan")} title={full ? tr("ui.trade.terminal.thuNhoEsc") : tr("ui.trade.terminal.toanManHinh")} onClick={() => setFull((v) => !v)}
             className="absolute right-1 top-1 z-20 hidden size-7 items-center justify-center border border-line bg-bg text-muted hover:text-fg lg:inline-flex">
             {full ? <Minimize2 className="size-4" aria-hidden /> : <Maximize2 className="size-4" aria-hidden />}
           </button>
-          <button type="button" aria-pressed={pinned} aria-label={pinned ? "Bỏ ghim biểu đồ" : "Ghim biểu đồ để vừa xem vừa chỉnh giá"} onClick={() => setPinned((v) => !v)}
+          <button type="button" aria-pressed={pinned} aria-label={pinned ? tr("ui.trade.terminal.boGhimBieuDo") : tr("ui.trade.terminal.ghimBieuDoDe")} onClick={() => setPinned((v) => !v)}
             className="absolute right-12 top-1 z-20 inline-flex min-h-9 items-center gap-1 border border-line bg-bg px-2 text-xs text-muted hover:text-fg lg:hidden">
-            {pinned ? <PinOff className="size-4" aria-hidden /> : <Pin className="size-4" aria-hidden />}{pinned ? "Bỏ ghim" : "Ghim"}
+            {pinned ? <PinOff className="size-4" aria-hidden /> : <Pin className="size-4" aria-hidden />}{pinned ? tr("ui.trade.terminal.boGhim") : "Ghim"}
           </button>
           <Tabs defaultValue="chart" className="flex h-full min-h-0 flex-col">
-            <TabsList aria-label="Biểu đồ và thông tin" className="shrink-0"><TabsTrigger value="chart">Biểu đồ</TabsTrigger><TabsTrigger value="specs">Thông tin hợp đồng</TabsTrigger></TabsList>
+            <TabsList aria-label={tr("ui.trade.terminal.bieuDoVaThong")} className="shrink-0"><TabsTrigger value="chart">{tr("ui.trade.terminal.bieuDo")}</TabsTrigger><TabsTrigger value="specs">{tr("ui.trade.terminal.thongTinHopDong")}</TabsTrigger></TabsList>
             <TabsContent value="chart" className="flex min-h-0 flex-1 flex-col pt-0">
               {!analysisOpen && <SuggestionBar symbol={symbol} timeframe={tf} grp={i.grp} onPick={() => setAnalysisOpen(true)} />}
               <div className="min-h-0 flex-1"><ChartPanel symbol={symbol} decimals={dp} tick={i.tick_size ?? "0.01"} levels={levels} tags={tags} onClosePos={(id) => doClose({ id, symbol })} tf={tf} onTf={setTf} scenario={overlay} order={order} /></div>
@@ -159,14 +160,14 @@ export function Terminal({ symbol }: { symbol: string }) {
           <AnalysisDock symbol={symbol} timeframe={tf} tick={i.tick_size ?? "0.01"} lastPrice={quote?.last} priceStale={state !== "live"} hideLauncher
             open={analysisOpen} onOpenChange={setAnalysisOpen} onOverlay={setOverlay} onFill={(f) => setFill((p) => ({ ...f, n: (p?.n ?? 0) + 1 }))} />
         </section>
-        <div role="separator" aria-orientation="horizontal" aria-label="Kéo để đổi chiều cao biểu đồ (nhấp đúp để đặt lại)" aria-valuemin={Math.round(SPLIT_MIN * 100)} aria-valuemax={Math.round(SPLIT_MAX * 100)} aria-valuenow={Math.round((ratio ?? DEF_CHART) * 100)} tabIndex={0}
+        <div role="separator" aria-orientation="horizontal" aria-label={tr("ui.trade.terminal.keoDeDoiChieu")} aria-valuemin={Math.round(SPLIT_MIN * 100)} aria-valuemax={Math.round(SPLIT_MAX * 100)} aria-valuenow={Math.round((ratio ?? DEF_CHART) * 100)} tabIndex={0}
           onPointerDown={(e) => e.currentTarget.setPointerCapture(e.pointerId)} onPointerMove={drag} onDoubleClick={() => setRatio(null)} onKeyDown={nudge}
           className="z-10 hidden h-[7px] translate-y-[5px] cursor-row-resize self-end touch-none hover:bg-brand/60 focus-visible:bg-brand/60 active:bg-brand/60 lg:col-span-2 lg:col-start-1 lg:row-start-2 lg:block" />
-        <section data-panel="book" id="t-book" aria-label="Sổ lệnh" className={cn(PANEL, "scroll-mt-24 max-lg:order-4 h-[420px] lg:col-start-2 lg:row-start-2 lg:h-auto")}><OrderBook i={i} quote={quote} live={MOCK_ENABLED ? undefined : live} onPickPrice={(v) => setPicked((p) => ({ v, n: (p?.n ?? 0) + 1 }))} /></section>
-        <section data-panel="ticket" id="t-ticket" aria-label="Phiếu lệnh" className={cn(PANEL, "scroll-mt-24 max-lg:order-3 overflow-y-auto lg:col-start-3 lg:row-span-3 lg:row-start-1")}><Ticket i={i} quote={quote} data={state} pickedPrice={picked} scenarioFill={fill} onDraft={setDraft} draftEdit={draftEdit} /></section>
-        <section data-panel="bottom" id="t-bottom" aria-label="Lệnh và vị thế" className={cn(PANEL, "scroll-mt-24 max-lg:order-5 h-[420px] lg:col-span-2 lg:col-start-1 lg:row-start-3 lg:h-auto")}>
+        <section data-panel="book" id="t-book" aria-label={tr("ui.trade.terminal.soLenh")} className={cn(PANEL, "scroll-mt-24 max-lg:order-4 h-[420px] lg:col-start-2 lg:row-start-2 lg:h-auto")}><OrderBook i={i} quote={quote} live={MOCK_ENABLED ? undefined : live} onPickPrice={(v) => setPicked((p) => ({ v, n: (p?.n ?? 0) + 1 }))} /></section>
+        <section data-panel="ticket" id="t-ticket" aria-label={tr("ui.trade.terminal.phieuLenh")} className={cn(PANEL, "scroll-mt-24 max-lg:order-3 overflow-y-auto lg:col-start-3 lg:row-span-3 lg:row-start-1")}><Ticket i={i} quote={quote} data={state} pickedPrice={picked} scenarioFill={fill} onDraft={setDraft} draftEdit={draftEdit} /></section>
+        <section data-panel="bottom" id="t-bottom" aria-label={tr("ui.trade.terminal.lenhVaViThe")} className={cn(PANEL, "scroll-mt-24 max-lg:order-5 h-[420px] lg:col-span-2 lg:col-start-1 lg:row-start-3 lg:h-auto")}>
           <Tabs defaultValue="open" className="flex h-full min-h-0 flex-col">
-            <TabsList aria-label="Bảng lệnh và vị thế" className="shrink-0">{BOTTOM.map(([v, l]) => <TabsTrigger key={v} value={v}>{l}</TabsTrigger>)}</TabsList>
+            <TabsList aria-label={tr("ui.trade.terminal.bangLenhVaVi")} className="shrink-0">{BOTTOM.map(([v, l]) => <TabsTrigger key={v} value={v}>{tr(l)}</TabsTrigger>)}</TabsList>
             {BOTTOM.map(([v, , el]) => <TabsContent key={v} value={v} className="min-h-0 flex-1 overflow-y-auto p-2 pt-2">{el}</TabsContent>)}
           </Tabs>
         </section>
@@ -180,11 +181,11 @@ export function Terminal({ symbol }: { symbol: string }) {
 function Favorites({ current, quotes }: { current: string; quotes: Record<string, { last: string }> }) {
   const fav = useFavorites();
   return (
-    <footer aria-label="Mã yêu thích" className={cn(PANEL, "max-lg:order-6 flex items-center gap-3 overflow-x-auto px-2 text-xs lg:col-span-3 lg:col-start-1 lg:row-start-4 [scrollbar-width:none]")}>
-      <button onClick={() => toggleFavorite(current)} aria-pressed={fav.includes(current)} aria-label={fav.includes(current) ? `Bỏ ${current} khỏi yêu thích` : `Thêm ${current} vào yêu thích`} className="inline-flex min-h-11 shrink-0 items-center gap-1 text-muted hover:text-fg lg:min-h-0">
-        <Star className={cn("size-3.5", fav.includes(current) && "fill-warn text-warn")} aria-hidden />Yêu thích
+    <footer aria-label={tr("ui.trade.terminal.maYeuThich")} className={cn(PANEL, "max-lg:order-6 flex items-center gap-3 overflow-x-auto px-2 text-xs lg:col-span-3 lg:col-start-1 lg:row-start-4 [scrollbar-width:none]")}>
+      <button onClick={() => toggleFavorite(current)} aria-pressed={fav.includes(current)} aria-label={fav.includes(current) ? tr("ui.trade.terminal.boKhoiYeuThich", { current }) : tr("ui.trade.terminal.themVaoYeuThich", { current })} className="inline-flex min-h-11 shrink-0 items-center gap-1 text-muted hover:text-fg lg:min-h-0">
+        <Star className={cn("size-3.5", fav.includes(current) && "fill-warn text-warn")} aria-hidden />{tr("ui.trade.terminal.yeuThich")}
       </button>
-      {fav.length === 0 ? <span className="shrink-0 text-muted">Chưa có mã yêu thích</span> : fav.map((s) => (
+      {fav.length === 0 ? <span className="shrink-0 text-muted">{tr("ui.trade.terminal.chuaCoMaYeu")}</span> : fav.map((s) => (
         <Link key={s} href={`/trade/${s}`} aria-current={s === current ? "page" : undefined} className={cn("inline-flex min-h-11 shrink-0 items-center gap-1 lg:min-h-0", s === current ? "text-brand-text" : "text-muted hover:text-fg")}>
           {s}{quotes[s] && <span className="tabular-nums">{fmtNumber(quotes[s]!.last, 2)}</span>}
         </Link>

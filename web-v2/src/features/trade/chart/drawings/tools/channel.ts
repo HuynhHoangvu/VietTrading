@@ -1,5 +1,6 @@
 import { hitOf, line, segDist, toPoint } from "../shape";
 import type { DrawGeometry, Drawing, DrawingToolModule, Point } from "../types";
+import { tr } from "@/i18n/runtime";
 
 /** Đường song song đi qua neo thứ 3; null khi chưa có neo 3 hoặc hai neo đầu cùng cột. */
 function parallel(g: DrawGeometry, d: Drawing): [Point, Point] | null {
@@ -10,7 +11,7 @@ function parallel(g: DrawGeometry, d: Drawing): [Point, Point] | null {
 }
 
 export const channel: DrawingToolModule = {
-  id: "channel", label: "Kênh song song", group: "line", points: 3,
+  id: "channel", get label() { return tr("ui.trade.chart.drawings.tool.channel"); }, group: "line", points: 3,
   defaultStyle: { color: "brand", width: 1.5, dash: "solid" },
   draw(g, d, ctx) {
     const a = toPoint(g, d.anchors[0]), b = toPoint(g, d.anchors[1]);

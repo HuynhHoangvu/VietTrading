@@ -6,6 +6,7 @@ import type { components } from "./schema";
 import type { Instrument } from "@/lib/market/ticker";
 import { parseFundStatus } from "@/lib/demo/fund";
 import { parseSentiment, SENTIMENT_ENDPOINT } from "@/lib/market/sentiment";
+import { tr } from "@/i18n/runtime";
 
 type S = components["schemas"];
 export const qk = {
@@ -27,7 +28,7 @@ export const useTickerPoll = (symbol: string, enabled: boolean) => useQuery({
   queryKey: ["ticker", symbol], enabled, refetchInterval: 3000, staleTime: 2000,
   queryFn: async () => {
     const res = await authFetch(new Request(`${window.location.origin}/v1/instruments?q=${encodeURIComponent(symbol)}&limit=5`));
-    if (!res.ok) throw new ApiError((await res.json().catch(() => ({ title: "Lỗi", status: res.status }))) as Problem);
+    if (!res.ok) throw new ApiError((await res.json().catch(() => ({ title: tr("ui.api.hooks.loi"), status: res.status }))) as Problem);
     return ((await res.json()) as Instrument[]).find((x) => x.symbol === symbol) ?? null;
   },
 });

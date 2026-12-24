@@ -13,6 +13,7 @@ import { getTool } from "./registry";
 import { createTimeMap } from "./time-map";
 import { DrawingPanel, DrawingToolbar } from "./toolbar";
 import type { Drawing } from "./types";
+import { tr } from "@/i18n/runtime";
 
 interface Props {
   chart: IChartApi;
@@ -92,8 +93,8 @@ export function DrawingTools({ chart, series, storageKey, ready, decimals, tick,
     const verdict = checkOrder(sketch, order.rules), f = sketchToFill(sketch, tick);
     return (
       <>
-        <span data-testid="position-levels" className="text-xs tabular-nums">Vào {f.price} · SL {f.sl} · TP {f.tp} · R:R {(Math.abs(sketch.tp - sketch.price) / Math.abs(sketch.price - sketch.sl)).toFixed(2)}</span>
-        <Button variant="outline" size="sm" disabled={!verdict.ok} onClick={() => order.onPlace(f)}>Đặt theo hình</Button>
+        <span data-testid="position-levels" className="text-xs tabular-nums">{tr("ui.trade.chart.drawings.drawingTools.vaoSlTpR", { price: f.price, sl: f.sl, tp: f.tp })} {(Math.abs(sketch.tp - sketch.price) / Math.abs(sketch.price - sketch.sl)).toFixed(2)}</span>
+        <Button variant="outline" size="sm" disabled={!verdict.ok} onClick={() => order.onPlace(f)}>{tr("ui.trade.chart.drawings.drawingTools.datTheoHinh")}</Button>
         {!verdict.ok && <span role="status" data-testid="place-reason" data-code={verdict.code} className="text-xs text-muted">{verdict.message}</span>}
       </>
     );

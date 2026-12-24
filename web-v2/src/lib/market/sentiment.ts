@@ -1,9 +1,10 @@
+import { trMap } from "@/i18n/runtime";
 /** Chỉ số Sợ hãi và Tham lam của crypto (nguồn alternative.me): MỘT giá trị cho cả thị trường crypto, cập nhật mỗi ngày.
  *  KHÔNG phải chỉ số riêng của từng coin, không áp cho vàng hay dầu. Endpoint GET /v1/market/sentiment do backend cung cấp (chưa có trong contract). */
 export const SENTIMENT_ENDPOINT = "/v1/market/sentiment";
 
 export type Band = "extreme_fear" | "fear" | "neutral" | "greed" | "extreme_greed";
-export const BAND_LABEL: Record<Band, string> = { extreme_fear: "Cực kỳ sợ hãi", fear: "Sợ hãi", neutral: "Trung lập", greed: "Tham lam", extreme_greed: "Cực kỳ tham lam" };
+export const BAND_LABEL: Record<Band, string> = trMap({ extreme_fear: "ui.market.sentiment.band.extreme_fear", fear: "ui.market.sentiment.band.fear", neutral: "ui.market.sentiment.band.neutral", greed: "ui.market.sentiment.band.greed", extreme_greed: "ui.market.sentiment.band.extreme_greed" });
 /** Ngưỡng tự chọn (chưa đối chiếu với tài liệu chính thức của nguồn): <25, <45, <=55, <75, còn lại. */
 export function bandOf(v: number): Band {
   return v < 25 ? "extreme_fear" : v < 45 ? "fear" : v <= 55 ? "neutral" : v < 75 ? "greed" : "extreme_greed";

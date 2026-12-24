@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { getFeed, type FeedStatus, type Tick } from "./feed";
+import { trMap } from "@/i18n/runtime";
 
 export type Quote = Pick<Tick, "bid" | "ask" | "last" | "ts" | "stale" | "status" | "as_of" | "max_age_ms">;
 /** live = đang nhận giá mới; stale = nguồn báo cũ, im lặng quá STALE_MS hoặc chưa có giá; offline = mất kết nối gateway.
@@ -15,7 +16,7 @@ export function dataState(status: FeedStatus, q: Quote | undefined, now: number)
   return "live";
 }
 /** Nhãn ngắn cho trình đọc màn hình (chấm trạng thái giá), không hiện thành chữ. */
-export const DATA_ARIA: Record<DataState, string> = { live: "Đang nhận giá mới", stale: "Tạm chưa có giá mới", offline: "Tạm chưa có giá mới" };
+export const DATA_ARIA: Record<DataState, string> = trMap({ live: "ui.feed.dataAria.live", stale: "ui.feed.dataAria.stale", offline: "ui.feed.dataAria.stale" });
 export const RECONNECT_NOTE_MS = 30_000;
 
 export function useFeedStatus(): FeedStatus {

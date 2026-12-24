@@ -4,7 +4,7 @@ Cập nhật 22/12/2026. Mọi khóa thật chỉ đặt ở hai nơi bên dư�
 
 | Nơi | Dùng cho | Cách sửa |
 |---|---|---|
-| Server Hetzner, file `/opt/vietrading/.env` (quyền 600) | API, worker, gateway, MySQL | `ssh root@<IP-SERVER>`, sửa file, rồi chạy lệnh áp dụng ở mục 5 |
+| Server Hetzner, file `/opt/vietrading/.env` (quyền 600) | API, worker, gateway, MySQL | `ssh root@178.105.5.230`, sửa file, rồi chạy lệnh áp dụng ở mục 5 |
 | Vercel, project `vietrading` | Web (Next.js) | Dashboard Vercel, Settings, Environment Variables, hoặc `vercel env add TÊN production` trong thư mục `web-v2` |
 
 ## 1. Đang có đủ (không cần làm gì)
@@ -63,7 +63,7 @@ Chưa làm nên chưa điền được. Khi tôi làm xong quên mật khẩu v�
 ## 6. Áp dụng sau khi sửa `.env` trên server
 
 ```
-ssh root@<IP-SERVER>
+ssh root@178.105.5.230
 cd /opt/vietrading
 docker compose -p vietrading -f docker-compose.platform.yml --env-file .env up -d api worker
 curl -s https://178-105-5-230.sslip.io/v1/auth/providers

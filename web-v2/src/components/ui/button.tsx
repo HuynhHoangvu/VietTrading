@@ -17,7 +17,7 @@ export const buttonVariants = cva(
         sell: "bg-down text-bg hover:opacity-90",
         link: "px-1 text-brand-text underline-offset-4 hover:underline",
       },
-      size: { default: "", sm: "min-h-11 px-3 text-xs md:min-h-8", icon: "min-w-11 px-0 md:min-w-10" },
+      size: { default: "", sm: "min-h-11 min-w-11 px-3 text-xs md:min-h-8 md:min-w-0", icon: "min-w-11 px-0 md:min-w-10" },
     },
     defaultVariants: { variant: "primary", size: "default" },
   },

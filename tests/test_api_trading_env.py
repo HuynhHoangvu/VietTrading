@@ -10,7 +10,7 @@ from sqlalchemy import text
 
 from libs.finance import ledger as fled
 from services.api.trading.prices import FakePriceProvider
-from test_api_core_env import bearer, infra, make_client, world  # noqa: F401
+from test_api_core_env import bearer, infra, make_client, reset_tables, world  # noqa: F401
 
 EXTRA = ['orders', 'positions', 'trades', 'commissions', 'ledger_entries', 'ledger_transactions', 'ledger_accounts', 'instruments',
          'candles', 'signals']
@@ -53,10 +53,7 @@ def tw(world):
     tài khoản giao dịch id 1..4 cho c1..c4 (c1 đã có từ world); sổ cái nền tảng."""
     eng, ids = world['engine'], world['ids']
     with eng.begin() as c:
-        c.execute(text('SET FOREIGN_KEY_CHECKS=0'))
-        for t in EXTRA:
-            c.execute(text(f'TRUNCATE TABLE {t}'))
-        c.execute(text('SET FOREIGN_KEY_CHECKS=1'))
+        reset_tables(c, EXTRA)
         for sym, cs, mr, comm, st in INSTR:
             c.execute(text("INSERT INTO instruments (symbol, name, grp, contract_size, tick_size, price_decimals, margin_rate, maintenance_rate, "
                            "commission_per_lot, price_source, source_symbol, status) VALUES (:s,:s,'metal',:cs,0.01,2,:mr,:mr,:cm,'sim',:s,:st)"),

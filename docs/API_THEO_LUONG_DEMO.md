@@ -1,7 +1,7 @@
 # API theo luồng demo
 
 Tệp này do `python scripts/gen_api_flow.py` sinh từ `contracts/openapi.yaml`, không sửa tay. Thứ tự các mục theo thứ tự cảnh trong video
-(kịch bản video đã bỏ khỏi repo). Tiền tệ là chuỗi thập phân, mọi lệnh ghi cần `Idempotency-Key`, lỗi theo dạng Problem (RFC 9457).
+([KICH_BAN_VIDEO.md](KICH_BAN_VIDEO.md)). Tiền tệ là chuỗi thập phân, mọi lệnh ghi cần `Idempotency-Key`, lỗi theo dạng Problem (RFC 9457).
 
 Muốn xem dạng Swagger có nút thử: máy chủ cố ý tắt `/docs` (không lộ ra ngoài). Mở hợp đồng bằng Swagger UI cục bộ, ví dụ
 `docker run --rm -p 8081:8080 -e SWAGGER_JSON=/s/openapi.yaml -v "%cd%/contracts:/s" swaggerapi/swagger-ui` rồi vào http://localhost:8081.

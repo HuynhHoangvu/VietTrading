@@ -7,6 +7,7 @@ import { fmtDate } from "@/lib/format";
 import { bandOf, labelOf, type Band } from "@/lib/market/sentiment";
 import { cn } from "@/lib/utils";
 import { Sparkline } from "./widgets";
+import { tr } from "@/i18n/runtime";
 
 const BANDS: { band: Band; from: number; to: number; cls: string }[] = [
   { band: "extreme_fear", from: 0, to: 25, cls: "stroke-down" }, { band: "fear", from: 25, to: 45, cls: "stroke-down/50" }, { band: "neutral", from: 45, to: 56, cls: "stroke-muted" },
@@ -21,7 +22,7 @@ const arc = (a: number, b: number) => { const [x1, y1] = pt(a), [x2, y2] = pt(b)
 export function Gauge({ value, label }: { value: number; label: string }) {
   const [nx, ny] = pt(value);
   return (
-    <svg role="meter" aria-label="Chỉ số Sợ hãi và Tham lam" aria-valuemin={0} aria-valuemax={100} aria-valuenow={value} aria-valuetext={`${value}, ${label}`} viewBox="0 0 200 124" className="w-44 shrink-0">
+    <svg role="meter" aria-label={tr("ui.market.sentiment.chiSoSoHai")} aria-valuemin={0} aria-valuemax={100} aria-valuenow={value} aria-valuetext={`${value}, ${label}`} viewBox="0 0 200 124" className="w-44 shrink-0">
       {BANDS.map((b) => <path key={b.band} d={arc(b.from, b.to)} fill="none" strokeWidth="12" className={b.cls} />)}
       <line x1={CX} y1={CY} x2={nx} y2={ny} strokeWidth="3" strokeLinecap="round" className="stroke-fg" />
       <circle cx={CX} cy={CY} r="5" className="fill-fg" />
@@ -37,22 +38,22 @@ function Past({ label, v }: { label: string; v: number | null }) {
 /** Khối chỉ số Sợ hãi và Tham lam. Chỉ là chỉ số của cả thị trường crypto, không phải của từng coin. Ẩn khi máy chủ chưa có dữ liệu. */
 export function SentimentBlock() {
   const q = useSentiment(), s = q.data;
-  if (q.isPending) return <Card className="h-[364px] animate-pulse md:h-[190px]" aria-busy aria-label="Đang tải chỉ số Sợ hãi và Tham lam" />;
+  if (q.isPending) return <Card className="h-[364px] animate-pulse md:h-[190px]" aria-busy aria-label={tr("ui.market.sentiment.dangTaiChiSo")} />;
   if (!s) return null;
   const label = s.label, up = s.history.length > 1 ? s.history[s.history.length - 1]! >= s.history[0]! : true;
   return (
-    <Card aria-label="Chỉ số Sợ hãi và Tham lam" className="flex flex-col gap-4 md:flex-row md:items-center">
+    <Card aria-label={tr("ui.market.sentiment.chiSoSoHai")} className="flex flex-col gap-4 md:flex-row md:items-center">
       <div className="flex flex-col items-center">
         <Gauge value={s.value} label={label} />
         <p className={cn("-mt-1 text-sm font-semibold", TONE[bandOf(s.value)])} data-testid="sentiment-label">{label}</p>
       </div>
       <div className="min-w-0 flex-1 space-y-2">
         <div className="flex flex-wrap items-center gap-2">
-          <h2 className="text-sm font-semibold">Chỉ số Sợ hãi và Tham lam (crypto)</h2>
-          {(s.is_sample || MOCK_ENABLED) && <Badge title="Số mẫu cố định, không phải số hôm nay">Dữ liệu mẫu</Badge>}{s.stale && <Badge tone="warn" title="Nguồn không trả số mới, đang hiện bản cũ">cũ</Badge>}
+          <h2 className="text-sm font-semibold">{tr("ui.market.sentiment.chiSoSoHai2")}</h2>
+          {(s.is_sample || MOCK_ENABLED) && <Badge title={tr("ui.market.sentiment.soMauCoDinh")}>{tr("ui.market.sentiment.duLieuMau")}</Badge>}{s.stale && <Badge tone="warn" title={tr("ui.market.sentiment.nguonKhongTraSo")}>{tr("ui.market.sentiment.cu")}</Badge>}
         </div>
-        <dl className="grid grid-cols-3 gap-3"><Past label="Hôm nay" v={s.value} /><Past label="Hôm qua" v={s.yesterday} /><Past label="Tuần trước" v={s.last_week} /></dl>
-        {s.history.length > 1 && <div><p className="text-xs text-muted">30 ngày</p><Sparkline values={s.history} up={up} label="Chỉ số Sợ hãi và Tham lam trong 30 ngày" /></div>}
+        <dl className="grid grid-cols-3 gap-3"><Past label={tr("ui.market.sentiment.homNay")} v={s.value} /><Past label={tr("ui.market.sentiment.homQua")} v={s.yesterday} /><Past label={tr("ui.market.sentiment.tuanTruoc")} v={s.last_week} /></dl>
+        {s.history.length > 1 && <div><p className="text-xs text-muted">{tr("ui.market.sentiment.30Ngay")}</p><Sparkline values={s.history} up={up} label={tr("ui.market.sentiment.chiSoSoHai3")} /></div>}
         <p className="text-xs text-muted" title={s.source}>{s.source.split(" (")[0]}{s.as_of ? ` · ${fmtDate(s.as_of.slice(0, 10))}` : ""}</p>
       </div>
     </Card>

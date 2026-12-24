@@ -5,6 +5,7 @@ import { fmtPercent } from "@/lib/format";
 import { toggleFavorite } from "@/lib/favorites";
 import { cn } from "@/lib/utils";
 import { ArrowDown, ArrowUp } from "lucide-react";
+import { tr } from "@/i18n/runtime";
 
 /** Đường mini: SVG thuần. Màu theo hướng 24h; có mô tả cho trình đọc màn hình. */
 export function Sparkline({ values, up, label }: { values: number[]; up: boolean; label: string }) {
@@ -18,9 +19,9 @@ export function Sparkline({ values, up, label }: { values: number[]; up: boolean
 export function MoodBar({ series }: { series: number[] }) {
   const m = mood(series);
   if (!m) return <span className="text-xs text-muted">—</span>;
-  const tone = m.label === "Sợ hãi" ? "text-down" : m.label === "Tham lam" ? "text-up" : "text-muted";
+  const tone = m.tone === "fear" ? "text-down" : m.tone === "greed" ? "text-up" : "text-muted";
   return (
-    <div role="meter" aria-label={`Tâm lý theo RSI 14 khung 1 giờ: ${Math.round(m.rsi)}, ${m.label}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(m.rsi)} className="w-24">
+    <div role="meter" aria-label={tr("ui.market.widgets.tamLyTheoRsi", { p1: Math.round(m.rsi), label: m.label })} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(m.rsi)} className="w-24">
       <div className="relative h-1.5">
         <div className="absolute inset-0 flex overflow-hidden rounded-full"><span className="w-[30%] bg-down/50" /><span className="w-[40%] bg-line" /><span className="w-[30%] bg-up/50" /></div>
         <span className="absolute -top-1 h-3.5 w-1 -translate-x-1/2 rounded-sm bg-brand" style={{ left: `${m.rsi}%` }} />
@@ -40,7 +41,7 @@ export function Change({ pct, className }: { pct: string | null | undefined; cla
 
 export function FavStar({ symbol, on }: { symbol: string; on: boolean }) {
   return (
-    <button onClick={() => toggleFavorite(symbol)} aria-pressed={on} aria-label={on ? `Bỏ ${symbol} khỏi yêu thích` : `Thêm ${symbol} vào yêu thích`} className="inline-flex size-11 items-center justify-center rounded-md hover:bg-brand-soft md:size-9">
+    <button onClick={() => toggleFavorite(symbol)} aria-pressed={on} aria-label={on ? tr("ui.market.widgets.boKhoiYeuThich", { symbol }) : tr("ui.market.widgets.themVaoYeuThich", { symbol })} className="inline-flex size-11 items-center justify-center rounded-md hover:bg-brand-soft md:size-9">
       <Star className={cn("size-4", on ? "fill-ref text-ref" : "text-muted")} aria-hidden />
     </button>
   );

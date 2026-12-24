@@ -1,11 +1,12 @@
 "use client";
+import { trMap } from "@/i18n/runtime";
 import { LineStyle, type IChartApi, type IPriceLine, type ISeriesApi } from "lightweight-charts";
 import { useEffect, useRef } from "react";
 import { cssColors, useTheme } from "@/lib/theme";
 import { clampDraft, draftLines, fmtPrice, type ChartOrderLink, type DraftKind } from "./draft-order-lines";
 import { addPointerClient } from "./drawings/pointer-hub";
 
-const TITLE: Record<DraftKind, string> = { entry: "Nháp · Vào", sl: "Nháp · SL", tp: "Nháp · TP" };
+const TITLE: Record<DraftKind, string> = trMap({ entry: "ui.trade.chart.draftLines.entry", sl: "ui.trade.chart.draftLines.sl", tp: "ui.trade.chart.draftLines.tp" });
 const FIELD = { entry: "price", sl: "sl", tp: "tp" } as const;
 const GRAB = 6;
 

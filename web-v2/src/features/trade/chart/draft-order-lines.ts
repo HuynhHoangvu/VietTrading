@@ -1,6 +1,7 @@
 import type { TicketFill } from "@/features/analysis";
 import { snapTick } from "./drawings/position";
 import type { OrderSketch } from "./drawings/types";
+import { tr } from "@/i18n/runtime";
 
 export type Side = "buy" | "sell";
 export type DraftKind = "entry" | "sl" | "tp";
@@ -69,10 +70,10 @@ export type OrderCheck = { ok: true } | { ok: false; code: "invalid_price_side" 
 /** Kiểm giá vào, SL, TP của một lệnh giới hạn theo cùng quy tắc với phiếu lệnh và máy chủ. */
 export function checkOrder(o: Pick<OrderSketch, "side" | "price" | "sl" | "tp">, r: OrderRules): OrderCheck {
   const f = (n: number) => fmtPrice(n, r.tick), buy = o.side === "buy";
-  if (r.band && (o.price < r.band.min || o.price > r.band.max)) return { ok: false, code: "invalid_price_band", message: `Giá vào ${f(o.price)} nằm ngoài dải cho phép ${f(r.band.min)} đến ${f(r.band.max)}.` };
-  if (buy && r.ask !== undefined && o.price >= r.ask) return { ok: false, code: "invalid_price_side", message: `Lệnh mua giới hạn phải có giá vào thấp hơn giá bán hiện tại ${f(r.ask)}.` };
-  if (!buy && r.bid !== undefined && o.price <= r.bid) return { ok: false, code: "invalid_price_side", message: `Lệnh bán giới hạn phải có giá vào cao hơn giá mua hiện tại ${f(r.bid)}.` };
-  if (buy ? !(o.sl < o.price && o.price < o.tp) : !(o.tp < o.price && o.price < o.sl)) return { ok: false, code: "invalid_price_side", message: buy ? "Lệnh mua cần cắt lỗ thấp hơn giá vào và chốt lời cao hơn giá vào." : "Lệnh bán cần cắt lỗ cao hơn giá vào và chốt lời thấp hơn giá vào." };
+  if (r.band && (o.price < r.band.min || o.price > r.band.max)) return { ok: false, code: "invalid_price_band", message: tr("ui.trade.chart.draftOrderLines.giaVaoNamNgoai", { p1: f(o.price), p2: f(r.band.min), p3: f(r.band.max) }) };
+  if (buy && r.ask !== undefined && o.price >= r.ask) return { ok: false, code: "invalid_price_side", message: tr("ui.trade.chart.draftOrderLines.lenhMuaGioiHan", { p1: f(r.ask) }) };
+  if (!buy && r.bid !== undefined && o.price <= r.bid) return { ok: false, code: "invalid_price_side", message: tr("ui.trade.chart.draftOrderLines.lenhBanGioiHan", { p1: f(r.bid) }) };
+  if (buy ? !(o.sl < o.price && o.price < o.tp) : !(o.tp < o.price && o.price < o.sl)) return { ok: false, code: "invalid_price_side", message: buy ? tr("ui.trade.chart.draftOrderLines.lenhMuaCanCat") : tr("ui.trade.chart.draftOrderLines.lenhBanCanCat") };
   return { ok: true };
 }
 

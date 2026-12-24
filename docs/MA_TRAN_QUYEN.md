@@ -17,6 +17,43 @@ Cập nhật 21/12/2026. Giao diện ẩn hoặc vô hiệu theo ma trận này,
 
 Phạm vi dữ liệu thật ở API: support thấy khách được phân công (client_profiles.assigned_to); risk và manager, admin thấy toàn bộ; risk chỉ đọc, thao tác rủi ro qua /v1/risk/* (đóng băng, đóng vị thế cưỡng bức). Tạo/khóa nhân viên chỉ admin. Mã giới thiệu IB: cấp tự động khi tạo nút IB, khách nhập khi đăng ký hoặc qua ?ref=.
 
+
+## 1b. Mô hình đa vai trò (Pha 1, migration 0017)
+
+Một người có thể giữ nhiều vai trò cùng lúc. `users.role` là vai trò chính (code cũ còn so sánh trực tiếp). `user_roles` là danh sách vai trò đang hiệu lực (có `effective_from`, `effective_to`, người cấp, ghi chú). Quyền thật nằm ở `role_permissions` (vai trò, quyền, phạm vi). Mọi truy vấn tính quyền là HỢP của các vai trò đang giữ.
+
+Quy tắc:
+
+- Vai trò mới chỉ có quyền qua bảng `role_permissions`. Code cũ so sánh `p.role` với 6 mã cũ nên vai trò mới không vô tình có quyền cũ.
+- Phạm vi dữ liệu: `own` (chính mình), `assigned` (khách được phân công), `team`, `department`, `branch` (cây tổ chức, Pha 2), `network` (cây IB), `all`. `team`, `department`, `branch` = khách được phân công cho nhân viên cùng nhóm, phòng, chi nhánh với mình (vị trí hiện tại ở `staff_profiles`, Pha 2). Người chưa được xếp vào đơn vị nào chỉ thấy phạm vi `assigned` của mình.
+- Tách trách nhiệm theo NGƯỜI: người tạo yêu cầu tài chính không tự duyệt, dù có nhiều vai trò hay là Super Admin (`assert_different_person`).
+- Cấp và thu hồi vai trò phụ cần quyền `roles.manage` (admin, super_admin), có audit `roles.grant` và `roles.revoke`. Không tự đổi vai trò của chính mình. Chỉ Siêu quản trị cấp hoặc thu hồi `super_admin`. Vai trò chính đổi qua `PATCH /staff/users/{id}`. Không cấp vai trò nhân viên cho tài khoản Trader (Trader thành IB đi qua xét duyệt riêng, Pha 4).
+- Siêu quản trị cấu hình và phân quyền, KHÔNG bỏ qua phê duyệt tài chính.
+
+### Vai trò mới và quyền (nguồn: bảng `role_permissions`)
+
+**Siêu quản trị (Super Admin)** (`super_admin`): `audit.view` (all), `catalog.edit` (all), `catalog.view` (all), `commissions.view` (all), `customers.assign` (all), `customers.create` (all), `customers.edit` (all), `customers.view` (all), `funding.decide` (all), `funding.decide_large` (all), `funding.view` (all), `ib.edit` (all), `ib.view` (all), `orders.view` (all), `payouts.manage` (all), `policy.edit` (all), `policy.view` (all), `pricefeed.view` (all), `queue.view` (all), `reports.view` (all), `risk.intervene` (all), `risk.view` (all), `roles.manage` (all), `staff.overview` (all), `users.manage` (all).
+
+**Giám đốc chi nhánh (Branch Manager)** (`branch_manager`): `commissions.view` (branch), `customers.assign` (branch), `customers.create` (branch), `customers.edit` (branch), `customers.view` (branch), `funding.decide` (branch), `funding.decide_large` (branch), `funding.view` (branch), `ib.view` (branch), `orders.view` (branch), `queue.view` (branch), `reports.view` (branch), `risk.view` (branch), `staff.overview` (branch).
+
+**Trưởng phòng kinh doanh (Sales Manager)** (`sales_manager`): `customers.assign` (department), `customers.create` (department), `customers.edit` (department), `customers.view` (department), `funding.view` (department), `ib.view` (department), `orders.view` (department), `queue.view` (department), `reports.view` (department), `staff.overview` (department).
+
+**Trưởng nhóm (Team Leader)** (`team_leader`): `customers.assign` (team), `customers.create` (team), `customers.edit` (team), `customers.view` (team), `funding.view` (team), `orders.view` (team), `queue.view` (team), `staff.overview` (team).
+
+**Nhân viên kinh doanh (Sales)** (`sales`): `customers.create` (assigned), `customers.edit` (assigned), `customers.view` (assigned), `funding.view` (assigned), `orders.view` (assigned), `queue.view` (own), `staff.overview` (assigned).
+
+**Master IB** (`master_ib`): `commissions.view` (own), `customers.create` (network), `customers.view` (network), `funding.view` (network), `ib.view` (network), `orders.view` (network), `reports.view` (own), `staff.overview` (network).
+
+**Tài chính (Finance)** (`finance`): `audit.view` (all), `commissions.view` (all), `funding.decide` (all, dưới ngưỡng), `funding.view` (all), `payouts.manage` (all), `policy.view` (all), `pricefeed.view` (all), `reports.view` (all).
+
+**Tuân thủ (Compliance)** (`compliance`): `audit.view` (all), `customers.edit` (all), `customers.view` (all), `funding.view` (all), `orders.view` (all), `reports.view` (all).
+
+**Chăm sóc khách hàng (Customer Support)** (`customer_support`): `customers.view` (assigned), `funding.view` (assigned), `pricefeed.view` (all), `queue.view` (own), `staff.overview` (assigned).
+
+**Kiểm toán (Auditor)** (`auditor`): `audit.view` (all), `catalog.view` (all), `commissions.view` (all), `customers.view` (all), `funding.view` (all), `ib.view` (all), `orders.view` (all), `policy.view` (all), `reports.view` (all), `risk.view` (all).
+
+Vai trò cũ (admin, manager, ib, client, support, risk) giữ nguyên quyền ở bảng mục 2. Vai trò Admin trong danh sách 14 vai trò chính là `admin`, IB là `ib`, Trader là `client`, Risk Manager là `risk`. `manager` và `support` còn dùng cho tới khi chuyển hết sang vai trò mới.
+
 ## 2. Ma trận chức năng
 
 Ký hiệu: X = được; R = chỉ đọc; (s) = trong phạm vi dữ liệu; (own) = của chính mình; - = không.
@@ -85,3 +122,56 @@ Hai điểm đã chốt theo mặc định (người dùng đồng ý 22/12/2026
 2. Màn hình theo vai trò: khu nhân viên (hàng đợi, khách, rủi ro, kiểm toán, người dùng) theo ma trận.
 3. Đồng bộ API: thêm vai trò support và risk, phân công khách, bốn mắt, endpoint còn thiếu (audit log, hàng đợi, rủi ro). Đổi hợp đồng do người nghiệm thu.
 4. Test đối chiếu web và API, Playwright theo vai trò, test tấn công.
+
+## 3. Tổ chức nhân sự (Pha 2, migration 0018)
+
+Quyền: `org.view` (xem cây, theo phạm vi: admin, manager, super_admin, auditor xem tất cả; branch_manager xem chi nhánh mình; sales_manager xem phòng mình; team_leader xem nhóm mình) và `org.manage` (admin, super_admin: tạo chi nhánh, phòng, nhóm, đóng đơn vị, điều chuyển nhân viên, đặt người quản lý).
+
+Quy tắc:
+
+- Cây nhân sự gồm chi nhánh > phòng > nhóm > nhân viên. Không bắt đủ các tầng: nhân viên có thể chỉ thuộc chi nhánh, hoặc chi nhánh và phòng.
+- Khách và IB (đối tác) không nằm trong cây nhân sự. Cây nhân sự tách khỏi cây IB và khỏi phân công khách.
+- Điều chuyển và đổi người quản lý ghi lịch sử có `effective_from`, `effective_to`, người đổi, lý do. Dòng cũ được đóng, không xoá. Hiệu lực ngay lúc lưu (chưa hẹn ngày tương lai).
+- Quan hệ báo cáo chặn vòng lặp. Đơn vị chỉ đóng được khi không còn đơn vị con đang hoạt động và không còn nhân viên.
+- Không tự điều chuyển hoặc tự đổi người quản lý của chính mình.
+- Nhân viên tạo sau Pha 2 chưa có vị trí, hiện ở danh sách "chưa xếp" cho tới khi được xếp.
+- Màn web: `/staff/org` (menu "Tổ chức"). Bản đồ quyền web (6 vai trò cũ): `org.view` cho manager và admin, `org.manage` chỉ admin. Các vai trò mới vào web ở Pha 8.
+
+## 4. Quyền thêm ở Pha 3 đến 9 và workspace
+
+Tổng số mã quyền: 64 (34 ở Pha 1). Vai trò mới lấy quyền từ bảng `role_permissions`; web lấy bản sao sinh tự động `web-v2/src/lib/permissions/roles.generated.ts` (`python scripts/gen_web_roles.py`, test `tests/test_web_roles_in_sync.py` báo lệch). Bảng dưới liệt kê nhóm quyền và vai trò cũ (6 vai trò hợp đồng) được cấp; vai trò mới xem `role_permissions`.
+
+| Nhóm | Quyền | Vai trò cũ có quyền |
+|---|---|---|
+| CRM | `pipeline.view`, `pipeline.edit`, `pipeline.assign` | support (own), manager, admin |
+| Đối tác | `partner.apply` | client |
+| Đối tác | `partner.view`, `partner.decide` | manager, admin |
+| Hoa hồng | `commission.plans.view`, `.edit`, `.activate`, `commission.entries.review` | manager, admin |
+| Sản phẩm | `catalog.view`, `catalog.edit` | risk, manager, admin |
+| Sản phẩm | `catalog.approve` | manager, admin |
+| Rủi ro | `risk.limits.view`, `risk.limits.edit` | risk, manager, admin |
+| Tài chính | `ledger.view`, `ledger.adjust.request`, `ledger.adjust.decide` | manager, admin |
+| Sự kiện | `outbox.view` (manager, admin), `outbox.manage` | admin |
+| Tuân thủ | `kyc.review`, `compliance.cases.view`, `compliance.cases.manage` | manager, admin |
+| Hỗ trợ | `support.tickets.view`, `support.tickets.reply` | support (assigned), manager, admin |
+| Hỗ trợ | `support.tickets.assign` | manager, admin |
+| Cổng khách | `portal.kyc.submit`, `portal.tickets.create` | client |
+
+Lưu ý: `catalog.edit` từ Pha 6 gồm cả manager và risk. Kiểm toán viên chỉ có quyền xem (view), không có quyền tạo, sửa hay duyệt nào. Người tạo yêu cầu không tự duyệt dù có đủ quyền duyệt.
+
+### Ba khu giao diện và 10 workspace
+
+| Khu | Workspace | Vai trò |
+|---|---|---|
+| Cổng khách hàng | Trading | client |
+| Cổng khách hàng | Partner | ib, master_ib |
+| Back Office | Sales CRM | sales, team_leader, sales_manager |
+| Back Office | Management | manager, branch_manager |
+| Back Office | Operations | admin |
+| Back Office | Finance | finance |
+| Back Office | Risk | risk |
+| Back Office | Compliance and Audit | compliance, auditor |
+| Back Office | Support | support, customer_support |
+| Quản trị hệ thống | Super Admin | super_admin |
+
+Mỗi vai trò thuộc một workspace. Người giữ nhiều vai trò (vai trò chính cộng `user_roles`) thấy bộ chọn workspace ở thanh trên; người chỉ có một vai trò thì menu giữ nguyên như trước. Workspace chỉ chọn menu hiện ra, route vẫn mở được bằng mọi vai trò đang giữ, quyền thật do API kiểm.

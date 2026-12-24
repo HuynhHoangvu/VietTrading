@@ -1,9 +1,11 @@
 import type { components } from "@/lib/api/schema";
 import { Decimal, dec } from "@/lib/money";
+import { tr } from "@/i18n/runtime";
 
 type Instrument = components["schemas"]["Instrument"];
 export type Tab = "fav" | "all" | "crypto" | "altcoin" | "commodity" | "equity" | "index" | "fx" | "dated";
-export const TABS: [Tab, string][] = [["fav", "Yêu thích"], ["all", "Tất cả"], ["crypto", "Crypto"], ["altcoin", "Altcoin"], ["commodity", "Hàng hóa"], ["equity", "Cổ phiếu"], ["index", "Chỉ số"], ["fx", "Ngoại hối"], ["dated", "Có kỳ hạn"]];
+/** Nhãn là khoá dịch: gọi tr() lúc render. */
+export const TABS: [Tab, string][] = (["fav", "all", "crypto", "altcoin", "commodity", "equity", "index", "fx", "dated"] as Tab[]).map((t) => [t, `ui.market.filter.tab.${t}`]);
 /** BTC và ETH không tính là altcoin. */
 const MAJORS = new Set(["BTC-USD", "ETH-USD"]);
 const isDated = (i: Instrument) => i.kind === "dated" || !!i.expiry_date;
@@ -52,7 +54,7 @@ export function turnover24h(candles: { close: string; volume: string }[] | undef
 /** 1,2 Tr / 3,4 Tỷ: gọn cho bảng. */
 export function compactUsd(v: string | null | undefined): string {
   const d = dec(v); if (!d) return "—";
-  const [div, suf] = d.gte(1e9) ? [1e9, " Tỷ"] : d.gte(1e6) ? [1e6, " Tr"] : d.gte(1e3) ? [1e3, " N"] : [1, ""];
+  const [div, suf] = d.gte(1e9) ? [1e9, tr("ui.market.filter.ty")] : d.gte(1e6) ? [1e6, " Tr"] : d.gte(1e3) ? [1e3, " N"] : [1, ""];
   return `${d.div(div).toFixed(d.div(div).gte(100) ? 0 : 2).replace(".", ",")}${suf}`;
 }
 export const PAGE_SIZE = 25;

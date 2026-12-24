@@ -22,7 +22,8 @@ def docker_ok() -> bool:
 def mysql_server():
     name = 'collector-test-' + uuid.uuid4().hex[:8]
     subprocess.run(['docker', 'run', '-d', '--rm', '--name', name, '-p', '127.0.0.1::3306', '-e', f'MYSQL_ROOT_PASSWORD={PW}',
-                    'mysql:8.4'], check=True, capture_output=True)
+                    '--tmpfs', '/var/lib/mysql', 'mysql:8.4', '--skip-log-bin', '--innodb-flush-log-at-trx-commit=0',
+                    '--innodb-doublewrite=OFF', '--performance-schema=OFF'], check=True, capture_output=True)
     try:
         port = int(subprocess.run(['docker', 'port', name, '3306/tcp'], capture_output=True, text=True, check=True)
                    .stdout.split()[0].rsplit(':', 1)[1])

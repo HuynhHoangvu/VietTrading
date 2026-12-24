@@ -60,13 +60,13 @@ def seed_instruments(conn) -> int:
 # Các kỳ hạn OKX thật (BTC-USD, ETH-USD) và 100 altcoin + hàng hoá vĩnh cửu: xem seed_okx_catalog bên dưới (đọc snapshot sinh bởi scripts/okx_catalog.py).
 TERM_CONTRACTS = [
     ('XAU-USD-26Z', 'Vàng kỳ hạn 12/2026', 'metal', 'XAU-USD', '100', '0.01', 2, '0.01', '0.05', '0.025', '3.00', 'yahoo', 'GCZ26.CMX', '2026-12-31',
-     'giá COMEX (CME) trễ khoảng 15 phút qua Yahoo Finance, không có bid/ask; 1 lot = 100 oz; đáo hạn cuối tháng 12/2026'),
+     'giá COMEX (CME) qua Yahoo Finance, không có bid/ask; 1 lot = 100 oz; đáo hạn cuối tháng 12/2026'),
     ('XAU-USD-27G', 'Vàng kỳ hạn 02/2027', 'metal', 'XAU-USD', '100', '0.01', 2, '0.01', '0.05', '0.025', '3.00', 'yahoo', 'GCG27.CMX', '2027-02-28',
-     'giá COMEX (CME) trễ khoảng 15 phút qua Yahoo Finance, không có bid/ask; 1 lot = 100 oz; đáo hạn cuối tháng 2/2027'),
+     'giá COMEX (CME) qua Yahoo Finance, không có bid/ask; 1 lot = 100 oz; đáo hạn cuối tháng 2/2027'),
     ('XAU-USD-27M', 'Vàng kỳ hạn 06/2027', 'metal', 'XAU-USD', '100', '0.01', 2, '0.01', '0.05', '0.025', '3.00', 'yahoo', 'GCM27.CMX', '2027-06-30',
-     'giá COMEX (CME) trễ khoảng 15 phút qua Yahoo Finance, không có bid/ask; 1 lot = 100 oz; đáo hạn cuối tháng 6/2027'),
+     'giá COMEX (CME) qua Yahoo Finance, không có bid/ask; 1 lot = 100 oz; đáo hạn cuối tháng 6/2027'),
 ]
-BASIS_PERPETUAL = ('XAU-USD', 'Vàng COMEX GC, kỳ hạn gần nhất (trễ 15 phút)', 'GC=F')  # hợp đồng tương lai liên tục của Yahoo (GC=F)
+BASIS_PERPETUAL = ('XAU-USD', 'Vàng COMEX GC, kỳ hạn gần nhất', 'GC=F')  # hợp đồng tương lai liên tục của Yahoo (GC=F)
 _TERM = ("INSERT INTO instruments (symbol, name, grp, underlying, contract_size, tick_size, price_decimals, qty_step, min_qty, max_qty, margin_rate, "
          "maintenance_rate, commission_per_lot, trading_hours, price_source, source_symbol, expiry_date) "
          "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) "
@@ -181,10 +181,10 @@ def retire_instruments(conn, symbols=UNPRICED) -> int:
 # (symbol, source_symbol, tên). Thông số hợp đồng (contract_size, tick, ký quỹ) giữ nguyên bản đã seed; contract_size khớp đặc tả CME: GC 100 oz, SI 5000 oz, PL 50 oz, PA 100 oz,
 # CL/BZ 1000 thùng, NG 10000 mmBtu, HG 25000 lb. LME và TOCOM không có nguồn miễn phí hợp pháp nên không có mã.
 YAHOO_INSTRUMENTS = [
-    ('XAG-USD', 'SI=F', 'Bạc COMEX SI (trễ 15 phút)'), ('XPT-USD', 'PL=F', 'Bạch kim NYMEX PL (trễ 15 phút)'), ('XPD-USD', 'PA=F', 'Paladi NYMEX PA (trễ 15 phút)'),
-    ('WTI-USD', 'CL=F', 'Dầu thô WTI NYMEX CL (trễ 15 phút)'), ('BRENT-USD', 'BZ=F', 'Dầu Brent BZ (trễ 15 phút)'), ('COPPER-USD', 'HG=F', 'Đồng COMEX HG (trễ 15 phút)'),
-    ('NATGAS-USD', 'NG=F', 'Khí tự nhiên NYMEX NG (trễ 15 phút)'),
-    *[(p, f'{p}=X', f'{p[:3]}/{p[3:]} ngoại hối (trễ 15 phút)') for p in ('EURUSD', 'GBPUSD', 'USDJPY', 'AUDUSD', 'USDCAD', 'USDCHF', 'NZDUSD', 'EURJPY', 'GBPJPY', 'EURGBP')],
+    ('XAG-USD', 'SI=F', 'Bạc COMEX SI'), ('XPT-USD', 'PL=F', 'Bạch kim NYMEX PL'), ('XPD-USD', 'PA=F', 'Paladi NYMEX PA'),
+    ('WTI-USD', 'CL=F', 'Dầu thô WTI NYMEX CL'), ('BRENT-USD', 'BZ=F', 'Dầu Brent BZ'), ('COPPER-USD', 'HG=F', 'Đồng COMEX HG'),
+    ('NATGAS-USD', 'NG=F', 'Khí tự nhiên NYMEX NG'),
+    *[(p, f'{p}=X', f'{p[:3]}/{p[3:]} ngoại hối') for p in ('EURUSD', 'GBPUSD', 'USDJPY', 'AUDUSD', 'USDCAD', 'USDCHF', 'NZDUSD', 'EURJPY', 'GBPJPY', 'EURGBP')],
 ]
 
 
@@ -200,6 +200,6 @@ def seed_yahoo(conn) -> int:
                 continue
             cur.execute('DELETE FROM candles WHERE instrument_id=%s', (row[0],))
             cur.execute("UPDATE instruments SET price_source='yahoo', source_symbol=%s, name=%s, status='active', trading_hours=%s WHERE id=%s",
-                        (ssym, name, json.dumps({'tz': 'UTC', 'note': 'giá trễ khoảng 15 phút từ Yahoo Finance; không có bid/ask'}, ensure_ascii=False), row[0]))
+                        (ssym, name, json.dumps({'tz': 'UTC', 'note': 'giá từ Yahoo Finance; không có bid/ask'}, ensure_ascii=False), row[0]))
             n += 1
     return n

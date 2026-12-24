@@ -7,11 +7,12 @@ import { Suspense, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { LoadingState } from "@/components/ui/states";
-import { LIVE_FALLBACK_NOTICE } from "@/features/payments/live-panel";
+import { liveFallbackNotice } from "@/features/payments/live-panel";
 import { usePaymentConfig, usePaymentPoll, usePaymentReturn } from "@/lib/api/payments";
 import { friendly } from "@/lib/api/problem";
 import { fmtDateTime } from "@/lib/format";
 import { fmtUsd, fmtVnd, POLL_MAX_MS, readResultParams } from "@/lib/payments/logic";
+import { tr } from "@/i18n/runtime";
 
 /** Kết quả nạp tiền. Tham số trên URL chỉ cho biết đơn nào; kết luận (đã nạp, thất bại...) luôn lấy từ máy chủ. */
 function Result() {
@@ -28,32 +29,32 @@ function Result() {
   useEffect(() => { if (st === "paid" && p) void Promise.all(["summary", "ledger", "payments"].map((k) => qc.invalidateQueries({ queryKey: [k] }))); }, [st, p, qc]);
 
   const recheck = () => { setStartedAt(Date.now()); void poll.refetch(); if (txnRef) void ret.refetch(); };
-  const notice = cfg.data?.notice ?? LIVE_FALLBACK_NOTICE;
+  const notice = cfg.data?.notice ?? liveFallbackNotice();
   let body;
-  if (!txnRef && !urlId) body = <Info icon="x" title="Không tìm thấy đơn nạp" text="Đường dẫn thiếu mã đơn. Xem lịch sử nạp tiền trong Ví." />;
-  else if (ret.isError) body = <Info icon="x" title="Chưa kiểm tra được đơn nạp" text={friendly(ret.error).message} action={<Button variant="outline" onClick={recheck}>Thử lại</Button>} />;
-  else if (ret.data && !ret.data.signature_valid) body = <Info icon="x" title="Không xác minh được phản hồi" text="Phản hồi từ cổng thanh toán không hợp lệ nên không dùng để cập nhật số dư. Số dư chỉ thay đổi khi hệ thống xác nhận. Xem lịch sử nạp tiền trong Ví." />;
-  else if (ret.data && !id) body = <Info icon="x" title="Không tìm thấy đơn nạp" text="Hệ thống không có đơn nào khớp với đường dẫn này. Xem lịch sử nạp tiền trong Ví." />;
-  else if (poll.isError) body = <Info icon="x" title="Chưa kiểm tra được đơn nạp" text={friendly(poll.error).message} action={<Button variant="outline" onClick={recheck}>Thử lại</Button>} />;
-  else if (!p) body = <div role="status" aria-label="Đang kiểm tra"><LoadingState rows={2} /></div>;
+  if (!txnRef && !urlId) body = <Info icon="x" title={tr("ui.wallet.paymentResult.page.khongTimThayDon")} text={tr("ui.wallet.paymentResult.page.duongDanThieuMa")} />;
+  else if (ret.isError) body = <Info icon="x" title={tr("ui.wallet.paymentResult.page.chuaKiemTraDuoc")} text={friendly(ret.error).message} action={<Button variant="outline" onClick={recheck}>{tr("ui.wallet.paymentResult.page.thuLai")}</Button>} />;
+  else if (ret.data && !ret.data.signature_valid) body = <Info icon="x" title={tr("ui.wallet.paymentResult.page.khongXacMinhDuoc")} text={tr("ui.wallet.paymentResult.page.phanHoiTuCong")} />;
+  else if (ret.data && !id) body = <Info icon="x" title={tr("ui.wallet.paymentResult.page.khongTimThayDon")} text={tr("ui.wallet.paymentResult.page.heThongKhongCo")} />;
+  else if (poll.isError) body = <Info icon="x" title={tr("ui.wallet.paymentResult.page.chuaKiemTraDuoc")} text={friendly(poll.error).message} action={<Button variant="outline" onClick={recheck}>{tr("ui.wallet.paymentResult.page.thuLai")}</Button>} />;
+  else if (!p) body = <div role="status" aria-label={tr("ui.wallet.paymentResult.page.dangKiemTra")}><LoadingState rows={2} /></div>;
   else if (st === "paid") body = (
-    <Info icon="ok" testid="result-paid" title="Đã nạp thành công" text={`Đã ghi sổ ${fmtUsd(p.amount_usd)} USD vào tài khoản #${p.account_id}.`}
-      lines={[`Số tiền thanh toán: ${fmtVnd(p.amount_vnd)} VND`, `Tỷ giá đã chốt: 1 USD = ${fmtVnd(p.fx_vnd_per_usd)} VND`, p.paid_at ? `Thời gian: ${fmtDateTime(p.paid_at)}` : ""]} />
+    <Info icon="ok" testid="result-paid" title={tr("ui.wallet.paymentResult.page.daNapThanhCong")} text={tr("ui.wallet.paymentResult.page.daGhiSoUsd", { p1: fmtUsd(p.amount_usd), account_id: p.account_id })}
+      lines={[tr("ui.wallet.paymentResult.page.soTienThanhToan", { p1: fmtVnd(p.amount_vnd) }), tr("ui.wallet.paymentResult.page.tyGiaDaChot", { p1: fmtVnd(p.fx_vnd_per_usd) }), p.paid_at ? tr("ui.wallet.paymentResult.page.thoiGian", { p1: fmtDateTime(p.paid_at) }) : ""]} />
   );
-  else if (st === "failed") body = <Info icon="x" testid="result-failed" title="Thanh toán không thành công" text="Đơn nạp chưa được ghi sổ và số dư không đổi. Bạn có thể tạo đơn mới trong Ví." />;
-  else if (st === "expired") body = <Info icon="x" testid="result-expired" title="Đơn nạp đã hết hạn" text="Đơn không được ghi sổ và số dư không đổi. Hãy tạo đơn mới trong Ví." />;
-  else if (st === "cancelled") body = <Info icon="x" testid="result-cancelled" title="Đơn nạp đã huỷ" text="Đơn không được ghi sổ và số dư không đổi." />;
+  else if (st === "failed") body = <Info icon="x" testid="result-failed" title={tr("ui.wallet.paymentResult.page.thanhToanKhongThanh")} text={tr("ui.wallet.paymentResult.page.donNapChuaDuoc")} />;
+  else if (st === "expired") body = <Info icon="x" testid="result-expired" title={tr("ui.wallet.paymentResult.page.donNapDaHet")} text={tr("ui.wallet.paymentResult.page.donKhongDuocGhi")} />;
+  else if (st === "cancelled") body = <Info icon="x" testid="result-cancelled" title={tr("ui.wallet.paymentResult.page.donNapDaHuy")} text={tr("ui.wallet.paymentResult.page.donKhongDuocGhi2")} />;
   else body = timedOut
-    ? <Info icon="wait" testid="result-pending" title="Vẫn đang chờ xác nhận" text="Chưa nhận được xác nhận từ cổng thanh toán. Số dư sẽ cập nhật khi hệ thống xác nhận. Bạn có thể kiểm tra lại hoặc xem lịch sử nạp tiền." action={<Button variant="outline" onClick={recheck}>Kiểm tra lại</Button>} />
-    : <Info icon="spin" testid="result-waiting" title="Đang chờ xác nhận từ cổng thanh toán" text="Vui lòng giữ trang này, kết quả sẽ tự cập nhật trong giây lát." />;
+    ? <Info icon="wait" testid="result-pending" title={tr("ui.wallet.paymentResult.page.vanDangChoXac")} text={tr("ui.wallet.paymentResult.page.chuaNhanDuocXac")} action={<Button variant="outline" onClick={recheck}>{tr("ui.wallet.paymentResult.page.kiemTraLai")}</Button>} />
+    : <Info icon="spin" testid="result-waiting" title={tr("ui.wallet.paymentResult.page.dangChoXacNhan")} text={tr("ui.wallet.paymentResult.page.vuiLongGiuTrang")} />;
 
   return (
     <div className="mx-auto max-w-xl space-y-4 p-3 md:p-6">
-      <h1 className="text-xl font-bold">Kết quả nạp tiền</h1>
+      <h1 className="text-xl font-bold">{tr("ui.wallet.paymentResult.page.ketQuaNapTien")}</h1>
       <Card>
         {body}
         <p className="mt-4 text-xs text-muted">{notice}</p>
-        <div className="mt-4"><Button asChild><Link href="/wallet">Về Ví</Link></Button></div>
+        <div className="mt-4"><Button asChild><Link href="/wallet">{tr("ui.wallet.paymentResult.page.veVi")}</Link></Button></div>
       </Card>
     </div>
   );

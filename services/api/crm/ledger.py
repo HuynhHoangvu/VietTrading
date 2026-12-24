@@ -17,6 +17,7 @@ from services.api.trading.fxrate import usd_factor
 from ..core.audit import _clean, write_audit
 from ..core.errors import ApiError
 from ..core.rbac import Principal
+from ..outbox.service import emit
 from ..policy.store import get_decimal
 from ..trading.prices import is_fresh, now_ms
 
@@ -271,6 +272,7 @@ def decide_funding(engine, p: Principal, fr_id: int, decision: str, reason: str 
                 s.execute(text("UPDATE funding_requests SET status = 'completed', decided_by = :b, decided_at = UTC_TIMESTAMP(3), "
                                "ledger_transaction_id = :t WHERE id = :i"), {'b': p.id, 't': tid, 'i': fr_id})
                 action = 'funding.approve'
+                emit(s, 'funding.completed', 'funding_request', fr_id, {'funding_request_id': fr_id, 'user_id': fr['user_id'], 'kind': fr['kind']})
             out = fr_out(fr_get(s, 'fr.id = :i', {'i': fr_id}))
             _audit_tx(s, action, fr_id, p.id, ip, {'kind': out['kind'], 'user_id': out['user_id'], 'amount': out['amount'],
                                                    'from_status': fr['status'], 'to_status': out['status'], 'reason': (reason or '').strip() or None,

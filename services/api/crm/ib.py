@@ -5,9 +5,11 @@ from decimal import Decimal
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from libs.finance.commission import IbNode, TreeError, cap_commissions, compute_commissions, validate_tree
+from libs.finance.commission import CommissionLine, IbNode, TreeError, cap_commissions, compute_commissions, path_to_root, validate_tree
+from libs.finance.commission_plan import compute_plan_lines
 from libs.finance.money import D, round_money
 
+from ..commissions.service import plan_for_ib
 from ..core.errors import ApiError
 
 
@@ -43,7 +45,8 @@ def check_rebate_cap(db: Session, rebate) -> None:
 def add_ib_node(db: Session, user_id: int, parent_id: int | None, rebate_per_lot) -> None:
     """Thêm nút IB TRONG giao dịch của người gọi (không commit). Chèn (x,x,0) và một dòng closure cho mỗi tổ tiên của cha."""
     role = db.execute(text('SELECT role FROM users WHERE id = :i'), {'i': user_id}).scalar()
-    if role != 'ib':
+    held = db.execute(text("SELECT 1 FROM user_roles WHERE user_id = :i AND role_code = 'ib' AND effective_from <= NOW(3) AND (effective_to IS NULL OR effective_to > NOW(3))"), {'i': user_id}).first()
+    if role != 'ib' and not held:  # IB tạo bởi nhân viên (vai trò chính ib) hoặc Trader được duyệt thành IB (có vai trò ib trong user_roles)
         raise ApiError(422, 'invalid_ib_tree', 'Người dùng không có vai trò ib.')
     nodes = load_nodes(db, lock=True)  # khoá toàn cây để hai lần thêm song song không tạo chu trình
     if user_id in nodes:
@@ -55,6 +58,10 @@ def add_ib_node(db: Session, user_id: int, parent_id: int | None, rebate_per_lot
     db.execute(text('INSERT INTO ib_nodes (user_id, parent_user_id, rebate_per_lot, referral_code) VALUES (:u, :p, :r, :c)'),
                {'u': user_id, 'p': parent_id, 'r': r, 'c': new_referral_code(db)})
     db.execute(text('INSERT INTO ib_closure (ancestor_id, descendant_id, depth) VALUES (:u, :u, 0)'), {'u': user_id})
+    db.execute(text('INSERT INTO ib_relationship_history (user_id, parent_user_id, rebate_per_lot) VALUES (:u, :p, :r)'), {'u': user_id, 'p': parent_id, 'r': r})
+    if not db.execute(text('SELECT 1 FROM ib_profiles WHERE user_id = :u'), {'u': user_id}).first():  # nhân viên tạo thẳng: hồ sơ đối tác hoạt động ngay
+        db.execute(text("INSERT INTO ib_profiles (user_id, status, decision_reason) VALUES (:u, 'active', 'tạo bởi nhân viên')"), {'u': user_id})
+        db.execute(text("INSERT INTO ib_status_history (user_id, from_status, to_status, reason) VALUES (:u, NULL, 'active', 'tạo bởi nhân viên')"), {'u': user_id})
     if parent_id is not None:
         db.execute(text('INSERT INTO ib_closure (ancestor_id, descendant_id, depth) '
                         'SELECT ancestor_id, :u, depth + 1 FROM ib_closure WHERE descendant_id = :p'), {'u': user_id, 'p': parent_id})
@@ -70,6 +77,8 @@ def set_rebate(db: Session, user_id: int, rebate_per_lot) -> None:
     nodes[user_id] = IbNode(user_id, nodes[user_id].parent_id, r)
     _validate(nodes)
     db.execute(text('UPDATE ib_nodes SET rebate_per_lot = :r WHERE user_id = :u'), {'r': r, 'u': user_id})
+    db.execute(text('UPDATE ib_relationship_history SET effective_to = NOW(3) WHERE user_id = :u AND effective_to IS NULL'), {'u': user_id})
+    db.execute(text('INSERT INTO ib_relationship_history (user_id, parent_user_id, rebate_per_lot) VALUES (:u, :p, :r)'), {'u': user_id, 'p': nodes[user_id].parent_id, 'r': r})
 
 
 _NODE_SQL = ('SELECT n.user_id, n.parent_user_id, u.full_name, n.rebate_per_lot, n.referral_code, {depth} AS depth, '
@@ -107,13 +116,34 @@ def accrue_commissions(db: Session, trade_id: int) -> list:
         raise LookupError(f'trade {trade_id} không tồn tại hoặc khách không có hồ sơ')
     if row[1] is None or row[2] != 'live':  # tài khoản demo là tiền ảo, không phát sinh hoa hồng
         return []
-    lines = compute_commissions(load_nodes(db), row[1], D(row[0]))
+    nodes = load_nodes(db)
+    blocked = {r[0] for r in db.execute(text("SELECT user_id FROM ib_profiles WHERE status IN ('suspended', 'terminated')"))}  # đối tác bị đình chỉ hoặc kết thúc: ngừng phát sinh mới
+    meta = {'plan_id': None, 'plan_version': None, 'status': 'accrued'}
+    levels: dict[int, int] = {}
+    plan = plan_for_ib(db, row[1])
+    grp = db.execute(text('SELECT i.grp FROM positions p JOIN instruments i ON i.id = p.instrument_id WHERE p.id = :p'), {'p': row[3]}).scalar()
+    if plan and plan[0]['instrument_group'] in (None, grp):  # plan có phạm vi sản phẩm thì chỉ áp cho nhóm đó, ngoài phạm vi dùng mô hình chênh lệch cũ
+        info, pl = plan
+        chain = [n.user_id for n in path_to_root(nodes, row[1])]
+        period = D(db.execute(text("SELECT COALESCE(SUM(t.qty), 0) FROM trades t JOIN positions p ON p.id = t.position_id JOIN trading_accounts a ON a.id = p.account_id "
+                                   "JOIN client_profiles cp ON cp.user_id = a.user_id WHERE cp.ib_user_id = :i AND a.mode = 'live' AND t.created_at >= DATE_FORMAT(NOW(3), '%Y-%m-01')"), {'i': row[1]}).scalar()) \
+            if pl.calc_type == 'tiered' else 0
+        collected = D(db.execute(text('SELECT COALESCE(SUM(fee), 0) FROM trades WHERE position_id = :p'), {'p': row[3]}).scalar())
+        pls = compute_plan_lines(pl, chain, D(row[0]), collected, period)
+        lines = [CommissionLine(x.ib_user_id, D(row[0]), x.rate, x.amount) for x in pls]
+        levels = {x.ib_user_id: x.level for x in pls}
+        meta = {'plan_id': info['id'], 'plan_version': info['version'], 'status': 'pending' if info['requires_review'] else 'accrued'}
+    else:
+        lines = compute_commissions(nodes, row[1], D(row[0]))
+    lines = [ln for ln in lines if ln.ib_user_id not in blocked]
     # chốt chặn: tổng hoa hồng không vượt tổng phí thực thu của vị thế này (mở + đóng). Sản phẩm phí 0 thì không có hoa hồng.
     collected = D(db.execute(text('SELECT COALESCE(SUM(fee), 0) FROM trades WHERE position_id = :p'), {'p': row[3]}).scalar())
     lines = cap_commissions(lines, collected)
+    acct = db.execute(text('SELECT account_id FROM positions WHERE id = :p'), {'p': row[3]}).scalar()
     for ln in lines:
         if ln.amount > Decimal(0):
-            db.execute(text('INSERT INTO commissions (trade_id, ib_user_id, lots, rate, amount) VALUES (:t, :i, :l, :r, :a) '
-                            'ON DUPLICATE KEY UPDATE id = id'),
-                       {'t': trade_id, 'i': ln.ib_user_id, 'l': ln.lots, 'r': ln.rate, 'a': ln.amount})
+            db.execute(text('INSERT INTO commissions (trade_id, ib_user_id, lots, rate, amount, status, plan_id, plan_version, rule_level, account_id) '
+                            'VALUES (:t, :i, :l, :r, :a, :s, :pi, :pv, :lv, :ac) ON DUPLICATE KEY UPDATE id = id'),
+                       {'t': trade_id, 'i': ln.ib_user_id, 'l': ln.lots, 'r': ln.rate, 'a': ln.amount, 's': meta['status'], 'pi': meta['plan_id'], 'pv': meta['plan_version'],
+                        'lv': levels.get(ln.ib_user_id), 'ac': acct})
     return lines

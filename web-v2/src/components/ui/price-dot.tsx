@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { DATA_ARIA, RECONNECT_NOTE_MS, type DataState } from "@/lib/feed/hooks";
 import { cn } from "@/lib/utils";
+import { tr } from "@/i18n/runtime";
 
 /** Chấm trạng thái giá: xanh khi đang nhận giá mới, xám khi tạm chưa có. Không có chữ cảnh báo; chỉ có aria-label cho trình đọc màn hình. */
 export function PriceDot({ state, className }: { state: DataState; className?: string }) {
@@ -19,5 +20,5 @@ export function useLongOffline(offline: boolean, afterMs = RECONNECT_NOTE_MS): b
   return long;
 }
 export function ReconnectNote({ offline }: { offline: boolean }) {
-  return useLongOffline(offline) ? <span role="status" className="text-xs text-muted">Đang kết nối lại</span> : null;
+  return useLongOffline(offline) ? <span role="status" className="text-xs text-muted">{tr("ui.ui.priceDot.dangKetNoiLai")}</span> : null;
 }

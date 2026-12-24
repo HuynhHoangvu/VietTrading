@@ -1,16 +1,15 @@
 import { Decimal, dec } from "@/lib/money";
 import type { components } from "@/lib/api/schema";
+import { tr } from "@/i18n/runtime";
 
 export type PaymentStatus = components["schemas"]["PaymentStatus"];
 export type PaymentConfig = components["schemas"]["PaymentConfig"];
 
-/** Nhãn trạng thái đơn nạp (tiếng Việt) và tông màu huy hiệu. */
-export const PAYMENT_STATUS: Record<PaymentStatus, { label: string; tone: "warn" | "up" | "down" | "neutral" }> = {
-  created: { label: "Đang chờ", tone: "warn" },
-  paid: { label: "Đã nạp", tone: "up" },
-  failed: { label: "Thất bại", tone: "down" },
-  expired: { label: "Hết hạn", tone: "neutral" },
-  cancelled: { label: "Đã huỷ", tone: "neutral" },
+type StatusView = { label: string; tone: "warn" | "up" | "down" | "neutral" };
+const status = (s: PaymentStatus, tone: StatusView["tone"]): StatusView => ({ get label() { return tr(`ui.payments.status.${s}`); }, tone });
+/** Nhãn trạng thái đơn nạp (dịch khi đọc) và tông màu huy hiệu. */
+export const PAYMENT_STATUS: Record<PaymentStatus, StatusView> = {
+  created: status("created", "warn"), paid: status("paid", "up"), failed: status("failed", "down"), expired: status("expired", "neutral"), cancelled: status("cancelled", "neutral"),
 };
 export const isTerminal = (s: PaymentStatus | undefined): boolean => !!s && s !== "created";
 
@@ -53,10 +52,10 @@ export function estimateUsd(vnd: Decimal | null, vndPerUsd: string | null | unde
 
 /** Kiểm số tiền theo giới hạn của cấu hình. Trả câu lỗi tiếng Việt hoặc null nếu hợp lệ. */
 export function checkAmount(vnd: Decimal | null, cfg: Pick<PaymentConfig, "min_vnd" | "max_vnd"> | undefined): string | null {
-  if (!vnd) return "Nhập số tiền cần nạp.";
+  if (!vnd) return tr("ui.payments.logic.nhapSoTienCan");
   const min = dec(cfg?.min_vnd), max = dec(cfg?.max_vnd);
-  if (min && vnd.lt(min)) return `Số tiền tối thiểu là ${fmtVnd(min.toString())} VND.`;
-  if (max && vnd.gt(max)) return `Số tiền tối đa mỗi lần là ${fmtVnd(max.toString())} VND.`;
+  if (min && vnd.lt(min)) return tr("ui.payments.logic.soTienToiThieu", { p1: fmtVnd(min.toString()) });
+  if (max && vnd.gt(max)) return tr("ui.payments.logic.soTienToiDa", { p1: fmtVnd(max.toString()) });
   return null;
 }
 

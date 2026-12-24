@@ -1,9 +1,10 @@
 import type { DrawingGroup, DrawingToolModule } from "./types";
 import { TOOLS } from "./tools";
+import { tr } from "@/i18n/runtime";
 
 const tools = new Map<string, DrawingToolModule>();
 export function registerTool(m: DrawingToolModule): void {
-  if (tools.has(m.id)) throw new Error(`Công cụ vẽ trùng id: ${m.id}`);
+  if (tools.has(m.id)) throw new Error(tr("ui.trade.chart.drawings.registry.congCuVeTrung", { id: m.id }));
   tools.set(m.id, m);
 }
 export const getTool = (id: string): DrawingToolModule | undefined => tools.get(id);

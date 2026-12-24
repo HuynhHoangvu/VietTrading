@@ -2,6 +2,7 @@ import type { components } from "@/lib/api/schema";
 import { Decimal, dec } from "@/lib/money";
 import type { TickerStats } from "@/lib/market/ticker";
 import { rsi } from "@/lib/charts/indicators";
+import { tr, trMap } from "@/i18n/runtime";
 
 type Candle = components["schemas"]["Candle"];
 type Instrument = components["schemas"]["Instrument"];
@@ -19,13 +20,15 @@ export function stats24h(candles: Candle[] | undefined, last: string | null | un
   return { open: open.toString(), high: hi.toString(), low: lo.toString(), volume: vol.toString(), change: change.toString(), changePct: open.isZero() ? null : change.div(open).mul(100).toFixed(2), series: [...candles.map((c) => Number(c.close)), cur.toNumber()] };
 }
 
-export type Mood = { rsi: number; label: "Sợ hãi" | "Trung tính" | "Tham lam" };
+/** tone là mã cố định để so sánh; label là chữ hiển thị theo ngôn ngữ. */
+export type Mood = { rsi: number; tone: "fear" | "neutral" | "greed"; label: string };
 /** Tâm lý từng mã = RSI(14, Wilder) trên `series` (24 nến 1 giờ + giá hiện tại). Quy ước đọc: <=30 sợ hãi (quá bán), >=70 tham lam (quá mua).
  *  Không phải chỉ số Sợ hãi & Tham lam của cả thị trường crypto, và chỉ có ~25 điểm nên có thể lệch RSI trên biểu đồ (dài hơn). */
 export function mood(series: readonly number[]): Mood | null {
   const v = rsi(series).at(-1);
   if (v == null || !Number.isFinite(v)) return null;
-  return { rsi: v, label: v <= 30 ? "Sợ hãi" : v >= 70 ? "Tham lam" : "Trung tính" };
+  const tone = v <= 30 ? "fear" : v >= 70 ? "greed" : "neutral";
+  return { rsi: v, tone, label: tr(`ui.market.stats.mood.${tone}`) };
 }
 
 /** Gộp số 24h của API (nếu có) lên số tính từ nến: số của API thắng, nến chỉ còn dùng cho đường mini. */
@@ -52,7 +55,7 @@ export function groupByUnderlying(list: Instrument[]): Group[] {
 /** Phần đuôi kỳ hạn của symbol, ví dụ XAU-USD-26Z với underlying XAU-USD -> 26Z. Perpetual (hoặc không có đuôi) -> "Vĩnh cửu". */
 export function tenorTag(i: Instrument): string {
   const u = i.underlying ?? "";
-  if (i.kind === "perpetual" || (!i.expiry_date && !i.kind)) return "Vĩnh cửu";
+  if (i.kind === "perpetual" || (!i.expiry_date && !i.kind)) return tr("ui.market.stats.vinhCuu");
   return u && i.symbol.startsWith(u + "-") ? i.symbol.slice(u.length + 1) : i.symbol;
 }
 /** Số ngày còn lại tới đáo hạn (cuối ngày UTC); null nếu không có ngày. */
@@ -61,4 +64,4 @@ export function daysToExpiry(expiry: string | null | undefined, now = Date.now()
   const t = Date.parse(`${expiry}T23:59:59Z`);
   return Number.isNaN(t) ? null : Math.ceil((t - now) / 86_400_000);
 }
-export const GROUP_LABEL: Record<string, string> = { metal: "Kim loại", energy: "Năng lượng", agri: "Nông sản", crypto: "Crypto", index: "Chỉ số", equity: "Cổ phiếu", fx: "Ngoại hối" };
+export const GROUP_LABEL: Record<string, string> = trMap({ metal: "ui.market.stats.group.metal", energy: "ui.market.stats.group.energy", agri: "ui.market.stats.group.agri", crypto: "ui.market.stats.group.crypto", index: "ui.market.stats.group.index", equity: "ui.market.stats.group.equity", fx: "ui.market.stats.group.fx" });

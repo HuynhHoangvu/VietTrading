@@ -1,4 +1,7 @@
 import type { NextConfig } from "next";
+import createNextIntlPlugin from "next-intl/plugin";
+
+const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 
 const config: NextConfig = {
   poweredByHeader: false,
@@ -20,4 +23,4 @@ const config: NextConfig = {
     return [{ source: "/v1/:path*", destination: `${api}/v1/:path*` }];
   },
 };
-export default config;
+export default withNextIntl(config);

@@ -1,3 +1,4 @@
+import { tr } from "@/i18n/runtime";
 /** Chỉ báo kỹ thuật bằng TypeScript thuần. Đầu vào là mảng số (giá đóng cửa); đầu ra cùng độ dài, null ở chỗ chưa đủ dữ liệu.
  *  Dùng number cho việc VẼ biểu đồ; mọi số tiền thật trong giao diện vẫn đi qua Decimal (lib/money).
  *  Quy ước chung (giống hệt services/engine/analysis/indicators.py, xem docs/KIEM_CHUNG_CHI_BAO.md):
@@ -8,12 +9,12 @@ export type Series = (number | null)[];
 type In = readonly (number | null | undefined)[];
 
 const okNum = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
-function chk(...ns: number[]) { for (const n of ns) if (!Number.isInteger(n) || n < 1) throw new RangeError(`chu kỳ phải là số nguyên >= 1, nhận ${n}`); }
+function chk(...ns: number[]) { for (const n of ns) if (!Number.isInteger(n) || n < 1) throw new RangeError(tr("ui.charts.indicators.chuKyPhaiLa", { n })); }
 
 /** Chạy `core` riêng trên từng đoạn liên tục mà mọi cột đều dùng được; ghép kết quả về đúng vị trí. */
 function seg(cols: In[], outs: number, core: (c: number[][]) => Series[]): Series[] {
   const len = cols[0]!.length;
-  if (cols.some((c) => c.length !== len)) throw new RangeError("các cột đầu vào phải cùng độ dài");
+  if (cols.some((c) => c.length !== len)) throw new RangeError(tr("ui.charts.indicators.cacCotDauVao"));
   const res: Series[] = Array.from({ length: outs }, () => new Array(len).fill(null));
   const good = (i: number) => cols.every((c) => okNum(c[i]));
   for (let i = 0; i < len; ) {

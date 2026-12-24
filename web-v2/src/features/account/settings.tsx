@@ -13,14 +13,16 @@ import { useChangePassword, useRevokeOtherSessions, useUpdateProfile } from "@/l
 import { friendly } from "@/lib/api/problem";
 import { logout, reloadMe } from "@/lib/auth/session";
 import { TIMEFRAMES } from "@/lib/charts/candles";
-import { ROLE_LABEL } from "@/lib/permissions";
+import { roleLabel } from "@/lib/permissions";
 import { applyColors, setPref, usePrefs, type ColorScheme } from "@/lib/prefs";
 import { setTheme, useTheme } from "@/lib/theme";
 import { cn } from "@/lib/utils";
-import { passwordRules, STRENGTH_LABEL, strength } from "@/features/auth/password";
+import { passwordRules, strength } from "@/features/auth/password";
+import { usePasswordText } from "@/features/auth/use-password-text";
 import { OpenDemoCard } from "./open-demo";
 import { SecurityExtra } from "./security-extra";
 import { ResetDemo } from "./reset-demo";
+import { tr } from "@/i18n/runtime";
 
 const Seg = <T extends string>({ value, options, onChange, label }: { value: T; options: { v: T; label: string }[]; onChange: (v: T) => void; label: string }) => (
   <div role="radiogroup" aria-label={label} className="inline-flex flex-wrap gap-1 rounded-md border border-line p-1">
@@ -42,18 +44,18 @@ function Profile() {
   const save = (e: React.FormEvent) => {
     e.preventDefault(); setErrs({});
     m.mutate({ full_name: name.trim(), phone: phone.trim() }, {
-      onSuccess: async () => { await reloadMe(); toast({ title: "Đã lưu hồ sơ" }); },
-      onError: (er) => { const f = friendly(er); setErrs(f.fields); toast({ title: "Chưa lưu được", description: f.message, tone: "error" }); },
+      onSuccess: async () => { await reloadMe(); toast({ title: tr("ui.account.settings.daLuuHoSo") }); },
+      onError: (er) => { const f = friendly(er); setErrs(f.fields); toast({ title: tr("ui.account.settings.chuaLuuDuoc"), description: f.message, tone: "error" }); },
     });
   };
   return (
     <Card>
-      <form onSubmit={save} className="grid gap-4 sm:max-w-md" aria-label="Hồ sơ">
-        <Field label="Họ tên" htmlFor="st-name" error={errs.full_name}><Input id="st-name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" invalid={!!errs.full_name} /></Field>
-        <Field label="Số điện thoại" htmlFor="st-phone" error={errs.phone} hint="Không bắt buộc. Để trống để xoá."><Input id="st-phone" value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" autoComplete="tel" invalid={!!errs.phone} /></Field>
-        <Field label="Email" htmlFor="st-email" hint="Email là tên đăng nhập, không đổi được ở đây."><Input id="st-email" value={user?.email ?? ""} readOnly disabled /></Field>
-        <Field label="Vai trò" htmlFor="st-role"><Input id="st-role" value={role ? ROLE_LABEL[role] : (user?.role ?? "")} readOnly disabled /></Field>
-        <div><Button type="submit" disabled={!dirty || name.trim().length < 2} loading={m.isPending}>Lưu thay đổi</Button></div>
+      <form onSubmit={save} className="grid gap-4 sm:max-w-md" aria-label={tr("ui.account.settings.hoSo")}>
+        <Field label={tr("ui.account.settings.hoTen")} htmlFor="st-name" error={errs.full_name}><Input id="st-name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" invalid={!!errs.full_name} /></Field>
+        <Field label={tr("ui.account.settings.soDienThoai")} htmlFor="st-phone" error={errs.phone} hint={tr("ui.account.settings.khongBatBuocDe")}><Input id="st-phone" value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" autoComplete="tel" invalid={!!errs.phone} /></Field>
+        <Field label="Email" htmlFor="st-email" hint={tr("ui.account.settings.emailLaTenDang")}><Input id="st-email" value={user?.email ?? ""} readOnly disabled /></Field>
+        <Field label={tr("ui.account.settings.vaiTro")} htmlFor="st-role"><Input id="st-role" value={role ? roleLabel(role) : (user?.role ?? "")} readOnly disabled /></Field>
+        <div><Button type="submit" disabled={!dirty || name.trim().length < 2} loading={m.isPending}>{tr("ui.account.settings.luuThayDoi")}</Button></div>
       </form>
     </Card>
   );
@@ -62,35 +64,35 @@ function Profile() {
 function Security() {
   const { user } = useAccount(), toast = useToast(), pw = useChangePassword(), others = useRevokeOtherSessions();
   const [cur, setCur] = useState(""), [next, setNext] = useState(""), [again, setAgain] = useState(""), [errs, setErrs] = useState<Record<string, string>>({});
-  const rules = passwordRules(next, user?.email ?? ""), s = strength(next, user?.email ?? "");
+  const pt = usePasswordText(), rules = passwordRules(next, user?.email ?? ""), s = strength(next, user?.email ?? "");
   const ok = !!cur && rules.every((r) => r.ok) && next === again;
   const submit = (e: React.FormEvent) => {
     e.preventDefault(); setErrs({});
     pw.mutate({ current_password: cur, new_password: next }, {
-      onSuccess: () => { setCur(""); setNext(""); setAgain(""); toast({ title: "Đã đổi mật khẩu", description: "Các thiết bị khác đã bị đăng xuất." }); },
-      onError: (er) => { const f = friendly(er); setErrs(f.code === "invalid_current_password" ? { current: f.message, ...f.fields } : f.fields); toast({ title: "Chưa đổi được mật khẩu", description: f.message, tone: "error" }); },
+      onSuccess: () => { setCur(""); setNext(""); setAgain(""); toast({ title: tr("ui.account.settings.daDoiMatKhau"), description: tr("ui.account.settings.cacThietBiKhac") }); },
+      onError: (er) => { const f = friendly(er); setErrs(f.code === "invalid_current_password" ? { current: f.message, ...f.fields } : f.fields); toast({ title: tr("ui.account.settings.chuaDoiDuocMat"), description: f.message, tone: "error" }); },
     });
   };
   return (
     <div className="space-y-4">
       <Card>
-        <h2 className="mb-3 text-sm font-semibold">Đổi mật khẩu</h2>
-        <form onSubmit={submit} className="grid gap-4 sm:max-w-md" aria-label="Đổi mật khẩu">
-          <Field label="Mật khẩu hiện tại" htmlFor="st-cur" error={errs.current}><Input id="st-cur" type="password" value={cur} onChange={(e) => setCur(e.target.value)} autoComplete="current-password" invalid={!!errs.current} /></Field>
-          <Field label="Mật khẩu mới" htmlFor="st-new" error={errs.new_password}><Input id="st-new" type="password" value={next} onChange={(e) => setNext(e.target.value)} autoComplete="new-password" invalid={!!errs.new_password} /></Field>
+        <h2 className="mb-3 text-sm font-semibold">{tr("ui.account.settings.doiMatKhau")}</h2>
+        <form onSubmit={submit} className="grid gap-4 sm:max-w-md" aria-label={tr("ui.account.settings.doiMatKhau")}>
+          <Field label={tr("ui.account.settings.matKhauHienTai")} htmlFor="st-cur" error={errs.current}><Input id="st-cur" type="password" value={cur} onChange={(e) => setCur(e.target.value)} autoComplete="current-password" invalid={!!errs.current} /></Field>
+          <Field label={tr("ui.account.settings.matKhauMoi")} htmlFor="st-new" error={errs.new_password}><Input id="st-new" type="password" value={next} onChange={(e) => setNext(e.target.value)} autoComplete="new-password" invalid={!!errs.new_password} /></Field>
           {next && (
             <div className="-mt-2 space-y-1 text-xs" aria-live="polite">
-              <div className="text-muted">Độ mạnh: {STRENGTH_LABEL[s]}</div>
-              <ul className="space-y-0.5">{rules.map((r) => <li key={r.id} className={r.ok ? "text-up" : "text-muted"}>{r.ok ? "✓" : "○"} {r.label}</li>)}</ul>
+              <div className="text-muted">{pt.strengthLabel}: {pt.strength(s)}</div>
+              <ul className="space-y-0.5">{rules.map((r) => <li key={r.id} className={r.ok ? "text-up" : "text-muted"}>{r.ok ? "✓" : "○"} {pt.rule(r)}</li>)}</ul>
             </div>
           )}
-          <Field label="Nhập lại mật khẩu mới" htmlFor="st-again" error={again && next !== again ? "Hai mật khẩu chưa giống nhau." : undefined}><Input id="st-again" type="password" value={again} onChange={(e) => setAgain(e.target.value)} autoComplete="new-password" /></Field>
-          <div><Button type="submit" disabled={!ok} loading={pw.isPending}>Đổi mật khẩu</Button></div>
+          <Field label={tr("ui.account.settings.nhapLaiMatKhau")} htmlFor="st-again" error={again && next !== again ? tr("ui.account.settings.haiMatKhauChua") : undefined}><Input id="st-again" type="password" value={again} onChange={(e) => setAgain(e.target.value)} autoComplete="new-password" /></Field>
+          <div><Button type="submit" disabled={!ok} loading={pw.isPending}>{tr("ui.account.settings.doiMatKhau")}</Button></div>
         </form>
       </Card>
       <Card>
-        <Row title="Thiết bị đang đăng nhập" hint="Đăng xuất mọi nơi khác, chỉ giữ thiết bị này.">
-          <Button variant="outline" loading={others.isPending} onClick={() => others.mutate(undefined, { onSuccess: (r) => toast({ title: r.revoked ? `Đã đăng xuất ${r.revoked} thiết bị khác` : "Không có thiết bị nào khác đang đăng nhập" }), onError: (e) => toast({ title: "Chưa thực hiện được", description: friendly(e).message, tone: "error" }) })}>Đăng xuất thiết bị khác</Button>
+        <Row title={tr("ui.account.settings.thietBiDangDang")} hint={tr("ui.account.settings.dangXuatMoiNoi")}>
+          <Button variant="outline" loading={others.isPending} onClick={() => others.mutate(undefined, { onSuccess: (r) => toast({ title: r.revoked ? tr("ui.account.settings.daDangXuatThiet", { revoked: r.revoked }) : tr("ui.account.settings.khongCoThietBi") }), onError: (e) => toast({ title: tr("ui.account.settings.chuaThucHienDuoc"), description: friendly(e).message, tone: "error" }) })}>{tr("ui.account.settings.dangXuatThietBi")}</Button>
         </Row>
       </Card>
       <SecurityExtra role={user?.role} />
@@ -103,14 +105,14 @@ function Appearance() {
   useEffect(() => { applyColors(prefs.colors); }, [prefs.colors]);
   return (
     <Card>
-      <Row title="Chế độ màu" hint={`Đang dùng chế độ ${theme === "dark" ? "tối" : "sáng"}.`}>
-        <Button variant="outline" onClick={() => setTheme(theme === "dark" ? "light" : "dark")}>{theme === "dark" ? <Sun className="size-4" aria-hidden /> : <Moon className="size-4" aria-hidden />}Chuyển sang {theme === "dark" ? "sáng" : "tối"}</Button>
+      <Row title={tr("ui.account.settings.cheDoMau")} hint={tr("ui.account.settings.dangDungCheDo", { p1: theme === "dark" ? tr("ui.account.settings.toi") : tr("ui.account.settings.sang") })}>
+        <Button variant="outline" onClick={() => setTheme(theme === "dark" ? "light" : "dark")}>{theme === "dark" ? <Sun className="size-4" aria-hidden /> : <Moon className="size-4" aria-hidden />}{tr("ui.account.settings.chuyenSang")} {theme === "dark" ? tr("ui.account.settings.sang") : tr("ui.account.settings.toi")}</Button>
       </Row>
-      <Row title="Màu tăng / giảm" hint="Biểu đồ đang mở cần tải lại trang để đổi màu nến.">
-        <Seg<ColorScheme> label="Màu tăng giảm" value={prefs.colors} onChange={(v) => setPref("colors", v)} options={[{ v: "normal", label: "Xanh tăng, đỏ giảm" }, { v: "reverse", label: "Đỏ tăng, xanh giảm" }]} />
+      <Row title={tr("ui.account.settings.mauTangGiam")} hint={tr("ui.account.settings.bieuDoDangMo")}>
+        <Seg<ColorScheme> label={tr("ui.account.settings.mauTangGiam2")} value={prefs.colors} onChange={(v) => setPref("colors", v)} options={[{ v: "normal", label: tr("ui.account.settings.xanhTangDoGiam") }, { v: "reverse", label: tr("ui.account.settings.doTangXanhGiam") }]} />
       </Row>
-      <Row title="Khung thời gian mặc định" hint="Dùng khi mở biểu đồ giao dịch.">
-        <Seg label="Khung thời gian mặc định" value={prefs.tf} onChange={(v) => setPref("tf", v)} options={TIMEFRAMES.map((t) => ({ v: t, label: t }))} />
+      <Row title={tr("ui.account.settings.khungThoiGianMac")} hint={tr("ui.account.settings.dungKhiMoBieu")}>
+        <Seg label={tr("ui.account.settings.khungThoiGianMac")} value={prefs.tf} onChange={(v) => setPref("tf", v)} options={TIMEFRAMES.map((t) => ({ v: t, label: t }))} />
       </Row>
     </Card>
   );
@@ -118,24 +120,24 @@ function Appearance() {
 
 function Accounts() {
   const { accounts, account, role, setAccountId } = useAccount();
-  if (!accounts.length) return <Card><p className="text-sm text-muted">{role === "client" ? "Bạn chưa có tài khoản giao dịch." : "Nhân viên không có tài khoản giao dịch."}</p></Card>;
+  if (!accounts.length) return <Card><p className="text-sm text-muted">{role === "client" ? tr("ui.account.settings.banChuaCoTai") : tr("ui.account.settings.nhanVienKhongCo")}</p></Card>;
   return (
     <div className="space-y-4">
       <Card>
         <ul className="divide-y divide-line">
           {accounts.map((a) => (
             <li key={a.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm" data-testid={`acct-${a.id}`}>
-              <div className="flex items-center gap-2"><span className="font-medium">#{a.id}</span><Badge>{accountMode(a) === "live" ? "Live" : "Demo"}</Badge><span className="text-muted">{a.currency}</span>{a.id === account?.id && <span className="text-xs text-brand-text">đang chọn</span>}</div>
-              {a.id !== account?.id && <Button size="sm" variant="outline" onClick={() => setAccountId(a.id)}>Chọn tài khoản này</Button>}
+              <div className="flex items-center gap-2"><span className="font-medium">#{a.id}</span><Badge>{accountMode(a) === "live" ? "Live" : "Demo"}</Badge><span className="text-muted">{a.currency}</span>{a.id === account?.id && <span className="text-xs text-brand-text">{tr("ui.account.settings.dangChon")}</span>}</div>
+              {a.id !== account?.id && <Button size="sm" variant="outline" onClick={() => setAccountId(a.id)}>{tr("ui.account.settings.chonTaiKhoanNay")}</Button>}
             </li>
           ))}
         </ul>
-        <p className="mt-3 text-xs text-muted">Toàn bộ là mô phỏng: số dư Demo là tiền ảo, Live nạp qua cổng thanh toán thử nghiệm.</p>
+        <p className="mt-3 text-xs text-muted">{tr("ui.account.settings.toanBoLaMo")}</p>
       </Card>
       <OpenDemoCard />
       <Card className="flex flex-wrap items-center justify-between gap-3">
-        <div className="text-sm">Nạp, nhận tiền ảo và xem sao kê nằm ở trang Ví.</div>
-        <div className="flex items-center gap-3"><ResetDemo /><Button asChild variant="outline"><Link href="/wallet">Mở Ví</Link></Button></div>
+        <div className="text-sm">{tr("ui.account.settings.napNhanTienAo")}</div>
+        <div className="flex items-center gap-3"><ResetDemo /><Button asChild variant="outline"><Link href="/wallet">{tr("ui.account.settings.moVi")}</Link></Button></div>
       </Card>
     </div>
   );
@@ -145,13 +147,13 @@ export function Settings() {
   const { role } = useAccount();
   return (
     <div className="mx-auto max-w-3xl space-y-4 p-3 md:p-6">
-      <div className="flex items-center justify-between gap-2"><h1 className="text-xl font-bold">Cài đặt</h1><Button variant="outline" onClick={() => void logout()}>Đăng xuất</Button></div>
+      <div className="flex items-center justify-between gap-2"><h1 className="text-xl font-bold">{tr("ui.account.settings.caiDat")}</h1><Button variant="outline" onClick={() => void logout()}>{tr("ui.account.settings.dangXuat")}</Button></div>
       <Tabs defaultValue="profile">
-        <TabsList aria-label="Nhóm cài đặt">
-          <TabsTrigger value="profile">Hồ sơ</TabsTrigger>
-          <TabsTrigger value="security">Bảo mật</TabsTrigger>
-          <TabsTrigger value="appearance">Giao diện</TabsTrigger>
-          {role === "client" && <TabsTrigger value="accounts">Tài khoản giao dịch</TabsTrigger>}
+        <TabsList aria-label={tr("ui.account.settings.nhomCaiDat")}>
+          <TabsTrigger value="profile">{tr("ui.account.settings.hoSo")}</TabsTrigger>
+          <TabsTrigger value="security">{tr("ui.account.settings.baoMat")}</TabsTrigger>
+          <TabsTrigger value="appearance">{tr("ui.account.settings.giaoDien")}</TabsTrigger>
+          {role === "client" && <TabsTrigger value="accounts">{tr("ui.account.settings.taiKhoanGiaoDich")}</TabsTrigger>}
         </TabsList>
         <TabsContent value="profile"><Profile /></TabsContent>
         <TabsContent value="security"><Security /></TabsContent>

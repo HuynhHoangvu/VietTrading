@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { branchClients, decisionBlock, drillDown, filterFromSearch, filterToSearch, flattenTree, monthToDate, type IbNode } from "./crm";
-import { SELF_APPROVAL_REASON } from "@/lib/permissions";
+import { selfApprovalReason } from "@/lib/permissions";
 
 const pending = { status: "pending" as const, user_id: 40, amount: "500.00" };
 
@@ -12,7 +12,7 @@ describe("decisionBlock: ai được duyệt yêu cầu nạp/rút", () => {
   it("IB, CRM và khách không duyệt được, kèm lý do", () => {
     for (const r of ["ib", "support", "client"] as const) expect(decisionBlock(r, 3, pending)).toMatch(/duyệt/);
   });
-  it("không tự duyệt yêu cầu của chính mình", () => expect(decisionBlock("manager", 40, pending)).toBe(SELF_APPROVAL_REASON));
+  it("không tự duyệt yêu cầu của chính mình", () => expect(decisionBlock("manager", 40, pending)).toBe(selfApprovalReason()));
   it("yêu cầu đã xử lý thì không duyệt lại", () => expect(decisionBlock("admin", 1, { ...pending, status: "completed" })).toMatch(/đã được xử lý/));
   it("rủi ro chỉ duyệt khoản không vượt ngưỡng bốn mắt", () => {
     expect(decisionBlock("risk", 6, { ...pending, amount: "10000.00" })).toBeNull();

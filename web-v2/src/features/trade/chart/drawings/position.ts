@@ -1,3 +1,4 @@
+import { tr } from "@/i18n/runtime";
 import { ANCHOR_R, label, line, segDist, toPoint } from "./shape";
 import type { Anchor, Change, Drawing, DrawingToolModule, DrawGeometry, Hit, Point, ToolEnv } from "./types";
 
@@ -67,17 +68,17 @@ function draw(side: "buy" | "sell") {
     ctx.fillStyle = g.colors.text;
     const pct = (v: number) => v.toFixed(2);
     const inside = (edge: number) => (edge < e.y ? edge + 17 : edge + 1); // nhãn nằm trong hộp, sát cạnh
-    label(ctx, g, `Chốt lời ${fmt(l.tp)}${m ? ` · +${fmt(m.reward)} (+${pct(m.rewardPct)}%)` : ""}`, left, inside(t.y));
-    label(ctx, g, `Cắt lỗ ${fmt(l.sl)}${m ? ` · -${fmt(m.risk)} (-${pct(m.riskPct)}%)` : ""}`, left, inside(s.y));
-    label(ctx, g, `${side === "buy" ? "Mua" : "Bán"} ${fmt(l.entry)}${m ? ` · R:R ${m.rr.toFixed(2)}` : ""}`, left, e.y);
+    label(ctx, g, `${tr("ui.trade.chart.drawings.position.tp")} ${fmt(l.tp)}${m ? ` · +${fmt(m.reward)} (+${pct(m.rewardPct)}%)` : ""}`, left, inside(t.y));
+    label(ctx, g, `${tr("ui.trade.chart.drawings.position.sl")} ${fmt(l.sl)}${m ? ` · -${fmt(m.risk)} (-${pct(m.riskPct)}%)` : ""}`, left, inside(s.y));
+    label(ctx, g, `${side === "buy" ? tr("ui.trade.chart.drawings.position.buy") : tr("ui.trade.chart.drawings.position.sell")} ${fmt(l.entry)}${m ? ` · R:R ${m.rr.toFixed(2)}` : ""}`, left, e.y);
   };
 }
 
 /** Dựng công cụ vị thế mua hoặc bán. Hai file `tools/long-position.ts` và `short-position.ts` chỉ gọi hàm này. */
-export function makePositionTool(side: "buy" | "sell", id: string, name: string): DrawingToolModule {
+export function makePositionTool(side: "buy" | "sell", id: string): DrawingToolModule {
   const dir = side === "buy" ? 1 : -1;
   return {
-    id, label: name, group: "position", points: 3, clicks: 1,
+    id, get label() { return tr(`ui.trade.chart.drawings.tool.${id}`); }, group: "position", points: 3, clicks: 1,
     defaultStyle: { color: "text", width: 1.5, dash: "solid" },
     /** Một cú bấm đặt giá vào; cắt lỗ cách 30 px, chốt lời cách 60 px (R:R mặc định 2) và hộp rộng 180 px. */
     expand(clicks, env) {

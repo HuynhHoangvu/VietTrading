@@ -3,7 +3,8 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tansta
 import { api, unwrap } from "./client";
 import type { components } from "./schema";
 import { dec } from "@/lib/money";
-import { can, denyReason, grantOf, SELF_APPROVAL_REASON, type Role } from "@/lib/permissions";
+import { can, denyReason, grantOf, selfApprovalReason, type RoleLike } from "@/lib/permissions";
+import { tr } from "@/i18n/runtime";
 
 /** Lớp dữ liệu khu nhân viên (CRM). Chỉ gọi các endpoint đã có trong contracts/openapi.yaml; phạm vi dữ liệu do API quyết định. */
 type S = components["schemas"];
@@ -67,11 +68,11 @@ export const useCreateCustomer = () => {
 export const FOUR_EYES_USD = "10000";
 
 /** Lý do không được duyệt/từ chối yêu cầu này (null = được). Thứ tự: trạng thái, quyền, tự duyệt, ngưỡng. */
-export function decisionBlock(role: Role | null | undefined, meId: number | undefined, fr: Pick<FundingRequest, "status" | "user_id" | "amount">): string | null {
-  if (fr.status !== "pending") return "Yêu cầu đã được xử lý.";
+export function decisionBlock(role: RoleLike, meId: number | undefined, fr: Pick<FundingRequest, "status" | "user_id" | "amount">): string | null {
+  if (fr.status !== "pending") return tr("ui.api.crm.yeuCauDaDuoc");
   const why = denyReason(role, "funding.decide");
   if (why) return why;
-  if (meId !== undefined && fr.user_id === meId) return SELF_APPROVAL_REASON;
+  if (meId !== undefined && fr.user_id === meId) return selfApprovalReason();
   const amount = dec(fr.amount);
   if (grantOf(role, "funding.decide")?.belowThreshold && amount && amount.gt(FOUR_EYES_USD) && !can(role, "funding.decide_large")) return denyReason(role, "funding.decide_large");
   return null;

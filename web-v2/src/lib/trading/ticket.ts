@@ -1,8 +1,9 @@
 import type { components } from "@/lib/api/schema";
 import { Decimal, dec, isMultipleOf } from "@/lib/money";
-import { can, denyReason, type Role } from "@/lib/permissions";
+import { can, denyReason, type RoleLike } from "@/lib/permissions";
 import { previewOrder, type Preview, type Side } from "./preview";
 import type { DataState } from "@/lib/feed/hooks";
+import { tr } from "@/i18n/runtime";
 
 type Instrument = components["schemas"]["Instrument"];
 type Summary = components["schemas"]["AccountSummary"];
@@ -10,7 +11,7 @@ type Account = components["schemas"]["TradingAccount"];
 export type OrderType = "market" | "limit";
 export interface TicketInput { side: Side; type: OrderType; qty: string; price: string; sl: string; tp: string }
 export interface Q { bid: string; ask: string; last: string }
-export interface TicketCtx { instrument?: Instrument; summary?: Summary; quote?: Q; data: DataState; role?: Role | null; account?: Account; account_loading?: boolean }
+export interface TicketCtx { instrument?: Instrument; summary?: Summary; quote?: Q; data: DataState; role?: RoleLike; account?: Account; account_loading?: boolean }
 export interface TicketState {
   canSubmit: boolean;
   /** Lý do nút xác nhận đang bị vô hiệu (hiện cạnh nút). */
@@ -58,7 +59,7 @@ export function qtyForPct(max: string, pct: number, step: string): string {
 }
 
 /** Câu trung tính khi bấm đặt lệnh thị trường mà chưa có giá mới. */
-export const PRICE_UNAVAILABLE_MSG = "Chưa có giá mới, vui lòng thử lại sau vài giây.";
+export const priceUnavailableMsg = () => tr("ui.trading.ticket.priceUnavailable");
 /** Lệnh thị trường cần giá mới; lệnh giới hạn thì không. */
 export const priceUnavailable = (type: "market" | "limit", data: DataState): boolean => type === "market" && data !== "live";
 export function evaluateTicket(inp: TicketInput, c: TicketCtx): TicketState {
@@ -67,40 +68,39 @@ export function evaluateTicket(inp: TicketInput, c: TicketCtx): TicketState {
   const ref = refPrice(inp.side, inp.type, inp.price, c.quote);
   const empty = previewOrder(i ?? ({} as Instrument), c.summary, inp.side, "", null);
   // 1. điều kiện chung (quyền, tài khoản, hợp đồng)
-  if (!can(c.role, "portal.trade")) reasons.push(denyReason(c.role, "portal.trade") ?? "Không có quyền giao dịch.");
-  else if (!c.account && !c.account_loading) reasons.push("Chưa có tài khoản giao dịch.");
-  else if (c.account && (c.account.status === "suspended" || c.account.status === "closed")) reasons.push("Tài khoản đang tạm khoá hoặc đã đóng nên không đặt lệnh được.");
-  if (!i) reasons.push("Chưa chọn được hợp đồng.");
-  else if (i.status !== "active") reasons.push(i.status === "halted" ? "Hợp đồng đang tạm dừng giao dịch." : "Hợp đồng đã ngừng niêm yết.");
+  if (!can(c.role, "portal.trade")) reasons.push(denyReason(c.role, "portal.trade") ?? tr("ui.trading.ticket.khongCoQuyenGiao"));
+  else if (!c.account && !c.account_loading) reasons.push(tr("ui.trading.ticket.chuaCoTaiKhoan"));
+  else if (c.account && (c.account.status === "suspended" || c.account.status === "closed")) reasons.push(tr("ui.trading.ticket.taiKhoanDangTam"));
+  if (!i) reasons.push(tr("ui.trading.ticket.chuaChonDuocHop"));
+  else if (i.status !== "active") reasons.push(i.status === "halted" ? tr("ui.trading.ticket.hopDongDangTam") : tr("ui.trading.ticket.hopDongDaNgung"));
   // 2. dữ liệu giá
-  // Giá cũ/mất kết nối: KHÔNG hiện chữ cảnh báo ở đây; ticket.tsx chặn lúc bấm gửi lệnh thị trường (PRICE_UNAVAILABLE_MSG).
+  // Giá cũ/mất kết nối: KHÔNG hiện chữ cảnh báo ở đây; ticket.tsx chặn lúc bấm gửi lệnh thị trường (priceUnavailableMsg).
   // 3. nhập liệu
   if (!i) return { canSubmit: false, reasons, fieldErrors: fe, warnings, preview: empty, ref };
   const qty = dec(inp.qty);
-  if (!qty || qty.lte(0)) reasons.push("Nhập khối lượng.");
+  if (!qty || qty.lte(0)) reasons.push(tr("ui.trading.ticket.nhapKhoiLuong"));
   const px = dec(inp.price);
   if (inp.type === "limit") {
     const tick = dec(i.tick_size);
-    if (!px || px.lte(0)) reasons.push("Nhập giá giới hạn.");
-    else if (tick && !isMultipleOf(px, tick)) fe.price = `Giá phải là bội của bước giá ${tick.toString()}.`;
-    else { const band = priceBand(markOf(c.quote), tick); if (band && (px.lt(band.min) || px.gt(band.max))) fe.price = `Giá nên nằm trong ${band.min} đến ${band.max} (quanh giá đánh dấu).`; }
+    if (!px || px.lte(0)) reasons.push(tr("ui.trading.ticket.nhapGiaGioiHan"));
+    else if (tick && !isMultipleOf(px, tick)) fe.price = tr("ui.trading.ticket.giaPhaiLaBoi", { toString: tick.toString() });
+    else { const band = priceBand(markOf(c.quote), tick); if (band && (px.lt(band.min) || px.gt(band.max))) fe.price = tr("ui.trading.ticket.giaNenNamTrong", { min: band.min, max: band.max }); }
   }
   const sl = dec(inp.sl), tp = dec(inp.tp);
   if (ref) {
     const buy = inp.side === "buy";
-    if (sl && (buy ? sl.gte(ref) : sl.lte(ref))) fe.sl = buy ? "Cắt lỗ phải thấp hơn giá vào." : "Cắt lỗ phải cao hơn giá vào.";
-    if (tp && (buy ? tp.lte(ref) : tp.gte(ref))) fe.tp = buy ? "Chốt lời phải cao hơn giá vào." : "Chốt lời phải thấp hơn giá vào.";
+    if (sl && (buy ? sl.gte(ref) : sl.lte(ref))) fe.sl = buy ? tr("ui.trading.ticket.catLoPhaiThap") : tr("ui.trading.ticket.catLoPhaiCao");
+    if (tp && (buy ? tp.lte(ref) : tp.gte(ref))) fe.tp = buy ? tr("ui.trading.ticket.chotLoiPhaiCao") : tr("ui.trading.ticket.chotLoiPhaiThap");
   }
   const preview = previewOrder(i, c.summary, inp.side, inp.qty, ref);
   if (qty && qty.gt(0)) {
-    const stepErr = preview.problems.find((p) => /tối thiểu|tối đa|bội/.test(p));
-    if (stepErr) fe.qty = stepErr;
+    if (preview.stepProblem) fe.qty = preview.stepProblem;
   }
   if (preview.insufficientMargin) {
-    if (inp.type === "market") reasons.push("Không đủ ký quỹ khả dụng. Giảm khối lượng hoặc nhận thêm tiền ảo.");
-    else warnings.push("Ký quỹ hiện chưa đủ cho lệnh này. Lệnh chờ chỉ kiểm ký quỹ lúc khớp.");
+    if (inp.type === "market") reasons.push(tr("ui.trading.ticket.khongDuKyQuy"));
+    else warnings.push(tr("ui.trading.ticket.kyQuyHienChua"));
   }
-  if (!ref && qty && qty.gt(0) && inp.type === "market") reasons.push("Chưa có giá để tính ký quỹ.");
+  if (!ref && qty && qty.gt(0) && inp.type === "market") reasons.push(tr("ui.trading.ticket.chuaCoGiaDe"));
   for (const e of Object.values(fe)) if (e) reasons.push(e);
   return { canSubmit: reasons.length === 0, reasons, fieldErrors: fe, warnings, preview, ref };
 }

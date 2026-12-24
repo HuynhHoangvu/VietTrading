@@ -174,6 +174,8 @@ def test_ib_commissions_on_close_are_idempotent(api):
     with api.tw['engine'].begin() as c:
         c.execute(text('UPDATE ib_nodes SET rebate_per_lot=8 WHERE user_id=:u'), {'u': api.tw['ids']['ib1']})
         c.execute(text('UPDATE ib_nodes SET rebate_per_lot=3 WHERE user_id=:u'), {'u': api.tw['ids']['ib2']})
+        # tổng hoa hồng 4 phải nằm trong phí thực thu (mở + đóng), nếu không bị chốt chặn cắt theo tỷ lệ: phí 5/lot x 0.5 lot x 2 = 5
+        c.execute(text("UPDATE instruments SET commission_per_lot=5 WHERE symbol='XAU-USD'"))
     fund(api.tw, 'c1', '10000')
     fund(api.tw, 'c3', '10000')
     api.fake.set('XAU-USD', '2000')

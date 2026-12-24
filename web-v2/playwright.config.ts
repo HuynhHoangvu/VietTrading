@@ -11,5 +11,13 @@ export default defineConfig({
   workers: 2,
   reporter: [["list"]],
   use: { baseURL: `http://localhost:${PORT}`, channel: "chrome" },
+  // Chuẩn responsive: desktop chạy mọi spec; 3 cỡ thiết bị chỉ chạy responsive.spec.ts (và các spec *.responsive.spec.ts của từng workspace).
+  projects: [
+    { name: "desktop", testIgnore: /responsive/, use: { viewport: { width: 1440, height: 900 } } },
+    { name: "desktop-responsive", testMatch: /responsive/, use: { viewport: { width: 1440, height: 900 } } },
+    { name: "phone", testMatch: /responsive/, use: { viewport: { width: 390, height: 844 }, hasTouch: true } },
+    { name: "tablet-portrait", testMatch: /responsive/, use: { viewport: { width: 820, height: 1180 }, hasTouch: true } },
+    { name: "tablet-landscape", testMatch: /responsive/, use: { viewport: { width: 1180, height: 820 }, hasTouch: true } },
+  ],
   webServer: { command: `pnpm exec next dev -p ${PORT}`, url: `http://localhost:${PORT}/login`, reuseExistingServer: true, timeout: 120_000, env: { NEXT_PUBLIC_API_MOCK: "1", NEXT_DIST_DIR: ".next-pw" } },
 });

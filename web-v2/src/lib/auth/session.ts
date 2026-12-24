@@ -3,7 +3,8 @@ import { useSyncExternalStore } from "react";
 import { MOCK_ENABLED } from "@/lib/config";
 import type { components } from "@/lib/api/schema";
 import { ApiError, type Problem } from "@/lib/api/problem";
-const mockFetch = async (req: Request) => (await (process.env.NEXT_PUBLIC_API_MOCK === "1" ? import("@/lib/api/mock/handlers") : Promise.reject(new Error("Dữ liệu giả đang tắt")))).mockFetch(req);
+import { tr } from "@/i18n/runtime";
+const mockFetch = async (req: Request) => (await (process.env.NEXT_PUBLIC_API_MOCK === "1" ? import("@/lib/api/mock/handlers") : Promise.reject(new Error(tr("ui.auth.session.duLieuGiaDang"))))).mockFetch(req);
 
 /** Phiên đăng nhập. Access token CHỈ nằm trong bộ nhớ trang. Refresh token nằm trong cookie httpOnly do route handler /api/session/* giữ
  *  (JS không đọc được). Ở chế độ dữ liệu giả không có máy chủ nên refresh token giả nằm trong localStorage (chỉ dùng phát triển, không có bí mật thật). */
@@ -65,7 +66,7 @@ async function signIn(res: Response): Promise<User> {
   if (!res.ok) throw await problemFrom(res);
   token = ((await res.json()) as { access_token: string }).access_token;
   const user = await loadMe();
-  if (!user) { token = null; throw new ApiError({ type: "about:blank", title: "Không đọc được hồ sơ", status: 500, code: "internal_error" }); }
+  if (!user) { token = null; throw new ApiError({ type: "about:blank", title: tr("ui.auth.session.khongDocDuocHo"), status: 500, code: "internal_error" }); }
   set({ status: "authenticated", user });
   return user;
 }

@@ -6,6 +6,7 @@ import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/states";
 import type { Customer, FundingStatus } from "@/lib/api/crm";
 import { cn } from "@/lib/utils";
+import { tr } from "@/i18n/runtime";
 
 export function StaffPage({ title, hint, actions, children, back }: { title: string; hint?: string; actions?: ReactNode; children: ReactNode; back?: { href: string; label: string } }) {
   return (
@@ -21,15 +22,15 @@ export function StaffPage({ title, hint, actions, children, back }: { title: str
 }
 
 export const FUNDING_STATUS: Record<FundingStatus, [string, "warn" | "up" | "down" | "neutral"]> = {
-  pending: ["Chờ duyệt", "warn"], approved: ["Đã duyệt", "up"], completed: ["Đã ghi sổ", "up"], rejected: ["Từ chối", "down"], cancelled: ["Đã huỷ", "neutral"],
+  pending: ["ui.staff.shared.status.pending", "warn"], approved: ["ui.staff.shared.status.approved", "up"], completed: ["ui.staff.shared.status.completed", "up"], rejected: ["ui.staff.shared.status.rejected", "down"], cancelled: ["ui.staff.shared.status.cancelled", "neutral"],
 };
-export const FundingStatusBadge = ({ s }: { s: FundingStatus }) => <Badge tone={FUNDING_STATUS[s][1]}>{FUNDING_STATUS[s][0]}</Badge>;
-export const KindLabel = ({ k }: { k: "deposit" | "withdrawal" }) => <span className={k === "deposit" ? "text-up" : "text-down"}>{k === "deposit" ? "Nạp" : "Rút"}</span>;
+export const FundingStatusBadge = ({ s }: { s: FundingStatus }) => <Badge tone={FUNDING_STATUS[s][1]}>{tr(FUNDING_STATUS[s][0])}</Badge>;
+export const KindLabel = ({ k }: { k: "deposit" | "withdrawal" }) => <span className={k === "deposit" ? "text-up" : "text-down"}>{k === "deposit" ? tr("ui.staff.shared.nap") : tr("ui.staff.shared.rut")}</span>;
 
-const KYC: Record<Customer["kyc_status"], [string, "warn" | "up" | "down" | "neutral"]> = { none: ["Chưa KYC", "neutral"], pending: ["Chờ KYC", "warn"], verified: ["Đã xác minh", "up"], rejected: ["KYC bị từ chối", "down"] };
-export const KycBadge = ({ s }: { s: Customer["kyc_status"] }) => <Badge tone={KYC[s][1]}>{KYC[s][0]}</Badge>;
-const RISK: Record<NonNullable<Customer["risk_level"]>, [string, "up" | "warn" | "down"]> = { low: ["Thấp", "up"], medium: ["Trung bình", "warn"], high: ["Cao", "down"] };
-export const RiskBadge = ({ s }: { s?: Customer["risk_level"] }) => (s ? <Badge tone={RISK[s][1]}>{RISK[s][0]}</Badge> : <span className="text-muted">—</span>);
+const KYC: Record<Customer["kyc_status"], [string, "warn" | "up" | "down" | "neutral"]> = { none: ["ui.staff.shared.kyc.none", "neutral"], pending: ["ui.staff.shared.kyc.pending", "warn"], verified: ["ui.staff.shared.kyc.verified", "up"], rejected: ["ui.staff.shared.kyc.rejected", "down"] };
+export const KycBadge = ({ s }: { s: Customer["kyc_status"] }) => <Badge tone={KYC[s][1]}>{tr(KYC[s][0])}</Badge>;
+const RISK: Record<NonNullable<Customer["risk_level"]>, [string, "up" | "warn" | "down"]> = { low: ["ui.staff.shared.risk.low", "up"], medium: ["ui.staff.shared.risk.medium", "warn"], high: ["ui.staff.shared.risk.high", "down"] };
+export const RiskBadge = ({ s }: { s?: Customer["risk_level"] }) => (s ? <Badge tone={RISK[s][1]}>{tr(RISK[s][0])}</Badge> : <span className="text-muted">—</span>);
 
 export function Stat({ label, value, sub, href, tone }: { label: string; value: ReactNode; sub?: ReactNode; href?: string; tone?: "warn" | "up" | "down" }) {
   const body = (
@@ -46,7 +47,7 @@ export function Stat({ label, value, sub, href, tone }: { label: string; value: 
 export function NotReady({ title, what, endpoint }: { title: string; what: string; endpoint: string }) {
   return (
     <StaffPage title={title}>
-      <EmptyState title={`${title} chưa có dữ liệu thật`} hint={`${what} Hợp đồng API (contracts/openapi.yaml) chưa có ${endpoint}, nên trang này chưa hiển thị số liệu thay vì hiện số giả.`} />
+      <EmptyState title={tr("ui.staff.shared.chuaCoDuLieu", { title })} hint={tr("ui.staff.shared.hopDongApiContracts", { what, endpoint })} />
     </StaffPage>
   );
 }
@@ -55,9 +56,9 @@ export function Pager({ page, total, size, onPage }: { page: number; total: numb
   const pages = Math.max(1, Math.ceil(total / size));
   if (pages <= 1) return null;
   return (
-    <nav aria-label="Phân trang" className="flex items-center justify-end gap-2 text-sm">
-      <button className="min-h-11 rounded-md border border-line px-3 disabled:opacity-50 md:min-h-8" disabled={page <= 1} onClick={() => onPage(page - 1)}>Trước</button>
-      <span className="tabular-nums text-muted">Trang {page}/{pages} · {total} dòng</span>
+    <nav aria-label={tr("ui.staff.shared.phanTrang")} className="flex items-center justify-end gap-2 text-sm">
+      <button className="min-h-11 rounded-md border border-line px-3 disabled:opacity-50 md:min-h-8" disabled={page <= 1} onClick={() => onPage(page - 1)}>{tr("ui.staff.shared.truoc")}</button>
+      <span className="tabular-nums text-muted">{tr("ui.staff.shared.trangDong", { page, pages, total })}</span>
       <button className="min-h-11 rounded-md border border-line px-3 disabled:opacity-50 md:min-h-8" disabled={page >= pages} onClick={() => onPage(page + 1)}>Sau</button>
     </nav>
   );

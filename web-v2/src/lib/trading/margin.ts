@@ -1,3 +1,4 @@
+import { trMap } from "@/i18n/runtime";
 import { dec } from "@/lib/money";
 
 export type MarginZone = "none" | "ok" | "call" | "stopout";
@@ -10,4 +11,4 @@ export function marginZone(level: string | null | undefined, callLevel = "100", 
   if (l.lte(c)) return "call";
   return "ok";
 }
-export const ZONE_LABEL: Record<MarginZone, string> = { none: "Chưa có vị thế", ok: "An toàn", call: "Cảnh báo margin call", stopout: "Mức stop-out: vị thế bị đóng cưỡng bức" };
+export const ZONE_LABEL: Record<MarginZone, string> = trMap({ none: "ui.trading.margin.zone.none", ok: "ui.trading.margin.zone.ok", call: "ui.trading.margin.zone.call", stopout: "ui.trading.margin.zone.stopout" });

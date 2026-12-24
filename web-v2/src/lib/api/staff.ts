@@ -2,6 +2,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, unwrap } from "./client";
 import type { components } from "./schema";
+import { trMap } from "@/i18n/runtime";
 
 /** Khu nhân viên: người dùng, phân công, kiểm toán, rủi ro, mã giới thiệu. Chỉ gọi endpoint đã có trong contracts/openapi.yaml. */
 type S = components["schemas"];
@@ -53,8 +54,7 @@ export async function lookupReferral(code: string): Promise<string | null> {
   return r.data?.ib_name ?? null;
 }
 
-export const ACTION_LABEL: Record<string, string> = {
-  "funding.approve": "Duyệt nạp/rút", "funding.reject": "Từ chối nạp/rút", "funding.decision_denied": "Duyệt bị chặn", "customer.create": "Tạo khách", "customer.assign": "Phân công khách",
-  "staff.create": "Tạo nhân viên", "staff.update": "Sửa nhân viên", "risk.freeze": "Đóng băng tài khoản", "risk.unfreeze": "Mở lại tài khoản", "auth.login_failed": "Đăng nhập sai",
-  "trading.position_close": "Đóng vị thế", "trading.order_cancel": "Hủy lệnh",
-};
+export const ACTION_LABEL: Record<string, string> = trMap(Object.fromEntries(
+  ["funding.approve", "funding.reject", "funding.decision_denied", "customer.create", "customer.assign", "staff.create", "staff.update", "risk.freeze", "risk.unfreeze", "auth.login_failed", "trading.position_close", "trading.order_cancel"]
+    .map((a) => [a, `ui.api.staff.action.${a.replace(".", "_")}`]),
+));

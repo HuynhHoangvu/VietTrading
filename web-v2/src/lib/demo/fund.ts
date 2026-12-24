@@ -1,5 +1,6 @@
 import { Decimal, dec } from "@/lib/money";
 import { fmtNumber } from "@/lib/format";
+import { tr } from "@/i18n/runtime";
 
 /** Hạn mức tiền ảo (người dùng chốt 2026-12-21): tổng tiền NHẬN từ quỹ demo tối đa 10.000 USD mỗi tài khoản demo.
  *  Lãi giao dịch không tính vào hạn mức. Máy chủ mới là nơi cưỡng chế; giao diện chỉ hiển thị và khóa nút. */
@@ -22,10 +23,10 @@ export interface FundView { reached: boolean; label: string; hint: string; pct: 
 export function fundView(s: FundStatus | null | undefined): FundView | null {
   if (!s) return null;
   const rec = dec(s.received_total)!, lim = dec(s.limit)!, rem = dec(s.remaining)!, reached = rem.lte(0);
-  const label = `Đã nhận ${fmtNumber(rec.toFixed(2), rec.isInteger() ? 0 : 2)} / ${fmtNumber(lim.toFixed(2), lim.isInteger() ? 0 : 2)} USD`;
+  const label = tr("ui.demo.fund.daNhanUsd", { p1: fmtNumber(rec.toFixed(2), rec.isInteger() ? 0 : 2), p2: fmtNumber(lim.toFixed(2), lim.isInteger() ? 0 : 2) });
   return {
     reached, label, pct: lim.gt(0) ? Math.min(100, rec.div(lim).mul(100).toNumber()) : 0,
-    hint: reached ? "Đã chạm hạn mức tiền ảo. Muốn nhận lại từ đầu, hãy bấm Đặt lại tài khoản demo." : `Còn nhận được tối đa ${fmtNumber(rem.toFixed(2), rem.isInteger() ? 0 : 2)} USD. Lãi giao dịch không tính vào hạn mức.`,
+    hint: reached ? tr("ui.demo.fund.daChamHanMuc") : tr("ui.demo.fund.conNhanDuocToi", { p1: fmtNumber(rem.toFixed(2), rem.isInteger() ? 0 : 2) }),
   };
 }
 

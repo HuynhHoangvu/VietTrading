@@ -8,6 +8,8 @@ import type { PaneLayout } from "@/lib/charts/layout";
 import { Decimal } from "@/lib/money";
 import { fmtNumber } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { intlLocale } from "@/i18n/runtime";
+import { tr } from "@/i18n/runtime";
 
 const compact = (v: number) => (Math.abs(v) >= 1e6 ? `${(v / 1e6).toFixed(2)}M` : Math.abs(v) >= 1e3 ? `${(v / 1e3).toFixed(2)}K` : v.toFixed(2));
 export function indicatorValue(kind: string, v: number | null | undefined, decimals: number): string {
@@ -40,22 +42,22 @@ export function Legend({ bars, computed, hover, layout, decimals, prefs, onPrefs
       <div className="absolute left-1 max-w-[calc(100%-4.5rem)] rounded-sm bg-bg/60 px-1 tabular-nums" style={{ top: layout.tops[0] }}>
         {b ? (
           <p data-testid="legend-ohlc">
-            <span className="text-muted">{new Date(b.time * 1000).toLocaleString("vi-VN", { dateStyle: "short", timeStyle: "short" })}</span>{" "}
+            <span className="text-muted">{new Date(b.time * 1000).toLocaleString(intlLocale(), { dateStyle: "short", timeStyle: "short" })}</span>{" "}
             <span>O <b className="font-medium">{f(b.open)}</b></span>{" "}<span>H <b className="font-medium">{f(b.high)}</b></span>{" "}<span>L <b className="font-medium">{f(b.low)}</b></span>{" "}<span>C <b className="font-medium">{f(b.close)}</b></span>{" "}
             <span className={up ? "text-up" : "text-down"}>{up ? "+" : ""}{st!.change.toFixed(decimals)} ({st!.changePct ? `${up ? "+" : ""}${st!.changePct.toFixed(2)}%` : "—"})</span>{" "}
-            <span className="text-muted">Biên độ {st!.range ? `${st!.range.toFixed(2)}%` : "—"}</span>
+            <span className="text-muted">{tr("ui.trade.chart.legend.bienDo")} {st!.range ? `${st!.range.toFixed(2)}%` : "—"}</span>
           </p>
-        ) : <p className="text-muted">Chưa có nến</p>}
+        ) : <p className="text-muted">{tr("ui.trade.chart.legend.chuaCoNen")}</p>}
         {overlays.length > 0 && (
-          <button type="button" onClick={() => setFold(!folded)} aria-expanded={!folded} aria-label={folded ? "Mở danh sách chỉ báo trên giá" : "Gộp danh sách chỉ báo trên giá"}
+          <button type="button" onClick={() => setFold(!folded)} aria-expanded={!folded} aria-label={folded ? tr("ui.trade.chart.legend.moDanhSachChi") : tr("ui.trade.chart.legend.gopDanhSachChi")}
             className="pointer-events-auto flex h-5 items-center gap-1 text-muted hover:text-fg">
-            {folded ? <ChevronDown className="size-3.5" aria-hidden /> : <ChevronUp className="size-3.5" aria-hidden />}{folded && <span>Chỉ báo ({overlays.length})</span>}
+            {folded ? <ChevronDown className="size-3.5" aria-hidden /> : <ChevronUp className="size-3.5" aria-hidden />}{folded && <span>{tr("ui.trade.chart.legend.chiBao", { length: overlays.length })}</span>}
           </button>
         )}
         {!folded && overlays.map((c) => <Row key={c.cfg.id} c={c} i={i} decimals={decimals} prefs={prefs} onPrefs={onPrefs} onOpenPanel={onOpenPanel} pane={false} />)}
       </div>
       <div className="pointer-events-auto absolute right-14 flex" style={{ top: layout.tops[0] }}>
-        <KebabMenu compact label="Ngăn giá: thao tác" items={[{ label: prefs.maximized === "price" ? "Thu nhỏ ngăn giá" : "Phóng to ngăn giá", onSelect: () => onPrefs(toggleMaximized(prefs, "price")) }, { label: "Bảng chỉ báo", onSelect: onOpenPanel }]} />
+        <KebabMenu compact label={tr("ui.trade.chart.legend.nganGiaThaoTac")} items={[{ label: prefs.maximized === "price" ? tr("ui.trade.chart.legend.thuNhoNganGia") : tr("ui.trade.chart.legend.phongToNganGia"), onSelect: () => onPrefs(toggleMaximized(prefs, "price")) }, { label: tr("ui.trade.chart.legend.bangChiBao"), onSelect: onOpenPanel }]} />
       </div>
       {lower.map((c, k) => (
         <div key={c.cfg.id} className="absolute left-1 right-14 w-fit max-w-[calc(100%-4.5rem)] rounded-sm bg-bg/60 px-1" style={{ top: layout.tops[k + 1] }}>
@@ -69,10 +71,10 @@ export function Legend({ bars, computed, hover, layout, decimals, prefs, onPrefs
 function Row({ c, i, decimals, prefs, onPrefs, onOpenPanel, pane }: { c: Computed; i: number; decimals: number; prefs: ChartPrefs; onPrefs: (p: ChartPrefs) => void; onOpenPanel: () => void; pane: boolean }) {
   const id = c.cfg.id, collapsed = !!prefs.collapsed[id];
   const items = [
-    ...(pane ? [{ label: "Lên", onSelect: () => onPrefs(moveIndicator(prefs, id, -1)) }, { label: "Xuống", onSelect: () => onPrefs(moveIndicator(prefs, id, 1)) }, { label: collapsed ? "Mở rộng ngăn" : "Thu gọn ngăn", onSelect: () => onPrefs(toggleCollapsed(prefs, id)) }, { label: prefs.maximized === id ? "Thu nhỏ ngăn" : "Phóng to ngăn", onSelect: () => onPrefs(toggleMaximized(prefs, id)) }] : []),
-    { label: "Cài đặt", onSelect: onOpenPanel },
-    { label: "Ẩn", onSelect: () => onPrefs(patchIndicator(prefs, id, { visible: false })) },
-    { label: "Xoá", danger: true, onSelect: () => onPrefs(removeIndicator(prefs, id)) },
+    ...(pane ? [{ label: tr("ui.trade.chart.legend.len"), onSelect: () => onPrefs(moveIndicator(prefs, id, -1)) }, { label: tr("ui.trade.chart.legend.xuong"), onSelect: () => onPrefs(moveIndicator(prefs, id, 1)) }, { label: collapsed ? tr("ui.trade.chart.legend.moRongNgan") : tr("ui.trade.chart.legend.thuGonNgan"), onSelect: () => onPrefs(toggleCollapsed(prefs, id)) }, { label: prefs.maximized === id ? tr("ui.trade.chart.legend.thuNhoNgan") : tr("ui.trade.chart.legend.phongToNgan"), onSelect: () => onPrefs(toggleMaximized(prefs, id)) }] : []),
+    { label: tr("ui.trade.chart.legend.caiDat"), onSelect: onOpenPanel },
+    { label: tr("ui.trade.chart.legend.an"), onSelect: () => onPrefs(patchIndicator(prefs, id, { visible: false })) },
+    { label: tr("ui.trade.chart.legend.xoa"), danger: true, onSelect: () => onPrefs(removeIndicator(prefs, id)) },
   ];
   const shown = c.lines.filter((l) => (c.cfg.kind === "volume" ? true : l.kind !== "hist" || c.cfg.kind === "macd"));
   return (
@@ -80,7 +82,7 @@ function Row({ c, i, decimals, prefs, onPrefs, onOpenPanel, pane }: { c: Compute
       <span className="inline-block size-2 shrink-0 rounded-full" style={{ background: `var(--${c.cfg.color})` }} aria-hidden />
       <span className="font-medium">{c.label}</span>
       {shown.map((l) => <span key={l.key} className={cn("tabular-nums", c.cfg.kind === "bb" && "text-muted")}>{indicatorValue(c.cfg.kind, l.values[i], decimals)}</span>)}
-      <span className="md:opacity-0 md:group-focus-within:opacity-100 md:group-hover:opacity-100"><KebabMenu compact label={`${c.label}: thao tác`} items={items} /></span>
+      <span className="md:opacity-0 md:group-focus-within:opacity-100 md:group-hover:opacity-100"><KebabMenu compact label={tr("ui.trade.chart.legend.thaoTac", { label: c.label })} items={items} /></span>
     </div>
   );
 }

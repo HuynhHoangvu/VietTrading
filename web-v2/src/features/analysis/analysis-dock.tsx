@@ -7,11 +7,12 @@ import { friendly } from "@/lib/api/problem";
 import type { Timeframe } from "@/lib/charts/candles";
 import { cn } from "@/lib/utils";
 import { buildAnswer, fmtUtc, type AnswerBlock, type Scenario } from "./answer";
-import { checkFill, FILL_NOTE, type FillContext, type TicketFill } from "./fill";
+import { checkFill, fillNoteText, type FillContext, type TicketFill } from "./fill";
 import { fetchScenario, type ScenarioFetcher } from "./fetcher";
 import { toOverlay, type ScenarioOverlay } from "./scenario-layer";
+import { tr } from "@/i18n/runtime";
 
-export const SWITCH_LABEL = "Hiện đường kịch bản trên biểu đồ";
+export const switchLabel = () => tr("ui.analysis.analysisDock.switchLabel");
 
 interface Msg { id: number; symbol: string; tf: Timeframe; nonce: number; status: "loading" | "ok" | "error"; scenario?: Scenario; error?: string }
 
@@ -54,7 +55,7 @@ export function AnalysisDock(p: AnalysisDockProps) {
       if (!pending) return;
       pending = false;
       // Máy chủ trả sai mã hoặc khung thì không nhận (không gắn vào mã đang xem).
-      if (s.symbol !== symbol || s.timeframe !== timeframe) upd({ status: "error", error: `Máy chủ trả kịch bản của ${s.symbol} ${s.timeframe}, không khớp ${symbol} ${timeframe}.` });
+      if (s.symbol !== symbol || s.timeframe !== timeframe) upd({ status: "error", error: tr("ui.analysis.analysisDock.mayChuTraKich", { symbol: s.symbol, timeframe: s.timeframe, symbol2: symbol, timeframe2: timeframe }) });
       else upd({ status: "ok", scenario: s });
     }, (e) => { if (!pending) return; pending = false; upd({ status: "error", error: friendly(e).message }); });
     return () => { if (!pending) return; pending = false; asked.current = null; ac.abort(); setMsgs((m) => m.filter((x) => x.id !== id)); };
@@ -73,48 +74,48 @@ export function AnalysisDock(p: AnalysisDockProps) {
     setChecking(true); setFillNote(null);
     try {
       const fresh = await fetcherRef.current(symbol, timeframe, new AbortController().signal), now = live.current;
-      if (now.symbol !== symbol || now.timeframe !== timeframe) { setFillNote({ ok: false, text: "Bạn đã đổi mã hoặc khung trong lúc kiểm lại, chưa điền gì." }); return; }
+      if (now.symbol !== symbol || now.timeframe !== timeframe) { setFillNote({ ok: false, text: tr("ui.analysis.analysisDock.banDaDoiMa") }); return; }
       if (fresh.input_hash !== shown.input_hash) {
         setMsgs((m) => [...m, { id: ++seq.current, symbol, tf: timeframe, nonce, status: "ok" as const, scenario: fresh }].slice(-8));
-        setFillNote({ ok: false, text: "Kịch bản vừa thay đổi so với câu trả lời đang xem, chưa điền gì. Đã thêm câu trả lời mới, xem lại rồi bấm điền." });
+        setFillNote({ ok: false, text: tr("ui.analysis.analysisDock.kichBanVuaThay") });
         return;
       }
       const r = checkFill(fresh, { symbol: now.symbol, timeframe: now.timeframe, lastPrice: now.lastPrice, priceStale: now.priceStale, tick: now.tick, band: now.band });
-      if (!r.ok) { setFillNote({ ok: false, text: `Không điền phiếu: ${r.reason}` }); return; }
+      if (!r.ok) { setFillNote({ ok: false, text: tr("ui.analysis.analysisDock.khongDienPhieu", { reason: r.reason }) }); return; }
       onFill?.(r.fill);
-      setFillNote({ ok: true, text: `Đã điền phiếu (${r.fill.side === "buy" ? "mua" : "bán"}, giá ${r.fill.price}, SL ${r.fill.sl}, TP ${r.fill.tp}). Bạn kiểm tra rồi tự bấm gửi.` });
-    } catch (e) { setFillNote({ ok: false, text: `Không kiểm lại được kịch bản: ${friendly(e).message}` }); } finally { setChecking(false); }
+      setFillNote({ ok: true, text: tr("ui.analysis.analysisDock.daDienPhieuGia", { p1: r.fill.side === "buy" ? tr("ui.analysis.analysisDock.mua") : tr("ui.analysis.analysisDock.ban"), price: r.fill.price, sl: r.fill.sl, tp: r.fill.tp }) });
+    } catch (e) { setFillNote({ ok: false, text: tr("ui.analysis.analysisDock.khongKiemLaiDuoc", { message: friendly(e).message }) }); } finally { setChecking(false); }
   }, [current, symbol, timeframe, nonce, onFill]);
 
   const idea = current?.scenario?.idea;
   return (
     <>
       {!open && !p.hideLauncher && (
-        <Button variant="outline" size="sm" className={cn("absolute bottom-2 right-2 z-20 shadow", p.className)} onClick={() => setOpen(true)} aria-label="Mở phân tích"><BarChart3 className="size-4" aria-hidden />Phân tích</Button>
+        <Button variant="outline" size="sm" className={cn("absolute bottom-2 right-2 z-20 shadow", p.className)} onClick={() => setOpen(true)} aria-label={tr("ui.analysis.analysisDock.moPhanTich")}><BarChart3 className="size-4" aria-hidden />{tr("ui.analysis.analysisDock.phanTich")}</Button>
       )}
       {open && (
-        <aside aria-label="Phân tích kịch bản" data-testid="analysis-dock" onKeyDown={(e) => { if (e.key === "Escape") setOpen(false); }}
+        <aside aria-label={tr("ui.analysis.analysisDock.phanTichKichBan")} data-testid="analysis-dock" onKeyDown={(e) => { if (e.key === "Escape") setOpen(false); }}
           className={cn("absolute inset-x-0 bottom-0 z-30 max-sm:fixed max-sm:bottom-[calc(3.5rem+env(safe-area-inset-bottom))] max-sm:z-40 flex max-h-[80%] flex-col border border-line bg-bg text-xs shadow-lg max-sm:rounded-t-lg sm:inset-x-auto sm:bottom-2 sm:left-2 sm:top-2 sm:max-h-none sm:w-[380px] sm:rounded-lg", p.className)}>
           <header className="flex shrink-0 items-center gap-2 border-b border-line px-3 py-2">
-            <h2 className="whitespace-nowrap text-sm font-semibold">Phân tích</h2>
+            <h2 className="whitespace-nowrap text-sm font-semibold">{tr("ui.analysis.analysisDock.phanTich")}</h2>
             <Badge data-testid="ctx-chip">{symbol} · {timeframe}</Badge>
             <span className="ml-auto flex items-center gap-1">
-              <Button variant="ghost" size="sm" className="min-h-11 whitespace-nowrap px-2 md:min-h-8" onClick={() => setNonce((n) => n + 1)} disabled={last?.status === "loading" && last.nonce === nonce}><RefreshCw className="size-3.5" aria-hidden />Phân tích lại</Button>
-              <Button variant="ghost" size="icon" className="min-h-11 md:min-h-8 md:min-w-8" onClick={() => setOpen(false)} aria-label="Đóng phân tích"><X className="size-4" aria-hidden /></Button>
+              <Button variant="ghost" size="sm" className="min-h-11 whitespace-nowrap px-2 md:min-h-8" onClick={() => setNonce((n) => n + 1)} disabled={last?.status === "loading" && last.nonce === nonce}><RefreshCw className="size-3.5" aria-hidden />{tr("ui.analysis.analysisDock.phanTichLai")}</Button>
+              <Button variant="ghost" size="icon" className="min-h-11 md:min-h-8 md:min-w-8" onClick={() => setOpen(false)} aria-label={tr("ui.analysis.analysisDock.dongPhanTich")}><X className="size-4" aria-hidden /></Button>
             </span>
           </header>
-          <p data-testid="ctx-row" className="shrink-0 border-b border-line px-3 py-1 text-[11px] text-muted">Ngữ cảnh: {symbol} · {timeframe}{p.lastPrice ? ` · giá ${p.lastPrice}` : ""}{p.dataLabel ? ` · ${p.dataLabel}` : ""}</p>
+          <p data-testid="ctx-row" className="shrink-0 border-b border-line px-3 py-1 text-[11px] text-muted">{tr("ui.analysis.analysisDock.nguCanh", { symbol, timeframe })}{p.lastPrice ? tr("ui.analysis.analysisDock.gia", { lastPrice: p.lastPrice }) : ""}{p.dataLabel ? ` · ${p.dataLabel}` : ""}</p>
           <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3" aria-live="polite">
             {msgs.map((m) => <MsgView key={m.id} m={m} stale={!(m.symbol === symbol && m.tf === timeframe)} dim={m !== last} />)}
           </div>
           <footer className="shrink-0 space-y-2 border-t border-line p-3">
             <button role="switch" aria-checked={show} onClick={() => setShow((v) => !v)} disabled={!canDraw} className="flex min-h-11 w-full items-center gap-2 text-left disabled:opacity-50 md:min-h-8">
               <span aria-hidden className={cn("inline-flex h-4 w-7 shrink-0 items-center rounded-full p-0.5 transition-colors", show ? "bg-brand" : "bg-line")}><span className={cn("size-3 rounded-full bg-fg transition-transform", show && "translate-x-3")} /></span>
-              {SWITCH_LABEL}
+              {switchLabel()}
             </button>
             <div>
-              <Button variant="outline" size="sm" className="w-full" onClick={() => void refill()} loading={checking} disabled={!idea || !current || !onFill} aria-describedby="fill-note">Điền phiếu lệnh</Button>
-              <p id="fill-note" className="mt-1 text-[11px] text-muted">{FILL_NOTE}{!idea && current?.status === "ok" ? ". Chưa có vùng tham khảo để điền." : ""}</p>
+              <Button variant="outline" size="sm" className="w-full" onClick={() => void refill()} loading={checking} disabled={!idea || !current || !onFill} aria-describedby="fill-note">{tr("ui.analysis.analysisDock.dienPhieuLenh")}</Button>
+              <p id="fill-note" className="mt-1 text-[11px] text-muted">{fillNoteText()}{!idea && current?.status === "ok" ? tr("ui.analysis.analysisDock.chuaCoVungTham") : ""}</p>
               {fillNote && <p role="status" data-testid="fill-note" className={cn("mt-1 rounded-sm border px-2 py-1", fillNote.ok ? "border-up text-up" : "border-ref text-ref")}>{fillNote.text}</p>}
             </div>
           </footer>
@@ -127,10 +128,10 @@ export function AnalysisDock(p: AnalysisDockProps) {
 function MsgView({ m, stale, dim }: { m: Msg; stale: boolean; dim: boolean }) {
   const at = m.scenario ? fmtUtc(m.scenario.as_of) : null;
   return (
-    <article aria-label={`Câu trả lời ${m.symbol} ${m.tf}`} data-testid="answer" data-symbol={m.symbol} data-tf={m.tf} className={cn("rounded-md border border-line p-2", dim && "opacity-60")}>
-      <p className="mb-1 flex flex-wrap items-center gap-1 text-[11px] text-muted"><Badge tone="brand">{m.symbol} · {m.tf}</Badge>{at && <span>nến đóng {at}</span>}{stale && <Badge tone="warn">Câu cũ, không còn là ngữ cảnh hiện tại</Badge>}</p>
-      {m.status === "loading" && <p role="status">Đang phân tích {m.symbol} {m.tf}...</p>}
-      {m.status === "error" && <p role="alert" className="text-down">Không phân tích được: {m.error}</p>}
+    <article aria-label={tr("ui.analysis.analysisDock.cauTraLoi", { symbol: m.symbol, tf: m.tf })} data-testid="answer" data-symbol={m.symbol} data-tf={m.tf} className={cn("rounded-md border border-line p-2", dim && "opacity-60")}>
+      <p className="mb-1 flex flex-wrap items-center gap-1 text-[11px] text-muted"><Badge tone="brand">{m.symbol} · {m.tf}</Badge>{at && <span>{tr("ui.analysis.analysisDock.nenDong", { at })}</span>}{stale && <Badge tone="warn">{tr("ui.analysis.analysisDock.cauCuKhongCon")}</Badge>}</p>
+      {m.status === "loading" && <p role="status">{tr("ui.analysis.analysisDock.dangPhanTich", { symbol: m.symbol, tf: m.tf })}</p>}
+      {m.status === "error" && <p role="alert" className="text-down">{tr("ui.analysis.analysisDock.khongPhanTichDuoc", { error: m.error })}</p>}
       {m.status === "ok" && m.scenario && buildAnswer(m.scenario).map((b, i) => <BlockView key={i} b={b} />)}
     </article>
   );

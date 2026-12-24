@@ -16,13 +16,14 @@ import { DrawingTools } from "./drawings/drawing-tools";
 import { drawingsKey } from "./drawings/store";
 import { Legend } from "./legend";
 import { PositionTags, type PosTag } from "./position-tags";
+import { intlLocale, tr } from "@/i18n/runtime";
 
 export interface Level { price: string; kind: "entry" | "sl" | "tp"; side?: "buy" | "sell"; qty?: string }
 const T = (n: number) => n as UTCTimestamp;
 /** Nhãn ngay trên đường: có hướng, khối lượng và GIÁ (giống đường vị thế của TradingView), không chỉ chữ "Vào" (giá chỉ nằm ở trục thì khó đọc). */
 const levelTitle = (l: Level, dec: number) => {
   const px = fmtNumber(l.price, dec);
-  return l.kind === "entry" ? `${l.side === "sell" ? "Short" : l.side === "buy" ? "Long" : "Vào"}${l.qty ? ` ${Number(l.qty).toLocaleString("vi-VN", { maximumFractionDigits: 8 })}` : ""} · ${px}` : `${l.kind === "sl" ? "SL" : "TP"} ${px}`;
+  return l.kind === "entry" ? `${l.side === "sell" ? "Short" : l.side === "buy" ? "Long" : tr("ui.trade.chart.priceChart.vao")}${l.qty ? ` ${Number(l.qty).toLocaleString(intlLocale(), { maximumFractionDigits: 8 })}` : ""} · ${px}` : `${l.kind === "sl" ? "SL" : "TP"} ${px}`;
 };
 type Pt = { time: UTCTimestamp; value: number; color?: string };
 
@@ -187,14 +188,14 @@ export function PriceChart({ symbol, tf, userId, decimals, tick, prefs, onPrefs,
       {drawingTarget && !hideTools && <DrawingTools key={drawingScope} {...drawingTarget} storageKey={drawingScope} ready={status === "ready"} decimals={decimals} tick={Number(tick) || 10 ** -decimals} intervalSec={TF_SECONDS[tf]} getBars={getBars} order={order} />}
       {drawingTarget && <DraftLines {...drawingTarget} link={order} />}
       <div className="relative min-h-0 min-w-0 flex-1">
-      <div ref={box} data-testid="chart" data-count={snap.bars.length} role="img" aria-label={`Biểu đồ nến ${symbol} khung ${tf}`} className="absolute inset-0" />
+      <div ref={box} data-testid="chart" data-count={snap.bars.length} role="img" aria-label={tr("ui.trade.chart.priceChart.label", { symbol, tf })} className="absolute inset-0" />
       {drawingTarget && tags && onClosePos && <PositionTags chart={drawingTarget.chart} series={drawingTarget.series} tags={tags} decimals={decimals} onClose={onClosePos} />}
       <Legend bars={snap.bars} computed={snap.computed} hover={hover} layout={layout} decimals={decimals} prefs={prefs} onPrefs={onPrefs} onOpenPanel={onOpenPanel} />
       <div className="absolute bottom-9 right-14 z-10 flex gap-1">
-        <button onClick={autoScale} className="min-h-11 rounded-md border border-line bg-bg/90 px-2 text-xs hover:bg-brand-soft md:min-h-8">Tự co giãn</button>
-        {away && <button onClick={toLatest} className="min-h-11 rounded-md border border-brand bg-bg/90 px-2 text-xs font-medium text-brand-text hover:bg-brand-soft md:min-h-8">Về nến mới nhất</button>}
+        <button onClick={autoScale} className="min-h-11 rounded-md border border-line bg-bg/90 px-2 text-xs hover:bg-brand-soft md:min-h-8">{tr("ui.trade.chart.priceChart.autoScale")}</button>
+        {away && <button onClick={toLatest} className="min-h-11 rounded-md border border-brand bg-bg/90 px-2 text-xs font-medium text-brand-text hover:bg-brand-soft md:min-h-8">{tr("ui.trade.chart.priceChart.toLatest")}</button>}
       </div>
-      {status !== "ready" && <p role={status === "error" ? "alert" : "status"} className="absolute inset-0 z-20 flex items-center justify-center bg-bg/80 text-sm text-muted">{status === "error" ? "Không tải được dữ liệu nến." : "Đang tải nến…"}</p>}
+      {status !== "ready" && <p role={status === "error" ? "alert" : "status"} className="absolute inset-0 z-20 flex items-center justify-center bg-bg/80 text-sm text-muted">{status === "error" ? tr("ui.trade.chart.priceChart.loadError") : tr("ui.trade.chart.priceChart.loading")}</p>}
       </div>
     </div>
   );

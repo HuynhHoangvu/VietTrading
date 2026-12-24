@@ -9,8 +9,17 @@ const EXPECT: Record<Capability, string> = {
   "queue.view": "--XXXX", "funding.view": "-XXXXX", "funding.decide": "---XXX", "funding.decide_large": "----XX",
   "orders.view": "-XXXXX", "risk.view": "---XXX", "risk.intervene": "---XXX", "pricefeed.view": "--XXXX",
   "ib.view": "-X--XX", "ib.edit": "-----X", "commissions.view": "-X--XX", "reports.view": "-X-XXX", "audit.view": "---XXX",
-  "users.manage": "-----X", "catalog.view": "---XXX", "catalog.edit": "-----X",
+  "users.manage": "-----X", "catalog.view": "---XXX", "catalog.edit": "---XXX",
   "policy.view": "---XXX", "policy.edit": "-----X", "payouts.manage": "----XX",
+  "org.view": "----XX", "org.manage": "-----X",
+  "pipeline.view": "--X-XX", "pipeline.edit": "--X-XX", "pipeline.assign": "----XX",
+  "catalog.approve": "----XX", "risk.limits.view": "---XXX", "risk.limits.edit": "---XXX",
+  "partner.apply": "X-----", "partner.view": "----XX", "partner.decide": "----XX",
+  "ledger.view": "----XX", "ledger.adjust.request": "----XX", "ledger.adjust.decide": "----XX",
+  "outbox.view": "----XX", "outbox.manage": "-----X",
+  "portal.kyc.submit": "X-----", "portal.tickets.create": "X-----", "kyc.review": "----XX", "compliance.cases.view": "----XX", "compliance.cases.manage": "----XX",
+  "support.tickets.view": "--X-XX", "support.tickets.reply": "--X-XX", "support.tickets.assign": "----XX",
+  "commission.plans.view": "----XX", "commission.plans.edit": "----XX", "commission.plans.activate": "----XX", "commission.entries.review": "----XX",
 };
 
 describe("ma trận quyền", () => {

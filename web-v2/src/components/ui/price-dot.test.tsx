@@ -1,7 +1,7 @@
 import { act, render, renderHook, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { dataState, STALE_MS, type Quote } from "@/lib/feed/hooks";
-import { priceUnavailable, PRICE_UNAVAILABLE_MSG } from "@/lib/trading/ticket";
+import { priceUnavailable, priceUnavailableMsg } from "@/lib/trading/ticket";
 import { PriceDot, ReconnectNote, useLongOffline } from "./price-dot";
 
 beforeEach(() => { vi.useFakeTimers(); });
@@ -26,7 +26,7 @@ describe("priceUnavailable: lệnh thị trường cần giá mới", () => {
     expect(priceUnavailable("market", "offline")).toBe(true);
     expect(priceUnavailable("limit", "stale")).toBe(false);
   });
-  it("câu thông báo trung tính, không có chữ cảnh báo chậm/cũ", () => expect(PRICE_UNAVAILABLE_MSG).toBe("Chưa có giá mới, vui lòng thử lại sau vài giây."));
+  it("câu thông báo trung tính, không có chữ cảnh báo chậm/cũ", () => expect(priceUnavailableMsg()).toBe("Chưa có giá mới, vui lòng thử lại sau vài giây."));
 });
 
 describe("PriceDot", () => {

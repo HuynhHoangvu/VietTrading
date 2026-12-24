@@ -2,6 +2,7 @@
 // sự kiện: contracts/events.schema.json (tick.ts là mili giây, candle.time là giây).
 import { GATEWAY_WS_URL, MOCK_ENABLED } from "@/lib/config";
 import { getToken, refresh } from "@/lib/auth/session";
+import { tr } from "@/i18n/runtime";
 
 export type Tick = { v: 1; type: "tick"; symbol: string; ts: number; bid: string; ask: string; last: string; stale?: boolean; status?: string; as_of?: number; max_age_ms?: number };
 export type CandleEvent = { v: 1; type: "candle"; symbol: string; timeframe: string; time: number; open: string; high: string; low: string; close: string; volume: string; closed: boolean };
@@ -95,7 +96,7 @@ export class Feed {
   private startMock() {
     this.set("open");
     this.mockTimer ??= setInterval(async () => {
-      const { stepLive, quote } = await (process.env.NEXT_PUBLIC_API_MOCK === "1" ? import("@/lib/api/mock/data") : Promise.reject(new Error("Dữ liệu giả đang tắt")));
+      const { stepLive, quote } = await (process.env.NEXT_PUBLIC_API_MOCK === "1" ? import("@/lib/api/mock/data") : Promise.reject(new Error(tr("ui.feed.feed.duLieuGiaDang"))));
       for (const ch of this.subs.keys()) {
         if (!ch.startsWith("tick:")) continue;
         const symbol = ch.slice(5);

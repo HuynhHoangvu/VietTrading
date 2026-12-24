@@ -10,11 +10,13 @@ import { useQuotes } from "@/lib/feed/hooks";
 import { fmtNumber } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { livePnl, usePositionCloser } from "../tables";
+import { intlLocale } from "@/i18n/runtime";
+import { tr } from "@/i18n/runtime";
 
 type Position = components["schemas"]["Position"];
 
 /** Máy chủ trả "0.01000000": bỏ số 0 thừa và viết theo kiểu Việt Nam. */
-const qtyText = (q: string) => new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 8 }).format(Number(q));
+const qtyText = (q: string) => new Intl.NumberFormat(intlLocale(), { maximumFractionDigits: 8 }).format(Number(q));
 
 /** Vị thế mở dạng thẻ; đóng phải xác nhận trong ngăn trượt (tránh chạm nhầm). */
 export function MobilePositions() {
@@ -25,9 +27,9 @@ export function MobilePositions() {
   const { doClose, closingId } = usePositionCloser();
   const [ask, setAsk] = useState<Position | null>(null);
   const insOf = (s: string) => ins.data?.find((i) => i.symbol === s);
-  if (q.isPending) return <p className="p-4 text-center text-sm text-muted">Đang tải vị thế…</p>;
-  if (q.isError) return <div className="p-4 text-center text-sm"><p className="mb-2 text-down">Không tải được vị thế.</p><Button variant="outline" onClick={() => void q.refetch()}>Thử lại</Button></div>;
-  if (!rows.length) return <p className="p-4 text-center text-sm text-muted">Chưa có vị thế mở.</p>;
+  if (q.isPending) return <p className="p-4 text-center text-sm text-muted">{tr("ui.trade.mobile.positions.dangTaiViThe")}</p>;
+  if (q.isError) return <div className="p-4 text-center text-sm"><p className="mb-2 text-down">{tr("ui.trade.mobile.positions.khongTaiDuocVi")}</p><Button variant="outline" onClick={() => void q.refetch()}>{tr("ui.trade.mobile.positions.thuLai")}</Button></div>;
+  if (!rows.length) return <p className="p-4 text-center text-sm text-muted">{tr("ui.trade.mobile.positions.chuaCoViThe")}</p>;
   const pnlOf = (p: Position) => livePnl(p, insOf(p.symbol)?.contract_size, quotes[p.symbol]).pnl;
   return (
     <>
@@ -41,22 +43,22 @@ export function MobilePositions() {
                 <p className={cn("text-base font-semibold tabular-nums", pnlClass(pnl))}>{pnl ? signed(pnl) : "—"}</p>
               </div>
               <dl className="grid grid-cols-3 gap-2 text-xs">
-                <div><dt className="text-muted">Khối lượng</dt><dd className="tabular-nums">{qtyText(p.qty)} HĐ</dd></div>
-                <div><dt className="text-muted">Giá vào</dt><dd className="tabular-nums">{fmtNumber(p.entry_price, dp)}</dd></div>
+                <div><dt className="text-muted">{tr("ui.trade.mobile.positions.khoiLuong")}</dt><dd className="tabular-nums">{tr("ui.trade.mobile.positions.hd", { p1: qtyText(p.qty) })}</dd></div>
+                <div><dt className="text-muted">{tr("ui.trade.mobile.positions.giaVao")}</dt><dd className="tabular-nums">{fmtNumber(p.entry_price, dp)}</dd></div>
                 <div><dt className="text-muted">SL / TP</dt><dd className="truncate tabular-nums">{p.sl ? fmtNumber(p.sl, dp) : "—"} / {p.tp ? fmtNumber(p.tp, dp) : "—"}</dd></div>
               </dl>
-              <Button variant="outline" className="min-h-11 w-full" loading={closingId === p.id} aria-label={`Đóng vị thế ${p.symbol} #${p.id}`} onClick={() => setAsk(p)}>Đóng</Button>
+              <Button variant="outline" className="min-h-11 w-full" loading={closingId === p.id} aria-label={tr("ui.trade.mobile.positions.dongViThe", { symbol: p.symbol, id: p.id })} onClick={() => setAsk(p)}>{tr("ui.trade.mobile.positions.dong")}</Button>
             </li>
           );
         })}
       </ul>
       <Dialog open={ask !== null} onOpenChange={(o) => { if (!o) setAsk(null); }}>
         {ask && (
-          <DialogContent title={`Đóng vị thế ${ask.symbol}`} description="Đóng toàn bộ tại giá thị trường hiện tại. Không hoàn tác được." side="bottom">
-            <p className="mb-3 flex justify-between text-sm"><span>{ask.side === "buy" ? "Long" : "Short"} {qtyText(ask.qty)} HĐ</span><span className={cn("font-semibold tabular-nums", pnlClass(pnlOf(ask)))}>{pnlOf(ask) ? signed(pnlOf(ask)!) : "—"}</span></p>
+          <DialogContent title={tr("ui.trade.mobile.positions.dongViThe2", { symbol: ask.symbol })} description={tr("ui.trade.mobile.positions.dongToanBoTai")} side="bottom">
+            <p className="mb-3 flex justify-between text-sm"><span>{ask.side === "buy" ? "Long" : "Short"} {tr("ui.trade.mobile.positions.hd", { p1: qtyText(ask.qty) })}</span><span className={cn("font-semibold tabular-nums", pnlClass(pnlOf(ask)))}>{pnlOf(ask) ? signed(pnlOf(ask)!) : "—"}</span></p>
             <div className="grid grid-cols-2 gap-2">
-              <DialogClose asChild><Button variant="outline" className="min-h-11">Huỷ</Button></DialogClose>
-              <Button className="min-h-11" onClick={() => { doClose(ask); setAsk(null); }}>Xác nhận đóng</Button>
+              <DialogClose asChild><Button variant="outline" className="min-h-11">{tr("ui.trade.mobile.positions.huy")}</Button></DialogClose>
+              <Button className="min-h-11" onClick={() => { doClose(ask); setAsk(null); }}>{tr("ui.trade.mobile.positions.xacNhanDong")}</Button>
             </div>
           </DialogContent>
         )}

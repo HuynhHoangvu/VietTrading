@@ -13,8 +13,9 @@ import { useApprovePeriod, useCancelPeriod, useCreatePeriod, usePeriod, usePerio
 import { fmtDateTime, fmtMoney, fmtNumber } from "@/lib/format";
 import { useAccount } from "@/lib/account";
 import { Pager, StaffPage, Stat } from "./shared";
+import { tr } from "@/i18n/runtime";
 
-const STATUS: Record<CommissionPeriod["status"], [string, "warn" | "up" | "neutral"]> = { pending: ["Chờ duyệt", "warn"], paid: ["Đã chi trả", "up"], cancelled: ["Đã hủy", "neutral"] };
+const STATUS: Record<CommissionPeriod["status"], [string, "warn" | "up" | "neutral"]> = { pending: ["ui.staff.payouts.status.pending", "warn"], paid: ["ui.staff.payouts.status.paid", "up"], cancelled: ["ui.staff.payouts.status.cancelled", "neutral"] };
 const today = () => new Date().toISOString().slice(0, 10);
 const monthStart = () => `${today().slice(0, 8)}01`;
 
@@ -22,23 +23,23 @@ export function Payouts() {
   const [page, setPage] = useState(1), [open, setOpen] = useState<number | null>(null);
   const q = usePeriods(page);
   return (
-    <StaffPage title="Chi trả hoa hồng IB" hint="Hoa hồng được ghi nhận khi khách đóng lệnh (không tính tài khoản demo, không vượt phí thực thu). Một người chốt kỳ, một người khác duyệt thì mới ghi sổ vào ví IB." actions={<CreatePeriod />}>
+    <StaffPage title={tr("ui.staff.payouts.chiTraHoaHong")} hint={tr("ui.staff.payouts.hoaHongDuocGhi")} actions={<CreatePeriod />}>
       <div className="grid gap-3 sm:grid-cols-3">
-        <Stat label="Đã ghi nhận, chưa chốt kỳ" value={q.data ? fmtMoney(q.data.unassigned_amount) : "…"} sub={q.data ? `${q.data.unassigned_count} dòng hoa hồng` : undefined} tone={q.data && q.data.unassigned_count > 0 ? "warn" : undefined} />
-        <Stat label="Kỳ đang chờ duyệt" value={q.data ? q.data.items.filter((p) => p.status === "pending").length : "…"} />
-        <Stat label="Tổng đã chi trả (trang này)" value={q.data ? fmtMoney(q.data.items.filter((p) => p.status === "paid").reduce((a, p) => a + Number(p.total_amount), 0).toFixed(2)) : "…"} tone="up" />
+        <Stat label={tr("ui.staff.payouts.daGhiNhanChua")} value={q.data ? fmtMoney(q.data.unassigned_amount) : "…"} sub={q.data ? tr("ui.staff.payouts.dongHoaHong", { unassigned_count: q.data.unassigned_count }) : undefined} tone={q.data && q.data.unassigned_count > 0 ? "warn" : undefined} />
+        <Stat label={tr("ui.staff.payouts.kyDangChoDuyet")} value={q.data ? q.data.items.filter((p) => p.status === "pending").length : "…"} />
+        <Stat label={tr("ui.staff.payouts.tongDaChiTra")} value={q.data ? fmtMoney(q.data.items.filter((p) => p.status === "paid").reduce((a, p) => a + Number(p.total_amount), 0).toFixed(2)) : "…"} tone="up" />
       </div>
       <Card>
-        <QueryView q={q} rows={4} empty={{ when: (d) => d.items.length === 0, title: "Chưa có kỳ chi trả nào", hint: "Bấm Chốt kỳ để gom hoa hồng đã ghi nhận trong một khoảng ngày." }} render={(d) => (
+        <QueryView q={q} rows={4} empty={{ when: (d) => d.items.length === 0, title: tr("ui.staff.payouts.chuaCoKyChi"), hint: tr("ui.staff.payouts.bamChotKyDe") }} render={(d) => (
           <div className="space-y-3">
-            <DataTable caption="Các kỳ chi trả hoa hồng" rowKey={(p) => p.id} rows={d.items} cols={[
-              { key: "id", label: "Kỳ", primary: true, render: (p) => <button className="font-medium text-brand-text hover:underline" onClick={() => setOpen(p.id)}>#{p.id} · {p.from} đến {p.to}</button> },
-              { key: "total", label: "Tổng", align: "right", render: (p) => <span className="font-semibold tabular-nums">{fmtMoney(p.total_amount)}</span> },
-              { key: "ib", label: "Số IB", align: "right", render: (p) => p.ib_count },
-              { key: "st", label: "Trạng thái", render: (p) => <Badge tone={STATUS[p.status][1]}>{STATUS[p.status][0]}</Badge> },
-              { key: "by", label: "Chốt bởi", render: (p) => <span className="text-muted">{p.created_by_name}</span>, hideCard: true },
-              { key: "dec", label: "Duyệt bởi", render: (p) => p.decided_by_name ? <span className="text-muted">{p.decided_by_name} · {fmtDateTime(p.decided_at ?? "")}</span> : <span className="text-muted">—</span>, hideCard: true },
-              { key: "act", label: "", align: "right", render: (p) => <Button variant="outline" size="sm" onClick={() => setOpen(p.id)}>{p.status === "pending" ? "Xem và duyệt" : "Chi tiết"}</Button> },
+            <DataTable caption={tr("ui.staff.payouts.cacKyChiTra")} rowKey={(p) => p.id} rows={d.items} cols={[
+              { key: "id", label: tr("ui.staff.payouts.ky"), primary: true, render: (p) => <button className="font-medium text-brand-text hover:underline" onClick={() => setOpen(p.id)}>{tr("ui.staff.payouts.den", { id: p.id, from: p.from, to: p.to })}</button> },
+              { key: "total", label: tr("ui.staff.payouts.tong"), align: "right", render: (p) => <span className="font-semibold tabular-nums">{fmtMoney(p.total_amount)}</span> },
+              { key: "ib", label: tr("ui.staff.payouts.soIb"), align: "right", render: (p) => p.ib_count },
+              { key: "st", label: tr("ui.staff.payouts.trangThai"), render: (p) => <Badge tone={STATUS[p.status][1]}>{tr(STATUS[p.status][0])}</Badge> },
+              { key: "by", label: tr("ui.staff.payouts.chotBoi"), render: (p) => <span className="text-muted">{p.created_by_name}</span>, hideCard: true },
+              { key: "dec", label: tr("ui.staff.payouts.duyetBoi"), render: (p) => p.decided_by_name ? <span className="text-muted">{p.decided_by_name} · {fmtDateTime(p.decided_at ?? "")}</span> : <span className="text-muted">—</span>, hideCard: true },
+              { key: "act", label: "", align: "right", render: (p) => <Button variant="outline" size="sm" onClick={() => setOpen(p.id)}>{p.status === "pending" ? tr("ui.staff.payouts.xemVaDuyet") : tr("ui.staff.payouts.chiTiet")}</Button> },
             ]} />
             <Pager page={d.page} total={d.total} size={d.page_size} onPage={setPage} />
           </div>
@@ -53,19 +54,19 @@ function CreatePeriod() {
   const m = useCreatePeriod(), toast = useToast();
   const [open, setOpen] = useState(false), [from, setFrom] = useState(monthStart()), [to, setTo] = useState(today()), [err, setErr] = useState<string | null>(null);
   const go = () => m.mutate({ from, to }, {
-    onSuccess: (p) => { toast({ title: `Đã chốt kỳ #${p.id}`, description: "Cần một người khác duyệt để ghi sổ vào ví IB." }); setOpen(false); setErr(null); },
+    onSuccess: (p) => { toast({ title: tr("ui.staff.payouts.daChotKy", { id: p.id }), description: tr("ui.staff.payouts.canMotNguoiKhac") }); setOpen(false); setErr(null); },
     onError: (e) => setErr(friendly(e).message),
   });
   return (
     <Dialog open={open} onOpenChange={(o) => { setOpen(o); setErr(null); }}>
-      <Button onClick={() => setOpen(true)}>Chốt kỳ</Button>
-      <DialogContent title="Chốt kỳ chi trả" description="Gom mọi hoa hồng đã ghi nhận, chưa chốt, phát sinh trong khoảng ngày (giờ UTC). Chốt xong chưa trả tiền, cần người khác duyệt.">
+      <Button onClick={() => setOpen(true)}>{tr("ui.staff.payouts.chotKy")}</Button>
+      <DialogContent title={tr("ui.staff.payouts.chotKyChiTra")} description={tr("ui.staff.payouts.gomMoiHoaHong")}>
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="Từ ngày" htmlFor="pp-from"><Input id="pp-from" type="date" value={from} max={to} onChange={(e) => setFrom(e.target.value)} /></Field>
-          <Field label="Đến ngày" htmlFor="pp-to"><Input id="pp-to" type="date" value={to} min={from} max={today()} onChange={(e) => setTo(e.target.value)} /></Field>
+          <Field label={tr("ui.staff.payouts.tuNgay")} htmlFor="pp-from"><Input id="pp-from" type="date" value={from} max={to} onChange={(e) => setFrom(e.target.value)} /></Field>
+          <Field label={tr("ui.staff.payouts.denNgay")} htmlFor="pp-to"><Input id="pp-to" type="date" value={to} min={from} max={today()} onChange={(e) => setTo(e.target.value)} /></Field>
         </div>
         {err && <p role="alert" className="mt-2 text-sm text-down">{err}</p>}
-        <div className="mt-4 flex justify-end gap-2"><DialogClose asChild><Button variant="outline">Huỷ</Button></DialogClose><Button loading={m.isPending} onClick={go}>Chốt kỳ</Button></div>
+        <div className="mt-4 flex justify-end gap-2"><DialogClose asChild><Button variant="outline">{tr("ui.staff.payouts.huy")}</Button></DialogClose><Button loading={m.isPending} onClick={go}>{tr("ui.staff.payouts.chotKy")}</Button></div>
       </DialogContent>
     </Dialog>
   );
@@ -78,21 +79,21 @@ function PeriodDetail({ id, onClose }: { id: number | null; onClose: () => void 
   const run = (fn: typeof approve | typeof cancel, ok: string) => { setErr(null); fn.mutate(id!, { onSuccess: () => { toast({ title: ok }); onClose(); }, onError: (e) => setErr(friendly(e).message) }); };
   return (
     <Dialog open={id != null} onOpenChange={(o) => { if (!o) { onClose(); setErr(null); } }}>
-      <DialogContent title={p ? `Kỳ #${p.id}: ${p.from} đến ${p.to}` : "Kỳ chi trả"} description={p ? `${STATUS[p.status][0]} · tổng ${fmtMoney(p.total_amount)} cho ${p.ib_count} IB` : undefined}>
+      <DialogContent title={p ? tr("ui.staff.payouts.kyDen", { id: p.id, from: p.from, to: p.to }) : tr("ui.staff.payouts.kyChiTra")} description={p ? tr("ui.staff.payouts.tongChoIb", { p1: tr(STATUS[p.status][0]), p2: fmtMoney(p.total_amount), ib_count: p.ib_count }) : undefined}>
         <QueryView q={q} rows={3} render={(d) => (
           <div className="space-y-3">
-            <DataTable caption="Chi tiết theo IB" rowKey={(l) => l.ib_user_id} rows={d.lines ?? []} cols={[
+            <DataTable caption={tr("ui.staff.payouts.chiTietTheoIb")} rowKey={(l) => l.ib_user_id} rows={d.lines ?? []} cols={[
               { key: "n", label: "IB", primary: true, render: (l) => <span className="font-medium">{l.full_name}</span> },
-              { key: "t", label: "Lệnh", align: "right", render: (l) => l.trades },
+              { key: "t", label: tr("ui.staff.payouts.lenh"), align: "right", render: (l) => l.trades },
               { key: "l", label: "Lot", align: "right", render: (l) => fmtNumber(l.lots, 2) },
-              { key: "a", label: "Hoa hồng", align: "right", render: (l) => <span className="font-semibold tabular-nums">{fmtMoney(l.amount)}</span> },
+              { key: "a", label: tr("ui.staff.payouts.hoaHong"), align: "right", render: (l) => <span className="font-semibold tabular-nums">{fmtMoney(l.amount)}</span> },
             ]} />
-            {mine && <p className="text-sm text-muted">Bạn là người chốt kỳ này nên không tự duyệt được. Hãy nhờ quản lý hoặc quản trị khác.</p>}
+            {mine && <p className="text-sm text-muted">{tr("ui.staff.payouts.banLaNguoiChot")}</p>}
             {err && <p role="alert" className="text-sm text-down">{err}</p>}
             {d.status === "pending" && (
               <div className="flex justify-end gap-2">
-                <Button variant="outline" loading={cancel.isPending} onClick={() => run(cancel, "Đã hủy kỳ")}>Hủy kỳ</Button>
-                <Button loading={approve.isPending} disabled={mine} title={mine ? "Không tự duyệt kỳ do chính mình chốt" : undefined} onClick={() => run(approve, "Đã duyệt và ghi sổ vào ví IB")}>Duyệt và chi trả</Button>
+                <Button variant="outline" loading={cancel.isPending} onClick={() => run(cancel, tr("ui.staff.payouts.daHuyKy"))}>{tr("ui.staff.payouts.huyKy")}</Button>
+                <Button loading={approve.isPending} disabled={mine} title={mine ? tr("ui.staff.payouts.khongTuDuyetKy") : undefined} onClick={() => run(approve, tr("ui.staff.payouts.daDuyetVaGhi"))}>{tr("ui.staff.payouts.duyetVaChiTra")}</Button>
               </div>
             )}
           </div>

@@ -10,6 +10,7 @@ import { downloadTradingCsv, useReportRun, useReportRuns, useTradingSummary, typ
 import { monthToDate } from "@/lib/api/crm";
 import { fmtDateTime, fmtMoney, fmtNumber } from "@/lib/format";
 import { Stat } from "./shared";
+import { tr } from "@/i18n/runtime";
 
 const n = (v: string) => Number(v);
 
@@ -18,17 +19,17 @@ function Charts({ d }: { d: TradingSummary }) {
   return (
     <div className="grid gap-4 lg:grid-cols-2">
       <Card>
-        <h3 className="mb-1 text-sm font-semibold">Phí thu và lãi lỗ đã chốt của khách theo ngày (USD)</h3>
-        <EChart label="Biểu đồ phí thu và lãi lỗ đã chốt theo ngày" deps={[d]} build={(c) => ({
-          color: [c.brand, c.up], tooltip: { trigger: "axis" }, legend: { data: ["Phí thu", "Lãi lỗ khách"], textStyle: { color: c.muted } },
+        <h3 className="mb-1 text-sm font-semibold">{tr("ui.staff.tradingReport.phiThuVaLai")}</h3>
+        <EChart label={tr("ui.staff.tradingReport.bieuDoPhiThu")} deps={[d]} build={(c) => ({
+          color: [c.brand, c.up], tooltip: { trigger: "axis" }, legend: { data: [tr("ui.staff.tradingReport.phiThu"), tr("ui.staff.tradingReport.laiLoKhach")], textStyle: { color: c.muted } },
           grid: { left: 48, right: 12, top: 36, bottom: 24 }, xAxis: { type: "category", data: days, axisLabel: { color: c.muted } },
           yAxis: { type: "value", axisLabel: { color: c.muted }, splitLine: { lineStyle: { color: c.line } } },
-          series: [{ name: "Phí thu", type: "bar", data: d.rows.map((r) => n(r.fees)) }, { name: "Lãi lỗ khách", type: "line", data: d.rows.map((r) => n(r.realized_pnl)) }],
+          series: [{ name: tr("ui.staff.tradingReport.phiThu"), type: "bar", data: d.rows.map((r) => n(r.fees)) }, { name: tr("ui.staff.tradingReport.laiLoKhach"), type: "line", data: d.rows.map((r) => n(r.realized_pnl)) }],
         })} />
       </Card>
       <Card>
-        <h3 className="mb-1 text-sm font-semibold">Phân bố lãi lỗ mỗi vị thế đã đóng (số vị thế)</h3>
-        <EChart label="Biểu đồ phân bố lãi lỗ" deps={[d]} build={(c) => ({
+        <h3 className="mb-1 text-sm font-semibold">{tr("ui.staff.tradingReport.phanBoLaiLo")}</h3>
+        <EChart label={tr("ui.staff.tradingReport.bieuDoPhanBo")} deps={[d]} build={(c) => ({
           tooltip: { trigger: "axis" }, grid: { left: 40, right: 12, top: 16, bottom: 48 },
           xAxis: { type: "category", data: d.pnl_distribution.labels, axisLabel: { color: c.muted, rotate: 30 } },
           yAxis: { type: "value", minInterval: 1, axisLabel: { color: c.muted }, splitLine: { lineStyle: { color: c.line } } },
@@ -36,8 +37,8 @@ function Charts({ d }: { d: TradingSummary }) {
         })} />
       </Card>
       <Card className="lg:col-span-2">
-        <h3 className="mb-1 text-sm font-semibold">Top mã theo phí thu (USD)</h3>
-        <EChart height={220} label="Biểu đồ top mã theo phí thu" deps={[d]} build={(c) => ({
+        <h3 className="mb-1 text-sm font-semibold">{tr("ui.staff.tradingReport.topMaTheoPhi")}</h3>
+        <EChart height={220} label={tr("ui.staff.tradingReport.bieuDoTopMa")} deps={[d]} build={(c) => ({
           color: [c.brand], tooltip: { trigger: "axis" }, grid: { left: 110, right: 16, top: 8, bottom: 24 },
           xAxis: { type: "value", axisLabel: { color: c.muted }, splitLine: { lineStyle: { color: c.line } } },
           yAxis: { type: "category", inverse: true, data: d.top_symbols.map((s) => s.symbol), axisLabel: { color: c.muted } },
@@ -52,9 +53,9 @@ function Totals({ d }: { d: TradingSummary }) {
   const t = d.totals;
   return (
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-      <Stat label="Số lệnh khớp" value={t.trades} /><Stat label="Khối lượng (lot)" value={fmtNumber(t.lots, 2)} />
-      <Stat label="Phí thu" value={fmtMoney(t.fees)} tone="up" /><Stat label="Lãi lỗ đã chốt của khách" value={fmtMoney(t.realized_pnl)} tone={n(t.realized_pnl) < 0 ? "down" : "up"} />
-      <Stat label="Hoa hồng IB phát sinh" value={fmtMoney(t.commissions)} />
+      <Stat label={tr("ui.staff.tradingReport.soLenhKhop")} value={t.trades} /><Stat label={tr("ui.staff.tradingReport.khoiLuongLot")} value={fmtNumber(t.lots, 2)} />
+      <Stat label={tr("ui.staff.tradingReport.phiThu")} value={fmtMoney(t.fees)} tone="up" /><Stat label={tr("ui.staff.tradingReport.laiLoDaChot")} value={fmtMoney(t.realized_pnl)} tone={n(t.realized_pnl) < 0 ? "down" : "up"} />
+      <Stat label={tr("ui.staff.tradingReport.hoaHongIbPhat")} value={fmtMoney(t.commissions)} />
     </div>
   );
 }
@@ -65,14 +66,14 @@ function Snapshots() {
   return (
     <Card>
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-        <div><h3 className="text-sm font-semibold">Báo cáo tự động</h3><p className="text-xs text-muted">Job chạy mỗi giờ, ghi bản chụp hôm qua và tuần trước (thứ Hai đến Chủ nhật), không sửa sau khi ghi.</p></div>
-        <div className="flex gap-1">{([["", "Tất cả"], ["daily", "Ngày"], ["weekly", "Tuần"]] as const).map(([k, l]) => <Button key={k} size="sm" variant={kind === k ? "primary" : "outline"} onClick={() => { setKind(k); setSel(null); }}>{l}</Button>)}</div>
+        <div><h3 className="text-sm font-semibold">{tr("ui.staff.tradingReport.baoCaoTuDong")}</h3><p className="text-xs text-muted">{tr("ui.staff.tradingReport.jobChayMoiGio")}</p></div>
+        <div className="flex gap-1">{([["", tr("ui.staff.tradingReport.tatCa")], ["daily", tr("ui.staff.tradingReport.ngay")], ["weekly", tr("ui.staff.tradingReport.tuan")]] as const).map(([k, l]) => <Button key={k} size="sm" variant={kind === k ? "primary" : "outline"} onClick={() => { setKind(k); setSel(null); }}>{l}</Button>)}</div>
       </div>
-      <QueryView q={runs} rows={2} empty={{ when: (r) => r.items.length === 0, title: "Chưa có bản báo cáo nào", hint: "Bản đầu tiên được tạo trong giờ chạy kế tiếp của job." }} render={(r) => (
+      <QueryView q={runs} rows={2} empty={{ when: (r) => r.items.length === 0, title: tr("ui.staff.tradingReport.chuaCoBanBao"), hint: tr("ui.staff.tradingReport.banDauTienDuoc") }} render={(r) => (
         <ul className="divide-y divide-line">{r.items.map((x) => (
           <li key={x.id} className="flex items-center justify-between gap-2 py-2 text-sm">
-            <span><Badge tone={x.kind === "daily" ? "neutral" : "brand"}>{x.kind === "daily" ? "Ngày" : "Tuần"}</Badge> <span className="tabular-nums">{x.period_from === x.period_to ? x.period_from : `${x.period_from} đến ${x.period_to}`}</span> <span className="text-xs text-muted">tạo {fmtDateTime(x.created_at)}</span></span>
-            <Button size="sm" variant="outline" onClick={() => setSel(sel === x.id ? null : x.id)}>{sel === x.id ? "Ẩn" : "Xem"}</Button>
+            <span><Badge tone={x.kind === "daily" ? "neutral" : "brand"}>{x.kind === "daily" ? tr("ui.staff.tradingReport.ngay") : tr("ui.staff.tradingReport.tuan")}</Badge> <span className="tabular-nums">{x.period_from === x.period_to ? x.period_from : tr("ui.staff.tradingReport.den", { period_from: x.period_from, period_to: x.period_to })}</span> <span className="text-xs text-muted">{tr("ui.staff.tradingReport.tao", { p1: fmtDateTime(x.created_at) })}</span></span>
+            <Button size="sm" variant="outline" onClick={() => setSel(sel === x.id ? null : x.id)}>{sel === x.id ? tr("ui.staff.tradingReport.an") : "Xem"}</Button>
           </li>))}</ul>
       )} />
       {sel !== null && <div className="mt-3 space-y-3 border-t border-line pt-3"><QueryView q={one} rows={2} render={(r) => <><Totals d={r.summary} /><Charts d={r.summary} /></>} /></div>}
@@ -89,14 +90,14 @@ export function TradingReport() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-end gap-3">
-        <Field label="Từ ngày" htmlFor="t-from"><Input id="t-from" type="date" value={from} max={to} onChange={(e) => setFrom(e.target.value)} className="w-40" /></Field>
-        <Field label="Đến ngày" htmlFor="t-to"><Input id="t-to" type="date" value={to} min={from} onChange={(e) => setTo(e.target.value)} className="w-40" /></Field>
-        <Button variant="outline" disabled={bad} onClick={() => { setErr(""); downloadTradingCsv(from, to).catch(() => setErr("Không tải được CSV.")); }}>Tải CSV</Button>
+        <Field label={tr("ui.staff.tradingReport.tuNgay")} htmlFor="t-from"><Input id="t-from" type="date" value={from} max={to} onChange={(e) => setFrom(e.target.value)} className="w-40" /></Field>
+        <Field label={tr("ui.staff.tradingReport.denNgay")} htmlFor="t-to"><Input id="t-to" type="date" value={to} min={from} onChange={(e) => setTo(e.target.value)} className="w-40" /></Field>
+        <Button variant="outline" disabled={bad} onClick={() => { setErr(""); downloadTradingCsv(from, to).catch(() => setErr(tr("ui.staff.tradingReport.khongTaiDuocCsv"))); }}>{tr("ui.staff.tradingReport.taiCsv")}</Button>
         {err && <p role="alert" className="text-sm text-down">{err}</p>}
       </div>
-      <p className="text-xs text-muted">Chỉ tài khoản live (không tính demo). Giờ UTC. Phí thu lấy từ lệnh khớp, lãi lỗ từ vị thế đã đóng, hoa hồng đã ghi nhận khi phát sinh.</p>
-      {bad ? <p role="alert" className="text-sm text-down">Ngày bắt đầu phải trước hoặc bằng ngày kết thúc.</p> : (
-        <QueryView q={q} rows={4} render={(d) => <><Totals d={d} />{d.totals.trades === 0 ? <Card><p className="text-sm text-muted">Không có giao dịch live nào trong kỳ.</p></Card> : <Charts d={d} />}</>} />
+      <p className="text-xs text-muted">{tr("ui.staff.tradingReport.chiTaiKhoanLive")}</p>
+      {bad ? <p role="alert" className="text-sm text-down">{tr("ui.staff.tradingReport.ngayBatDauPhai")}</p> : (
+        <QueryView q={q} rows={4} render={(d) => <><Totals d={d} />{d.totals.trades === 0 ? <Card><p className="text-sm text-muted">{tr("ui.staff.tradingReport.khongCoGiaoDich")}</p></Card> : <Charts d={d} />}</>} />
       )}
       <Snapshots />
     </div>

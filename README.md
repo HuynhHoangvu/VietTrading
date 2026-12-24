@@ -28,7 +28,7 @@ Trình duyệt (Next.js) ──REST──> API (FastAPI) ──> MySQL
 
 - Terminal: biểu đồ nến, chỉ báo, công cụ vẽ, đặt lệnh thị trường/chờ, TP/SL, lệnh nháp kéo trên biểu đồ.
 - Sổ cái bút toán kép: mọi giao dịch cân bằng, có test khẳng định; Idempotency-Key cho mọi thao tác tiền.
-- CRM: 6 vai trò (admin, manager, IB, khách hàng, hỗ trợ, rủi ro), cây giới thiệu IB, hoa hồng theo kỳ có duyệt, phí và chính sách chỉnh được, duyệt nạp rút bốn mắt.
+- Khu nhân viên: 16 vai trò nhiều quyền theo phạm vi (own, team, department, branch, network, all), cây tổ chức, pipeline CRM kéo thả, vòng đời IB và đổi cây có ngày hiệu lực, plan hoa hồng có phiên bản, hoa hồng theo kỳ có duyệt, quản lý sản phẩm và giới hạn rủi ro, sổ cái với điều chỉnh bốn mắt, hàng đợi sự kiện (outbox), KYC và tuân thủ, hỗ trợ có SLA. Giao diện song ngữ Việt/Anh, dùng được trên điện thoại và máy tính bảng.
 - Tin tức vĩ mô và lịch kinh tế đẩy realtime; báo cáo giao dịch ngày/tuần, xuất CSV.
 - Bảo mật tài khoản: 2FA TOTP, quên mật khẩu, xác minh và đổi email, xóa tài khoản.
 - Hạ tầng: Docker Compose, GitHub Actions (Python, Go, web), script deploy có kiểm checksum, sao lưu và tự quay lại bản cũ khi lỗi.

@@ -2,6 +2,7 @@
 import { Minus, Plus } from "lucide-react";
 import { Decimal, dec, roundToStep } from "@/lib/money";
 import { Field } from "./input";
+import { tr } from "@/i18n/runtime";
 
 /** Chuẩn hoá chữ gõ vào: dấu phẩy thành chấm, bỏ ký tự lạ, chỉ giữ một dấu chấm. */
 export function sanitizeNumber(raw: string): string {
@@ -28,13 +29,13 @@ export function NumberField({ id, label, value, onChange, step, min, error, hint
   return (
     <Field label={label} htmlFor={id} error={error} hint={hint}>
       <div className={`flex items-stretch overflow-hidden rounded-md border bg-bg ${error ? "border-down" : "border-line"}`}>
-        <button type="button" className={btn} disabled={disabled} aria-label={`Giảm ${label}`} onClick={() => onChange(stepValue(value, step, -1, min))}><Minus className="size-4" aria-hidden /></button>
+        <button type="button" className={btn} disabled={disabled} aria-label={tr("ui.ui.numberField.giam", { label })} onClick={() => onChange(stepValue(value, step, -1, min))}><Minus className="size-4" aria-hidden /></button>
         <input id={id} value={value} disabled={disabled} inputMode="decimal" autoComplete="off" enterKeyHint="done" placeholder={placeholder} aria-invalid={!!error || undefined} aria-describedby={error ? `${id}-error` : undefined}
           onChange={(e) => onChange(sanitizeNumber(e.target.value))}
           onBlur={() => { const d = dec(value); if (d && d.gt(0)) onChange(roundToStep(d, new Decimal(step))); }}
           className={`min-h-11 w-full min-w-0 bg-transparent px-1 text-center text-base tabular-nums text-fg disabled:opacity-60 md:text-sm ${dense ? "lg:min-h-8" : "md:min-h-10"}`} />
         {suffix && <span className="flex items-center pr-1 text-xs text-muted">{suffix}</span>}
-        <button type="button" className={btn} disabled={disabled} aria-label={`Tăng ${label}`} onClick={() => onChange(stepValue(value, step, 1, min))}><Plus className="size-4" aria-hidden /></button>
+        <button type="button" className={btn} disabled={disabled} aria-label={tr("ui.ui.numberField.tang", { label })} onClick={() => onChange(stepValue(value, step, 1, min))}><Plus className="size-4" aria-hidden /></button>
       </div>
     </Field>
   );

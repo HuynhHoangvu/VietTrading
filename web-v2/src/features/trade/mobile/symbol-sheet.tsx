@@ -8,6 +8,7 @@ import type { components } from "@/lib/api/schema";
 import { tickerStats, type Instrument as TInstrument } from "@/lib/market/ticker";
 import { fmtNumber } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { tr } from "@/i18n/runtime";
 
 type Instrument = components["schemas"]["Instrument"];
 
@@ -18,8 +19,8 @@ export function SymbolSheet({ open, onOpenChange, all, current }: { open: boolea
   const hit = all.filter((x) => !q || x.symbol.toLowerCase().includes(q) || (x.name ?? "").toLowerCase().includes(q));
   return (
     <Dialog open={open} onOpenChange={(o) => { onOpenChange(o); if (!o) setText(""); }}>
-      <DialogContent title="Chọn hợp đồng" side="bottom">
-        <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Tìm mã hoặc tên" aria-label="Tìm hợp đồng" className="mb-2 min-h-11 w-full rounded-md border border-line bg-bg px-3 text-base" />
+      <DialogContent title={tr("ui.trade.mobile.symbolSheet.chonHopDong")} side="bottom">
+        <input value={text} onChange={(e) => setText(e.target.value)} placeholder={tr("ui.trade.mobile.symbolSheet.timMaHoacTen")} aria-label={tr("ui.trade.mobile.symbolSheet.timHopDong")} className="mb-2 min-h-11 w-full rounded-md border border-line bg-bg px-3 text-base" />
         <ul className="max-h-[55dvh] divide-y divide-line overflow-y-auto">
           {hit.slice(0, 40).map((x) => {
             const st = tickerStats(x as TInstrument);
@@ -32,8 +33,8 @@ export function SymbolSheet({ open, onOpenChange, all, current }: { open: boolea
               </li>
             );
           })}
-          {hit.length === 0 && <li className="p-4 text-center text-sm text-muted">Không có mã phù hợp.</li>}
-          {hit.length > 40 && <li className="p-2 text-center text-xs text-muted">Còn {hit.length - 40} mã, gõ để lọc.</li>}
+          {hit.length === 0 && <li className="p-4 text-center text-sm text-muted">{tr("ui.trade.mobile.symbolSheet.khongCoMaPhu")}</li>}
+          {hit.length > 40 && <li className="p-2 text-center text-xs text-muted">{tr("ui.trade.mobile.symbolSheet.conMaGoDe", { p1: hit.length - 40 })}</li>}
         </ul>
       </DialogContent>
     </Dialog>

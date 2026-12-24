@@ -1,5 +1,6 @@
 import type { components } from "@/lib/api/schema";
 import { Decimal, dec } from "@/lib/money";
+import { tr } from "@/i18n/runtime";
 
 type Instrument = components["schemas"]["Instrument"];
 /** ct: số hợp đồng (HĐ, lot). base: số đơn vị tài sản gốc (BTC, cổ phiếu...). usd: giá trị danh nghĩa bằng USD. */
@@ -15,8 +16,8 @@ export const defaultUnit = (i: Pick<Instrument, "grp">): QtyUnit => (isLotGroup(
 
 export function unitOptions(i: Pick<Instrument, "grp" | "symbol" | "underlying">): UnitOpt[] {
   if ((i.grp as string) === "fx") return [{ id: "ct", label: "lot" }]; // ngoại hối: chỉ lot; USD không quy đổi được thẳng khi tiền định giá khác USD
-  if (isLotGroup(i.grp)) return [{ id: "ct", label: "HĐ" }, { id: "usd", label: "USD" }];
-  return [{ id: "usd", label: "USD" }, { id: "base", label: baseOf(i) }, { id: "ct", label: "HĐ" }];
+  if (isLotGroup(i.grp)) return [{ id: "ct", label: tr("ui.trading.units.hd") }, { id: "usd", label: "USD" }];
+  return [{ id: "usd", label: "USD" }, { id: "base", label: baseOf(i) }, { id: "ct", label: tr("ui.trading.units.hd") }];
 }
 
 /** Bước nhập của từng đơn vị. */

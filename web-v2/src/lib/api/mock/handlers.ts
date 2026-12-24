@@ -4,6 +4,14 @@ import { INSTRUMENTS, instrumentOf, livePrice, TF_SEC, makeCandles, makeOrderBoo
 import { DEMO_FUND_LIMIT, grantAmount, MOCK_INITIAL_GRANT } from "@/lib/demo/fund";
 import { handlePayments, LIVE_ACCT, liveEntries, liveSummary } from "./payments";
 import { handleCrm, referralName } from "./crm";
+import { handleOrg } from "./org";
+import { handleCommission } from "./commission";
+import { handleFinance } from "./finance";
+import { handleOutbox } from "./outbox";
+import { handleSupport } from "./support";
+import { handleProducts } from "./products";
+import { handlePartner } from "./partner";
+import { handlePipeline } from "./pipeline";
 
 /** Bộ định tuyến fetch giả cho các endpoint /v1 mà terminal dùng (hợp đồng contracts/openapi.yaml + /demo/* dự kiến).
  *  Trạng thái nằm trong bộ nhớ: tải lại trang là về ban đầu. Kịch bản (localStorage mock-scenario): default, empty, margin_call, stale, halted, error, forbidden, rate_limited. */
@@ -257,6 +265,14 @@ export async function mockFetch(input: Request): Promise<Response> {
   {
     // Khu nhân viên (CRM): khách hàng, cây IB, hoa hồng, hàng đợi nạp/rút, báo cáo. Duyệt yêu cầu của khách demo thì ghi vào sổ của tài khoản 1004.
     if (!inited) init();
+    const org = handleOrg(path, m, body, { role, me: USERS[who].id!, json, prob }); if (org) return org;
+    const pipe = handlePipeline(path, m, body, { role, me: USERS[who].id!, json, prob }); if (pipe) return pipe;
+    const partner = handlePartner(path, m, body, { role, me: USERS[who].id!, json, prob }); if (partner) return partner;
+    const commission = handleCommission(path, m, q, body, { role, me: USERS[who].id!, json, prob }); if (commission) return commission;
+    const products = handleProducts(path, m, body, { role, me: USERS[who].id!, json, prob }); if (products) return products;
+    const support = handleSupport(path, m, q, body, { role, me: USERS[who].id!, json, prob }); if (support) return support;
+    const outbox = handleOutbox(path, m, { role, json, prob }); if (outbox) return outbox;
+    const finance = handleFinance(path, m, q, body, { role, me: USERS[who].id!, json, prob }); if (finance) return finance;
     const crm = handleCrm(path, m, q, body, {
       role, me: USERS[who].id!, json, prob, page, clientFunding: () => funding,
       onClientDecision: (fr) => { if (fr.user_id === USERS.client.id && fr.status === "completed") post(fr.kind, D(fr.amount).mul(fr.kind === "deposit" ? 1 : -1), `${fr.kind === "deposit" ? "Nạp" : "Rút"} #${fr.id} (đã duyệt)`, { funding_request_id: fr.id }); },

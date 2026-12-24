@@ -16,6 +16,7 @@ from ..core.rbac import Principal, get_db, require_roles
 from ..crm import ib as ibmod
 from ..crm import ledger
 from ..crm.ledger import iso
+from ..pipeline.service import record_assignment
 from ..signup.router import weak_password
 
 router = APIRouter(prefix='/v1')
@@ -123,10 +124,10 @@ def assign_customer(body: AssignIn, request: Request, id: int = Path(ge=1), p: P
         if not s.execute(text('SELECT 1 FROM client_profiles WHERE user_id = :i'), {'i': id}).first():
             raise ApiError(404, 'not_found', 'Không có khách hàng.')
         if body.support_user_id is not None and s.execute(text("SELECT role FROM users WHERE id = :i AND status = 'active'"),
-                                                           {'i': body.support_user_id}).scalar() != 'support':
-            raise ApiError(422, 'validation_error', 'Người nhận phải là nhân viên CRM (support) đang hoạt động.')
-        old = s.execute(text('SELECT assigned_to FROM client_profiles WHERE user_id = :i FOR UPDATE'), {'i': id}).scalar()
-        s.execute(text('UPDATE client_profiles SET assigned_to = :a WHERE user_id = :i'), {'a': body.support_user_id, 'i': id})
+                                                           {'i': body.support_user_id}).scalar() not in ('support', 'sales'):
+            raise ApiError(422, 'validation_error', 'Người nhận phải là nhân viên CRM (support hoặc sales) đang hoạt động.')
+        old = s.execute(text('SELECT assigned_to FROM client_profiles WHERE user_id = :i'), {'i': id}).scalar()
+        record_assignment(s, id, body.support_user_id, p.id, None)  # ghi lịch sử phân công và đồng bộ card CRM
     write_audit(eng, 'customer.assign', 'user', id, actor_id=p.id, ip=ip_of(request), detail={'from': old, 'to': body.support_user_id})
     return {'user_id': id, 'assigned_to': body.support_user_id}
 

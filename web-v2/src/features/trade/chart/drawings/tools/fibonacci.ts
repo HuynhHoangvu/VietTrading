@@ -1,11 +1,12 @@
 import { hitOf, label, line, toPoint } from "../shape";
 import type { DrawingToolModule } from "../types";
+import { tr } from "@/i18n/runtime";
 
 export const FIB_LEVELS = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1];
 export const retracementPrice = (start: number, end: number, ratio: number) => end + (start - end) * ratio;
 
 export const fibonacci: DrawingToolModule = {
-  id: "fibonacci", label: "Fibonacci hồi quy", group: "fib", points: 2,
+  id: "fibonacci", get label() { return tr("ui.trade.chart.drawings.tool.fibonacci"); }, group: "fib", points: 2,
   defaultStyle: { color: "brand", width: 1.5, dash: "solid" },
   draw(g, d, ctx) {
     const [a, b] = d.anchors, p = toPoint(g, a), q = toPoint(g, b); if (!a || !b || !p || !q) return;

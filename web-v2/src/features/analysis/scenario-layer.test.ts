@@ -1,7 +1,7 @@
 import { LineStyle } from "lightweight-charts";
 import { describe, expect, it, vi } from "vitest";
 import { downScenario, makeScenario } from "./fixtures";
-import { applyScenarioOverlay, LAYER_TITLE, toOverlay } from "./scenario-layer";
+import { applyScenarioOverlay, layerTitle, toOverlay } from "./scenario-layer";
 
 const colors = { zone: "z", trigger: "t", invalidation: "i", target: "g", path: "p" };
 
@@ -35,8 +35,8 @@ describe("applyScenarioOverlay", () => {
   it("nét đứt, nhãn Kịch bản có điều kiện, và gỡ sạch khi tắt", () => {
     const f = fake(), off = applyScenarioOverlay(f.chart as never, f.series as never, toOverlay(makeScenario({ status: "armed" })), colors);
     expect(f.lines).toHaveLength(6);
-    for (const l of f.lines as { lineStyle: number; title: string }[]) { expect(l.lineStyle).toBe(LineStyle.Dashed); expect(l.title.startsWith(LAYER_TITLE)).toBe(true); }
-    expect((f.chart.addSeries.mock.calls[0]![1] as { lineStyle: number; title: string })).toMatchObject({ lineStyle: LineStyle.Dashed, title: LAYER_TITLE });
+    for (const l of f.lines as { lineStyle: number; title: string }[]) { expect(l.lineStyle).toBe(LineStyle.Dashed); expect(l.title.startsWith(layerTitle())).toBe(true); }
+    expect((f.chart.addSeries.mock.calls[0]![1] as { lineStyle: number; title: string })).toMatchObject({ lineStyle: LineStyle.Dashed, title: layerTitle() });
     expect(f.setData.mock.calls[0]![0]).toHaveLength(3);
     off();
     expect(f.series.removePriceLine).toHaveBeenCalledTimes(6); expect(f.chart.removeSeries).toHaveBeenCalledTimes(1);

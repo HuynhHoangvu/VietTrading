@@ -13,11 +13,12 @@ import { useAccount } from "@/lib/account";
 import { friendly } from "@/lib/api/problem";
 import { useCreateStaff, usePatchStaff, useStaffUsers, type StaffUser } from "@/lib/api/staff";
 import { fmtDateTime } from "@/lib/format";
-import { ROLE_LABEL, isRole } from "@/lib/permissions";
+import { roleLabel as roleOf, isRole } from "@/lib/permissions";
 import { Pager, StaffPage } from "./shared";
+import { tr } from "@/i18n/runtime";
 
 const SELECT = "min-h-11 w-full rounded-md border border-line bg-bg px-3 text-base md:min-h-10 md:text-sm";
-const roleLabel = (r: string) => (isRole(r) ? ROLE_LABEL[r] : r);
+const roleLabel = (r: string) => (isRole(r) ? roleOf(r) : r);
 
 export function Users() {
   const { user } = useAccount(), toast = useToast(), patch = usePatchStaff();
@@ -25,34 +26,34 @@ export function Users() {
   useEffect(() => { const t = setTimeout(() => { setQ(text); setPage(1); }, 300); return () => clearTimeout(t); }, [text]);
   const list = useStaffUsers(role, q, page);
   const change = (u: StaffUser, body: { role?: "admin" | "manager" | "support" | "risk"; status?: "active" | "locked" }, ok: string) =>
-    patch.mutate({ id: u.id, body }, { onSuccess: () => toast({ title: ok }), onError: (e) => toast({ title: "Chưa đổi được", description: friendly(e).message }) });
+    patch.mutate({ id: u.id, body }, { onSuccess: () => toast({ title: ok }), onError: (e) => toast({ title: tr("ui.staff.users.chuaDoiDuoc"), description: friendly(e).message }) });
   return (
-    <StaffPage title="Nhân viên" hint="Tạo, đổi vai trò, khóa hoặc mở nhân viên. Khóa có hiệu lực ngay, mọi thay đổi được ghi vào nhật ký kiểm toán." actions={<CreateStaff />}>
+    <StaffPage title={tr("ui.staff.users.nhanVien")} hint={tr("ui.staff.users.taoDoiVaiTro")} actions={<CreateStaff />}>
       <div className="flex flex-wrap items-center gap-2">
         <label className="relative min-w-0 flex-1 sm:max-w-sm">
-          <span className="sr-only">Tìm theo tên hoặc email</span>
+          <span className="sr-only">{tr("ui.staff.users.timTheoTenHoac")}</span>
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
-          <Input value={text} onChange={(e) => setText(e.target.value)} placeholder="Tìm theo tên hoặc email" className="pl-9" type="search" />
+          <Input value={text} onChange={(e) => setText(e.target.value)} placeholder={tr("ui.staff.users.timTheoTenHoac")} className="pl-9" type="search" />
         </label>
-        <select aria-label="Lọc theo vai trò" value={role} onChange={(e) => { setRole(e.target.value); setPage(1); }} className={`${SELECT} sm:w-48`}>
-          <option value="">Mọi vai trò</option>
+        <select aria-label={tr("ui.staff.users.locTheoVaiTro")} value={role} onChange={(e) => { setRole(e.target.value); setPage(1); }} className={`${SELECT} sm:w-48`}>
+          <option value="">{tr("ui.staff.users.moiVaiTro")}</option>
           {["admin", "manager", "ib", "support", "risk"].map((r) => <option key={r} value={r}>{roleLabel(r)}</option>)}
         </select>
       </div>
       <Card>
-        <QueryView q={list} rows={5} empty={{ when: (d) => d.items.length === 0, title: "Không có nhân viên nào khớp" }} render={(d) => (
+        <QueryView q={list} rows={5} empty={{ when: (d) => d.items.length === 0, title: tr("ui.staff.users.khongCoNhanVien") }} render={(d) => (
           <div className="space-y-3">
-            <DataTable caption="Danh sách nhân viên" rowKey={(u) => u.id} rows={d.items} cols={[
-              { key: "name", label: "Nhân viên", primary: true, render: (u) => <span className="font-medium">{u.full_name}</span> },
+            <DataTable caption={tr("ui.staff.users.danhSachNhanVien")} rowKey={(u) => u.id} rows={d.items} cols={[
+              { key: "name", label: tr("ui.staff.users.nhanVien"), primary: true, render: (u) => <span className="font-medium">{u.full_name}</span> },
               { key: "email", label: "Email", render: (u) => <span className="text-muted">{u.email}</span> },
-              { key: "role", label: "Vai trò", render: (u) => u.id === user?.id || u.role === "ib" ? <Badge tone="brand">{roleLabel(u.role)}</Badge> : (
-                <select aria-label={`Vai trò của ${u.full_name}`} value={u.role} onChange={(e) => change(u, { role: e.target.value as "admin" | "manager" | "support" | "risk" }, "Đã đổi vai trò")} className="min-h-9 rounded-md border border-line bg-bg px-2 text-sm">
+              { key: "role", label: tr("ui.staff.users.vaiTro"), render: (u) => u.id === user?.id || u.role === "ib" ? <Badge tone="brand">{roleLabel(u.role)}</Badge> : (
+                <select aria-label={tr("ui.staff.users.vaiTroCua", { full_name: u.full_name })} value={u.role} onChange={(e) => change(u, { role: e.target.value as "admin" | "manager" | "support" | "risk" }, tr("ui.staff.users.daDoiVaiTro"))} className="min-h-11 rounded-md border border-line bg-bg px-2 text-sm md:min-h-9">
                   {["admin", "manager", "support", "risk"].map((r) => <option key={r} value={r}>{roleLabel(r)}</option>)}
                 </select>) },
-              { key: "st", label: "Trạng thái", render: (u) => <Badge tone={u.status === "active" ? "up" : "down"}>{u.status === "active" ? "Hoạt động" : u.status === "locked" ? "Đã khóa" : "Đã đóng"}</Badge> },
-              { key: "at", label: "Tạo lúc", render: (u) => <span className="text-muted">{fmtDateTime(u.created_at)}</span>, hideCard: true },
-              { key: "act", label: "", align: "right", render: (u) => u.id === user?.id ? <span className="text-xs text-muted" title="Không tự khóa chính mình">Bạn</span> : (
-                <Button variant="outline" size="sm" disabled={u.status === "closed"} onClick={() => change(u, { status: u.status === "active" ? "locked" : "active" }, u.status === "active" ? "Đã khóa" : "Đã mở khóa")}>{u.status === "active" ? "Khóa" : "Mở khóa"}</Button>) },
+              { key: "st", label: tr("ui.staff.users.trangThai"), render: (u) => <Badge tone={u.status === "active" ? "up" : "down"}>{u.status === "active" ? tr("ui.staff.users.hoatDong") : u.status === "locked" ? tr("ui.staff.users.daKhoa") : tr("ui.staff.users.daDong")}</Badge> },
+              { key: "at", label: tr("ui.staff.users.taoLuc"), render: (u) => <span className="text-muted">{fmtDateTime(u.created_at)}</span>, hideCard: true },
+              { key: "act", label: "", align: "right", render: (u) => u.id === user?.id ? <span className="text-xs text-muted" title={tr("ui.staff.users.khongTuKhoaChinh")}>{tr("ui.staff.users.ban")}</span> : (
+                <Button variant="outline" size="sm" disabled={u.status === "closed"} onClick={() => change(u, { status: u.status === "active" ? "locked" : "active" }, u.status === "active" ? tr("ui.staff.users.daKhoa") : tr("ui.staff.users.daMoKhoa"))}>{u.status === "active" ? tr("ui.staff.users.khoa") : tr("ui.staff.users.moKhoa")}</Button>) },
             ]} />
             <Pager page={d.page} total={d.total} size={d.page_size} onPage={setPage} />
           </div>
@@ -70,29 +71,29 @@ function CreateStaff() {
   const set = (k: keyof typeof v) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => { setV({ ...v, [k]: e.target.value }); setErrs({}); };
   const submit = () => {
     const e: Record<string, string> = {};
-    if (v.full_name.trim().length < 2) e.full_name = "Nhập họ tên.";
-    if (!/^\S+@\S+\.\S+$/.test(v.email.trim())) e.email = "Email chưa đúng định dạng.";
-    if (v.password.length < 10 || !/[A-Za-z]/.test(v.password) || !/\d/.test(v.password)) e.password = "Mật khẩu tạm ít nhất 10 ký tự, có chữ và số.";
-    if (v.role === "ib" && !/^\d+(\.\d+)?$/.test(v.rebate)) e.rebate = "Nhập rebate mỗi lot (số).";
+    if (v.full_name.trim().length < 2) e.full_name = tr("ui.staff.users.nhapHoTen");
+    if (!/^\S+@\S+\.\S+$/.test(v.email.trim())) e.email = tr("ui.staff.users.emailChuaDungDinh");
+    if (v.password.length < 10 || !/[A-Za-z]/.test(v.password) || !/\d/.test(v.password)) e.password = tr("ui.staff.users.matKhauTamIt");
+    if (v.role === "ib" && !/^\d+(\.\d+)?$/.test(v.rebate)) e.rebate = tr("ui.staff.users.nhapRebateMoiLot");
     if (Object.keys(e).length) { setErrs(e); return; }
     m.mutate({ full_name: v.full_name.trim(), email: v.email.trim().toLowerCase(), password: v.password, role: v.role as "admin", ...(v.role === "ib" ? { rebate_per_lot: v.rebate } : {}) }, {
-      onSuccess: (u) => { toast({ title: `Đã tạo ${u.full_name}`, description: v.role === "ib" ? "IB mới có mã giới thiệu riêng, xem ở trang Cây IB." : "Gửi mật khẩu tạm qua kênh riêng và nhắc đổi khi đăng nhập." }); setOpen(false); setV({ full_name: "", email: "", password: "", role: "support", rebate: "" }); },
+      onSuccess: (u) => { toast({ title: tr("ui.staff.users.daTao", { full_name: u.full_name }), description: v.role === "ib" ? tr("ui.staff.users.ibMoiCoMa") : tr("ui.staff.users.guiMatKhauTam") }); setOpen(false); setV({ full_name: "", email: "", password: "", role: "support", rebate: "" }); },
       onError: (err) => { const f = friendly(err); setErrs({ ...f.fields, form: f.message }); },
     });
   };
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <Button onClick={() => setOpen(true)}><UserPlus className="size-4" aria-hidden />Tạo nhân viên</Button>
-      <DialogContent title="Tạo nhân viên" description="Chọn đúng vai trò: quyền của vai trò được áp dụng ngay ở API.">
+      <Button onClick={() => setOpen(true)}><UserPlus className="size-4" aria-hidden />{tr("ui.staff.users.taoNhanVien")}</Button>
+      <DialogContent title={tr("ui.staff.users.taoNhanVien")} description={tr("ui.staff.users.chonDungVaiTro")}>
         <div className="space-y-3">
-          <Field label="Họ tên" htmlFor="s-name" error={errs.full_name}><Input id="s-name" value={v.full_name} onChange={set("full_name")} invalid={!!errs.full_name} autoComplete="off" /></Field>
+          <Field label={tr("ui.staff.users.hoTen")} htmlFor="s-name" error={errs.full_name}><Input id="s-name" value={v.full_name} onChange={set("full_name")} invalid={!!errs.full_name} autoComplete="off" /></Field>
           <Field label="Email" htmlFor="s-email" error={errs.email}><Input id="s-email" type="email" value={v.email} onChange={set("email")} invalid={!!errs.email} autoComplete="off" /></Field>
-          <Field label="Vai trò" htmlFor="s-role"><select id="s-role" value={v.role} onChange={set("role")} className={SELECT}>{["support", "risk", "manager", "ib", "admin"].map((r) => <option key={r} value={r}>{roleLabel(r)}</option>)}</select></Field>
-          {v.role === "ib" && <Field label="Rebate mỗi lot (USD)" htmlFor="s-rebate" error={errs.rebate}><Input id="s-rebate" inputMode="decimal" value={v.rebate} onChange={set("rebate")} invalid={!!errs.rebate} /></Field>}
-          <Field label="Mật khẩu tạm" htmlFor="s-pw" error={errs.password} hint="Ít nhất 10 ký tự, có chữ và số."><Input id="s-pw" type="password" value={v.password} onChange={set("password")} invalid={!!errs.password} autoComplete="new-password" /></Field>
+          <Field label={tr("ui.staff.users.vaiTro")} htmlFor="s-role"><select id="s-role" value={v.role} onChange={set("role")} className={SELECT}>{["support", "risk", "manager", "ib", "admin"].map((r) => <option key={r} value={r}>{roleLabel(r)}</option>)}</select></Field>
+          {v.role === "ib" && <Field label={tr("ui.staff.users.rebateMoiLotUsd")} htmlFor="s-rebate" error={errs.rebate}><Input id="s-rebate" inputMode="decimal" value={v.rebate} onChange={set("rebate")} invalid={!!errs.rebate} /></Field>}
+          <Field label={tr("ui.staff.users.matKhauTam")} htmlFor="s-pw" error={errs.password} hint={tr("ui.staff.users.itNhat10Ky")}><Input id="s-pw" type="password" value={v.password} onChange={set("password")} invalid={!!errs.password} autoComplete="new-password" /></Field>
           {errs.form && <p role="alert" className="text-sm text-down">{errs.form}</p>}
         </div>
-        <div className="mt-4 flex justify-end gap-2"><DialogClose asChild><Button variant="outline">Huỷ</Button></DialogClose><Button loading={m.isPending} onClick={submit}>Tạo</Button></div>
+        <div className="mt-4 flex justify-end gap-2"><DialogClose asChild><Button variant="outline">{tr("ui.staff.users.huy")}</Button></DialogClose><Button loading={m.isPending} onClick={submit}>{tr("ui.staff.users.tao")}</Button></div>
       </DialogContent>
     </Dialog>
   );

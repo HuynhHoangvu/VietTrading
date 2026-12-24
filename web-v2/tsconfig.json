@@ -1,11 +1,47 @@
 {
   "compilerOptions": {
-    "target": "ES2022", "lib": ["dom", "dom.iterable", "esnext"], "allowJs": false, "skipLibCheck": true,
-    "strict": true, "noUncheckedIndexedAccess": true, "noEmit": true, "esModuleInterop": true,
-    "module": "esnext", "moduleResolution": "bundler", "resolveJsonModule": true, "isolatedModules": true,
-    "jsx": "preserve", "incremental": true, "plugins": [{ "name": "next" }],
-    "baseUrl": ".", "paths": { "@/*": ["./src/*"] }
+    "target": "ES2022",
+    "lib": [
+      "dom",
+      "dom.iterable",
+      "esnext"
+    ],
+    "allowJs": false,
+    "skipLibCheck": true,
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noEmit": true,
+    "esModuleInterop": true,
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "jsx": "preserve",
+    "incremental": true,
+    "plugins": [
+      {
+        "name": "next"
+      }
+    ],
+    "baseUrl": ".",
+    "paths": {
+      "@/*": [
+        "./src/*"
+      ]
+    }
   },
-  "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts"],
-  "exclude": ["node_modules"]
+  "include": [
+    "**/*.ts",
+    "**/*.tsx",
+    ".next-pw-3103/types/**/*.ts",
+    ".next-pw/types/**/*.ts",
+    ".next-t8build/types/**/*.ts",
+    ".next-t9/types/**/*.ts",
+    ".next/types/**/*.ts",
+    "next-env.d.ts",
+    ".next-smoke/types/**/*.ts"
+  ],
+  "exclude": [
+    "node_modules"
+  ]
 }

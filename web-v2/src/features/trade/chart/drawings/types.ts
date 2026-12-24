@@ -1,4 +1,5 @@
 import type { cssColors } from "@/lib/theme";
+import { trMap } from "@/i18n/runtime";
 
 export interface Anchor { time: number; price: number }
 export type Colors = ReturnType<typeof cssColors>;
@@ -10,7 +11,7 @@ export interface Drawing { id: string; tool: string; anchors: Anchor[]; style: D
 export interface DrawingHistory { past: Drawing[][]; current: Drawing[]; future: Drawing[][] }
 
 export type DrawingGroup = "line" | "fib" | "shape" | "annotation" | "measure" | "position";
-export const GROUP_LABEL: Record<DrawingGroup, string> = { line: "Đường", fib: "Fibonacci", shape: "Hình", annotation: "Ghi chú", measure: "Đo", position: "Vị thế" };
+export const GROUP_LABEL: Record<DrawingGroup, string> = trMap({ line: "ui.trade.chart.drawings.group.line", fib: "ui.trade.chart.drawings.group.fib", shape: "ui.trade.chart.drawings.group.shape", annotation: "ui.trade.chart.drawings.group.annotation", measure: "ui.trade.chart.drawings.group.measure", position: "ui.trade.chart.drawings.group.position" });
 
 /** Hệ toạ độ của một khung vẽ: đổi (time, price) sang pixel. Trả null khi nằm ngoài vùng nhìn thấy. */
 export interface DrawGeometry {

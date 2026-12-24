@@ -11,14 +11,15 @@ import { dec } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import { StaffPage, Stat } from "./shared";
 import { TradingReport } from "./trading-report";
+import { tr } from "@/i18n/runtime";
 
 /** Báo cáo nạp/rút theo kỳ. Chỉ tính yêu cầu đã ghi sổ; mỗi dòng dẫn xuống đúng danh sách yêu cầu tạo ra con số đó. */
 export function Reports() {
   const [tab, setTab] = useState<"funding" | "trading">("funding");
   return (
-    <StaffPage title="Báo cáo" hint="Giao dịch và nạp/rút. Số liệu lấy từ sổ cái và lệnh khớp, không tự khai.">
+    <StaffPage title={tr("ui.staff.reports.baoCao")} hint={tr("ui.staff.reports.giaoDichVaNap")}>
       <Tabs value={tab} onValueChange={(v) => setTab(v as "funding" | "trading")}>
-        <TabsList aria-label="Loại báo cáo"><TabsTrigger value="funding">Nạp/rút</TabsTrigger><TabsTrigger value="trading">Giao dịch</TabsTrigger></TabsList>
+        <TabsList aria-label={tr("ui.staff.reports.loaiBaoCao")}><TabsTrigger value="funding">{tr("ui.staff.reports.napRut")}</TabsTrigger><TabsTrigger value="trading">{tr("ui.staff.reports.giaoDich")}</TabsTrigger></TabsList>
       </Tabs>
       {tab === "trading" ? <TradingReport /> : <FundingReport />}
     </StaffPage>
@@ -32,16 +33,16 @@ function FundingReport() {
   const q = useFundingReport(from, to, by, undefined, !bad);
   return (
     <div className="space-y-4">
-      <p className="text-sm text-muted">Chỉ tính yêu cầu đã ghi sổ cái. Bấm một dòng để xem các yêu cầu tạo nên con số đó.</p>
+      <p className="text-sm text-muted">{tr("ui.staff.reports.chiTinhYeuCau")}</p>
       <div className="flex flex-wrap items-end gap-3">
-        <Field label="Từ ngày" htmlFor="r-from"><Input id="r-from" type="date" value={from} max={to} onChange={(e) => setFrom(e.target.value)} className="w-40" /></Field>
-        <Field label="Đến ngày" htmlFor="r-to"><Input id="r-to" type="date" value={to} min={from} onChange={(e) => setTo(e.target.value)} className="w-40" /></Field>
+        <Field label={tr("ui.staff.reports.tuNgay")} htmlFor="r-from"><Input id="r-from" type="date" value={from} max={to} onChange={(e) => setFrom(e.target.value)} className="w-40" /></Field>
+        <Field label={tr("ui.staff.reports.denNgay")} htmlFor="r-to"><Input id="r-to" type="date" value={to} min={from} onChange={(e) => setTo(e.target.value)} className="w-40" /></Field>
         <Tabs value={by} onValueChange={(v) => setBy(v as "day" | "ib")}>
-          <TabsList aria-label="Nhóm theo"><TabsTrigger value="day">Theo ngày</TabsTrigger><TabsTrigger value="ib">Theo IB</TabsTrigger></TabsList>
+          <TabsList aria-label={tr("ui.staff.reports.nhomTheo")}><TabsTrigger value="day">{tr("ui.staff.reports.theoNgay")}</TabsTrigger><TabsTrigger value="ib">Theo IB</TabsTrigger></TabsList>
         </Tabs>
       </div>
-      {bad ? <p role="alert" className="text-sm text-down">Ngày bắt đầu phải trước hoặc bằng ngày kết thúc.</p> : (
-        <QueryView q={q} rows={4} empty={{ when: (d) => d.rows.length === 0, title: "Không có giao dịch nạp/rút nào được ghi sổ trong kỳ" }} render={(d) => <ReportBody d={d} />} />
+      {bad ? <p role="alert" className="text-sm text-down">{tr("ui.staff.reports.ngayBatDauPhai")}</p> : (
+        <QueryView q={q} rows={4} empty={{ when: (d) => d.rows.length === 0, title: tr("ui.staff.reports.khongCoGiaoDich") }} render={(d) => <ReportBody d={d} />} />
       )}
     </div>
   );
@@ -54,26 +55,26 @@ function ReportBody({ d }: { d: FundingReport }) {
   return (
     <>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Stat label="Tổng nạp" value={fmtMoney(t.deposit_total)} tone="up" />
-        <Stat label="Tổng rút" value={fmtMoney(t.withdrawal_total)} tone="down" />
-        <Stat label="Ròng (nạp trừ rút)" value={fmtMoney(t.net)} tone={net?.isNeg() ? "down" : "up"} />
-        <Stat label="Số yêu cầu đã ghi sổ" value={t.count} href={`/staff/queue?${filterToSearch({ status: "completed", from: d.from, to: d.to })}`} />
+        <Stat label={tr("ui.staff.reports.tongNap")} value={fmtMoney(t.deposit_total)} tone="up" />
+        <Stat label={tr("ui.staff.reports.tongRut")} value={fmtMoney(t.withdrawal_total)} tone="down" />
+        <Stat label={tr("ui.staff.reports.rongNapTruRut")} value={fmtMoney(t.net)} tone={net?.isNeg() ? "down" : "up"} />
+        <Stat label={tr("ui.staff.reports.soYeuCauDa")} value={t.count} href={`/staff/queue?${filterToSearch({ status: "completed", from: d.from, to: d.to })}`} />
       </div>
       <Card>
         <table className="w-full text-sm">
-          <caption className="sr-only">Báo cáo nạp/rút {d.group_by === "day" ? "theo ngày" : "theo IB"}</caption>
+          <caption className="sr-only">{tr("ui.staff.reports.baoCaoNapRut")} {d.group_by === "day" ? tr("ui.staff.reports.theoNgay2") : "theo IB"}</caption>
           <thead><tr className="border-b border-line text-xs text-muted">
-            <th scope="col" className="px-2 py-1.5 text-left font-medium">{d.group_by === "day" ? "Ngày" : "IB"}</th>
-            <th scope="col" className="hidden px-2 py-1.5 text-left font-medium md:table-cell">Nạp / rút</th>
-            <th scope="col" className="px-2 py-1.5 text-right font-medium">Nạp</th>
-            <th scope="col" className="px-2 py-1.5 text-right font-medium">Rút</th>
-            <th scope="col" className="px-2 py-1.5 text-right font-medium">Ròng</th>
-            <th scope="col" className="px-2 py-1.5 text-right font-medium">Số YC</th>
+            <th scope="col" className="px-2 py-1.5 text-left font-medium">{d.group_by === "day" ? tr("ui.staff.reports.ngay") : "IB"}</th>
+            <th scope="col" className="hidden px-2 py-1.5 text-left font-medium md:table-cell">{tr("ui.staff.reports.napRut2")}</th>
+            <th scope="col" className="px-2 py-1.5 text-right font-medium">{tr("ui.staff.reports.nap")}</th>
+            <th scope="col" className="px-2 py-1.5 text-right font-medium">{tr("ui.staff.reports.rut")}</th>
+            <th scope="col" className="px-2 py-1.5 text-right font-medium">{tr("ui.staff.reports.rong")}</th>
+            <th scope="col" className="px-2 py-1.5 text-right font-medium">{tr("ui.staff.reports.soYc")}</th>
           </tr></thead>
           <tbody>
             {d.rows.map((r) => { const dd = drillDown(d.group_by, r.key, d.from, d.to); return (
               <tr key={r.key} className="border-b border-line last:border-0 hover:bg-bg-alt">
-                <td className="px-2 py-1.5">{dd ? <Link className="text-brand-text hover:underline" href={`/staff/queue?${filterToSearch(dd)}`}>{r.label}</Link> : <span title="Chưa truy được chi tiết qua API">{r.label}</span>}</td>
+                <td className="px-2 py-1.5">{dd ? <Link className="inline-flex min-h-11 items-center md:min-h-0 text-brand-text hover:underline" href={`/staff/queue?${filterToSearch(dd)}`}>{r.label}</Link> : <span title={tr("ui.staff.reports.chuaTruyDuocChi")}>{r.label}</span>}</td>
                 <td className="hidden w-1/3 px-2 py-1.5 md:table-cell" aria-hidden>
                   <div className="space-y-0.5"><div className="h-1.5 rounded-sm bg-up" style={{ width: pct(r.deposit_total) }} /><div className="h-1.5 rounded-sm bg-down" style={{ width: pct(r.withdrawal_total) }} /></div>
                 </td>
@@ -85,7 +86,7 @@ function ReportBody({ d }: { d: FundingReport }) {
             ); })}
           </tbody>
           <tfoot><tr className="border-t-2 border-line font-semibold">
-            <td className="px-2 py-1.5">Tổng (USD)</td><td className="hidden md:table-cell" />
+            <td className="px-2 py-1.5">{tr("ui.staff.reports.tongUsd")}</td><td className="hidden md:table-cell" />
             <td className="px-2 py-1.5 text-right tabular-nums">{fmtNumber(t.deposit_total, 2)}</td>
             <td className="px-2 py-1.5 text-right tabular-nums">{fmtNumber(t.withdrawal_total, 2)}</td>
             <td className="px-2 py-1.5 text-right tabular-nums">{fmtNumber(t.net, 2)}</td>

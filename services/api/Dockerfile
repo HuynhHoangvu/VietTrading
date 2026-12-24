@@ -10,7 +10,7 @@ COPY services/engine/analysis ./services/engine/analysis
 COPY libs ./libs
 COPY db ./db
 COPY contracts/schema.sql ./contracts/schema.sql
-COPY scripts/seed_demo.py ./scripts/seed_demo.py
+COPY scripts/seed_demo.py scripts/seed_demo_broker.py ./scripts/
 COPY services/gateway/scenarios ./services/gateway/scenarios
 COPY services/gateway/fx_anchor.json services/gateway/basis_contracts.json ./services/gateway/
 RUN useradd -r -u 10001 app && chown -R app /app

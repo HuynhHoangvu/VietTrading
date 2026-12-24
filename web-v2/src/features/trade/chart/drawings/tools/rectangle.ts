@@ -1,9 +1,10 @@
 import { hitOf, toPoint } from "../shape";
 import { rectEdgeHit } from "../rect";
 import type { DrawingToolModule } from "../types";
+import { tr } from "@/i18n/runtime";
 
 export const rectangle: DrawingToolModule = {
-  id: "rectangle", label: "Vùng giá", group: "shape", points: 2,
+  id: "rectangle", get label() { return tr("ui.trade.chart.drawings.tool.rectangle"); }, group: "shape", points: 2,
   defaultStyle: { color: "brand", width: 1.5, dash: "solid" },
   draw(g, d, ctx) {
     const a = toPoint(g, d.anchors[0]), b = toPoint(g, d.anchors[1]); if (!a || !b) return;

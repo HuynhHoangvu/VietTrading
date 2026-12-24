@@ -1,5 +1,6 @@
 import { atr, bollinger, cci, ema, macd, obv, psar, rsi, sma, stoch, supertrend, vwap, vwma, wma, type Bar, type Series } from "./indicators";
 import { isVerified } from "./verified";
+import { tr } from "@/i18n/runtime";
 
 /** Cấu hình bảng chỉ báo (P1 của docs/DAC_TA_BIEU_DO.md). Phần tính toán ở đây là hàm thuần để test được. */
 export type IndKind = "sma" | "ema" | "wma" | "vwma" | "bb" | "vwap" | "sar" | "supertrend" | "volume" | "rsi" | "macd" | "atr" | "stoch" | "obv" | "cci" | "sr";
@@ -14,22 +15,22 @@ interface Def { label: string; overlay: boolean; defaults: Record<string, number
 /** Chỉ báo được hiện cho người dùng: phải có phép tính VÀ đã đối chiếu độc lập đạt (verified.ts). */
 export const isListed = (kind: IndKind) => CATALOG[kind].available && CATALOG[kind].verified;
 export const CATALOG: Record<IndKind, Def> = {
-  sma: { label: "SMA", overlay: true, defaults: { period: 20 }, color: "series-3", verified: isVerified("sma"), available: true, fields: [{ key: "period", label: "Chu kỳ", min: 2, max: 400, step: 1, int: true }] },
-  ema: { label: "EMA", overlay: true, defaults: { period: 20 }, color: "series-1", verified: isVerified("ema"), available: true, fields: [{ key: "period", label: "Chu kỳ", min: 2, max: 400, step: 1, int: true }] },
-  wma: { label: "WMA", overlay: true, defaults: { period: 20 }, color: "series-4", verified: isVerified("wma"), available: true, fields: [{ key: "period", label: "Chu kỳ", min: 2, max: 400, step: 1, int: true }] },
-  vwma: { label: "VWMA", overlay: true, defaults: { period: 20 }, color: "series-6", verified: isVerified("vwma"), available: true, fields: [{ key: "period", label: "Chu kỳ", min: 2, max: 400, step: 1, int: true }] },
-  vwap: { label: "VWAP (theo ngày UTC)", overlay: true, defaults: {}, color: "series-2", verified: isVerified("vwap"), available: true, fields: [] },
-  sar: { label: "Parabolic SAR", overlay: true, defaults: { step: 0.02, inc: 0.02, max: 0.2 }, color: "series-5", verified: isVerified("sar"), available: true, fields: [{ key: "step", label: "Gia tốc đầu", min: 0.001, max: 0.5, step: 0.001 }, { key: "inc", label: "Bước tăng", min: 0.001, max: 0.5, step: 0.001 }, { key: "max", label: "Gia tốc tối đa", min: 0.01, max: 1, step: 0.01 }] },
-  supertrend: { label: "Supertrend", overlay: true, defaults: { period: 10, factor: 3 }, color: "series-3", verified: isVerified("supertrend"), available: true, fields: [{ key: "period", label: "Chu kỳ ATR", min: 2, max: 200, step: 1, int: true }, { key: "factor", label: "Hệ số", min: 0.5, max: 10, step: 0.1 }] },
-  atr: { label: "ATR", overlay: false, defaults: { period: 14 }, color: "series-4", verified: isVerified("atr"), available: true, fields: [{ key: "period", label: "Chu kỳ", min: 2, max: 200, step: 1, int: true }] },
-  stoch: { label: "Stochastic", overlay: false, defaults: { k: 14, smooth: 3, d: 3 }, color: "series-6", verified: isVerified("stoch"), available: true, fields: [{ key: "k", label: "Chu kỳ %K", min: 2, max: 200, step: 1, int: true }, { key: "smooth", label: "Làm mượt %K", min: 1, max: 50, step: 1, int: true }, { key: "d", label: "Chu kỳ %D", min: 1, max: 50, step: 1, int: true }] },
+  sma: { label: "SMA", overlay: true, defaults: { period: 20 }, color: "series-3", verified: isVerified("sma"), available: true, fields: [{ key: "period", get label() { return tr("ui.charts.field.period"); }, min: 2, max: 400, step: 1, int: true }] },
+  ema: { label: "EMA", overlay: true, defaults: { period: 20 }, color: "series-1", verified: isVerified("ema"), available: true, fields: [{ key: "period", get label() { return tr("ui.charts.field.period"); }, min: 2, max: 400, step: 1, int: true }] },
+  wma: { label: "WMA", overlay: true, defaults: { period: 20 }, color: "series-4", verified: isVerified("wma"), available: true, fields: [{ key: "period", get label() { return tr("ui.charts.field.period"); }, min: 2, max: 400, step: 1, int: true }] },
+  vwma: { label: "VWMA", overlay: true, defaults: { period: 20 }, color: "series-6", verified: isVerified("vwma"), available: true, fields: [{ key: "period", get label() { return tr("ui.charts.field.period"); }, min: 2, max: 400, step: 1, int: true }] },
+  vwap: { get label() { return tr("ui.charts.def.vwap"); }, overlay: true, defaults: {}, color: "series-2", verified: isVerified("vwap"), available: true, fields: [] },
+  sar: { label: "Parabolic SAR", overlay: true, defaults: { step: 0.02, inc: 0.02, max: 0.2 }, color: "series-5", verified: isVerified("sar"), available: true, fields: [{ key: "step", get label() { return tr("ui.charts.field.sarStep"); }, min: 0.001, max: 0.5, step: 0.001 }, { key: "inc", get label() { return tr("ui.charts.field.sarInc"); }, min: 0.001, max: 0.5, step: 0.001 }, { key: "max", get label() { return tr("ui.charts.field.sarMax"); }, min: 0.01, max: 1, step: 0.01 }] },
+  supertrend: { label: "Supertrend", overlay: true, defaults: { period: 10, factor: 3 }, color: "series-3", verified: isVerified("supertrend"), available: true, fields: [{ key: "period", get label() { return tr("ui.charts.field.atrPeriod"); }, min: 2, max: 200, step: 1, int: true }, { key: "factor", get label() { return tr("ui.charts.field.factor"); }, min: 0.5, max: 10, step: 0.1 }] },
+  atr: { label: "ATR", overlay: false, defaults: { period: 14 }, color: "series-4", verified: isVerified("atr"), available: true, fields: [{ key: "period", get label() { return tr("ui.charts.field.period"); }, min: 2, max: 200, step: 1, int: true }] },
+  stoch: { label: "Stochastic", overlay: false, defaults: { k: 14, smooth: 3, d: 3 }, color: "series-6", verified: isVerified("stoch"), available: true, fields: [{ key: "k", get label() { return tr("ui.charts.field.kPeriod"); }, min: 2, max: 200, step: 1, int: true }, { key: "smooth", get label() { return tr("ui.charts.field.smooth"); }, min: 1, max: 50, step: 1, int: true }, { key: "d", get label() { return tr("ui.charts.field.dPeriod"); }, min: 1, max: 50, step: 1, int: true }] },
   obv: { label: "OBV", overlay: false, defaults: {}, color: "series-2", verified: isVerified("obv"), available: true, fields: [] },
-  cci: { label: "CCI", overlay: false, defaults: { period: 20 }, color: "series-1", verified: isVerified("cci"), available: true, fields: [{ key: "period", label: "Chu kỳ", min: 2, max: 200, step: 1, int: true }] },
-  bb: { label: "Bollinger", overlay: true, defaults: { period: 20, k: 2 }, color: "series-7", verified: isVerified("bb"), available: true, fields: [{ key: "period", label: "Chu kỳ", min: 2, max: 400, step: 1, int: true }, { key: "k", label: "Độ lệch (k)", min: 0.5, max: 5, step: 0.1 }] },
-  sr: { label: "Hỗ trợ/kháng cự (pivot)", overlay: true, defaults: { strength: 10 }, color: "series-5", verified: isVerified("sr"), available: ENGINE_PIVOT_AVAILABLE, fields: [{ key: "strength", label: "Số nến xác nhận", min: 2, max: 50, step: 1, int: true }] },
-  volume: { label: "Volume", overlay: false, defaults: { mode: 0 }, color: "series-8", verified: isVerified("volume"), available: true, fields: [{ key: "mode", label: "Tính theo", min: 0, max: 1, step: 1, int: true, options: [[0, "Hợp đồng"], [1, "Giá trị"]] }] },
-  rsi: { label: "RSI", overlay: false, defaults: { period: 14 }, color: "series-5", verified: isVerified("rsi"), available: true, fields: [{ key: "period", label: "Chu kỳ", min: 2, max: 100, step: 1, int: true }] },
-  macd: { label: "MACD", overlay: false, defaults: { fast: 12, slow: 26, signal: 9 }, color: "series-7", verified: isVerified("macd"), available: true, fields: [{ key: "fast", label: "Nhanh", min: 2, max: 100, step: 1, int: true }, { key: "slow", label: "Chậm", min: 3, max: 200, step: 1, int: true }, { key: "signal", label: "Tín hiệu", min: 2, max: 100, step: 1, int: true }] },
+  cci: { label: "CCI", overlay: false, defaults: { period: 20 }, color: "series-1", verified: isVerified("cci"), available: true, fields: [{ key: "period", get label() { return tr("ui.charts.field.period"); }, min: 2, max: 200, step: 1, int: true }] },
+  bb: { label: "Bollinger", overlay: true, defaults: { period: 20, k: 2 }, color: "series-7", verified: isVerified("bb"), available: true, fields: [{ key: "period", get label() { return tr("ui.charts.field.period"); }, min: 2, max: 400, step: 1, int: true }, { key: "k", get label() { return tr("ui.charts.field.dev"); }, min: 0.5, max: 5, step: 0.1 }] },
+  sr: { get label() { return tr("ui.charts.def.sr"); }, overlay: true, defaults: { strength: 10 }, color: "series-5", verified: isVerified("sr"), available: ENGINE_PIVOT_AVAILABLE, fields: [{ key: "strength", get label() { return tr("ui.charts.field.strength"); }, min: 2, max: 50, step: 1, int: true }] },
+  volume: { label: "Volume", overlay: false, defaults: { mode: 0 }, color: "series-8", verified: isVerified("volume"), available: true, fields: [{ key: "mode", get label() { return tr("ui.charts.field.mode"); }, min: 0, max: 1, step: 1, int: true, get options(): [number, string][] { return [[0, tr("ui.charts.field.modeContracts")], [1, tr("ui.charts.field.modeValue")]]; } }] },
+  rsi: { label: "RSI", overlay: false, defaults: { period: 14 }, color: "series-5", verified: isVerified("rsi"), available: true, fields: [{ key: "period", get label() { return tr("ui.charts.field.period"); }, min: 2, max: 100, step: 1, int: true }] },
+  macd: { label: "MACD", overlay: false, defaults: { fast: 12, slow: 26, signal: 9 }, color: "series-7", verified: isVerified("macd"), available: true, fields: [{ key: "fast", get label() { return tr("ui.charts.field.fast"); }, min: 2, max: 100, step: 1, int: true }, { key: "slow", get label() { return tr("ui.charts.field.slow"); }, min: 3, max: 200, step: 1, int: true }, { key: "signal", get label() { return tr("ui.charts.field.signal"); }, min: 2, max: 100, step: 1, int: true }] },
 };
 /** Màu chỉ báo là TÊN token (--series-N trong tokens.*.css), không lưu mã màu. */
 export const PALETTE = ["series-1", "series-2", "series-3", "series-4", "series-5", "series-6", "series-7", "series-8"] as const;
@@ -41,7 +42,7 @@ export function indLabel(c: IndConfig): string {
   switch (c.kind) {
     case "bb": return `BOLL(${p.period},${p.k})`;
     case "macd": return `MACD(${p.fast},${p.slow},${p.signal})`;
-    case "volume": return p.mode === 1 ? "Volume (giá trị)" : "Volume (hợp đồng)";
+    case "volume": return p.mode === 1 ? tr("ui.charts.indLabel.volumeValue") : tr("ui.charts.indLabel.volumeContracts");
     case "sr": return `S/R(${p.strength})`;
     case "vwap": return "VWAP";
     case "obv": return "OBV";
@@ -56,12 +57,12 @@ export function indLabel(c: IndConfig): string {
 export function validateParams(kind: IndKind, p: Record<string, number>): string | null {
   for (const f of CATALOG[kind].fields) {
     const v = p[f.key];
-    if (typeof v !== "number" || !Number.isFinite(v)) return `${f.label}: nhập một số.`;
-    if (f.int && !Number.isInteger(v)) return `${f.label}: phải là số nguyên.`;
-    if (v < f.min || v > f.max) return `${f.label}: từ ${f.min} đến ${f.max}.`;
+    if (typeof v !== "number" || !Number.isFinite(v)) return tr("ui.charts.validate.number", { label: f.label });
+    if (f.int && !Number.isInteger(v)) return tr("ui.charts.validate.int", { label: f.label });
+    if (v < f.min || v > f.max) return tr("ui.charts.validate.range", { label: f.label, min: f.min, max: f.max });
   }
-  if (kind === "macd" && p.fast! >= p.slow!) return "MACD: chu kỳ nhanh phải nhỏ hơn chu kỳ chậm.";
-  if (kind === "sar" && p.step! > p.max!) return "SAR: gia tốc đầu không được lớn hơn gia tốc tối đa.";
+  if (kind === "macd" && p.fast! >= p.slow!) return tr("ui.charts.validate.macd");
+  if (kind === "sar" && p.step! > p.max!) return tr("ui.charts.validate.sar");
   return null;
 }
 
@@ -110,7 +111,7 @@ export function computeIndicator(c: IndConfig, bars: Bar[]): Computed {
   switch (c.kind) {
     case "sma": return { cfg: c, label, lines: [{ key: "v", label, color: c.color, values: sma(cl, p.period!) }] };
     case "ema": return { cfg: c, label, lines: [{ key: "v", label, color: c.color, values: ema(cl, p.period!) }] };
-    case "bb": { const b = bollinger(cl, p.period!, p.k!); return { cfg: c, label, lines: [{ key: "up", label: "Trên", color: c.color, values: b.upper }, { key: "mid", label: "Giữa", color: c.color, alpha: "99", values: b.mid }, { key: "lo", label: "Dưới", color: c.color, values: b.lower }] }; }
+    case "bb": { const b = bollinger(cl, p.period!, p.k!); return { cfg: c, label, lines: [{ key: "up", label: tr("ui.charts.line.upper"), color: c.color, values: b.upper }, { key: "mid", label: tr("ui.charts.line.mid"), color: c.color, alpha: "99", values: b.mid }, { key: "lo", label: tr("ui.charts.line.lower"), color: c.color, values: b.lower }] }; }
     case "wma": return { cfg: c, label, lines: [{ key: "v", label, color: c.color, values: wma(cl, p.period!) }] };
     case "vwma": return { cfg: c, label, lines: [{ key: "v", label, color: c.color, values: vwma(cl, bars.map((b) => b.volume), p.period!) }] };
     case "vwap": return { cfg: c, label, lines: [{ key: "v", label, color: c.color, values: vwap(bars.map((b) => b.time), bars.map((b) => b.high), bars.map((b) => b.low), cl, bars.map((b) => b.volume)) }] };
@@ -122,7 +123,7 @@ export function computeIndicator(c: IndConfig, bars: Bar[]): Computed {
     case "cci": return { cfg: c, label, lines: [{ key: "v", label, color: c.color, values: cci(bars.map((b) => b.high), bars.map((b) => b.low), cl, p.period!) }] };
     case "volume": return { cfg: c, label, lines: [{ key: "v", label, color: c.color, kind: "hist", values: bars.map((b) => (p.mode === 1 ? b.volume * b.close : b.volume)) }] };
     case "rsi": return { cfg: c, label, lines: [{ key: "v", label, color: c.color, values: rsi(cl, p.period!) }] };
-    case "macd": { const m = macd(cl, p.fast!, p.slow!, p.signal!); return { cfg: c, label, lines: [{ key: "hist", label: "Hist", color: c.color, kind: "hist", values: m.hist }, { key: "macd", label: "MACD", color: c.color, values: m.macd }, { key: "signal", label: "Tín hiệu", color: "series-3", values: m.signal }] }; }
+    case "macd": { const m = macd(cl, p.fast!, p.slow!, p.signal!); return { cfg: c, label, lines: [{ key: "hist", label: "Hist", color: c.color, kind: "hist", values: m.hist }, { key: "macd", label: "MACD", color: c.color, values: m.macd }, { key: "signal", label: tr("ui.charts.field.signal"), color: "series-3", values: m.signal }] }; }
     default: return { cfg: c, label, lines: [] };
   }
 }

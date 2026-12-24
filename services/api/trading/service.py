@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import logging
+import os
 from datetime import datetime, timezone
 from decimal import ROUND_CEILING, ROUND_FLOOR, ROUND_HALF_EVEN, Decimal
 
@@ -18,6 +19,7 @@ from libs.finance.money import D, add, round_money
 from services.api.core.audit import write_audit
 from services.api.core.errors import ApiError
 from services.api.crm.ib import accrue_commissions  # một bản duy nhất, của gói CRM
+from services.api.outbox.service import emit
 
 from .fxrate import usd_factor
 from .prices import DEFAULT_MAX_AGE_MS, Quote, is_fresh, now_ms as _now_ms
@@ -170,6 +172,18 @@ def _validate_qty(ins, qty: Decimal) -> None:
         raise Reject('invalid_qty', f"qty phải là bội của qty_step {hum(ins['qty_step'])}")
 
 
+def _check_risk_limits(db, acct, ins, qty: Decimal) -> None:
+    """Giới hạn tổng lot đang mở của tài khoản theo phạm vi (risk_limits): global, nhóm hàng, từng mã. Chỉ kiểm lúc đặt lệnh, lệnh chờ khớp sau không kiểm lại."""
+    rows = db.execute(text("SELECT scope_kind, scope_value, max_open_lots FROM risk_limits WHERE scope_kind = 'global' OR (scope_kind = 'group' AND scope_value = :g) "
+                           "OR (scope_kind = 'instrument' AND scope_value = :s)"), {'g': ins['grp'], 's': ins['symbol']}).all()
+    for kind, val, mx in rows:
+        cond = {'global': '', 'group': ' AND i.grp = :v', 'instrument': ' AND i.symbol = :v'}[kind]
+        cur = db.execute(text("SELECT COALESCE(SUM(p.qty), 0) FROM positions p JOIN instruments i ON i.id = p.instrument_id WHERE p.account_id = :a AND p.status = 'open'" + cond),
+                         {'a': acct['id'], 'v': val}).scalar()
+        if D(cur) + qty > D(mx):
+            raise Reject('risk_limit_exceeded', f"vượt giới hạn {kind}{' ' + val if val else ''}: tối đa {hum(D(mx))} lot, đang mở {hum(D(cur))} lot")
+
+
 def _validate_ticks(ins, **prices) -> None:
     tick = ins['tick_size']
     for name, v in prices.items():
@@ -315,6 +329,7 @@ def place_order(engine, provider, role: str, uid: int, body: dict, idem_key: str
             if why:
                 raise Reject('instrument_not_active', why)
             _validate_qty(ins, qty)
+            _check_risk_limits(db, acct, ins, qty)
             _validate_ticks(ins, price=None if body['type'] == 'market' else price, sl=sl, tp=tp)
             if body['type'] == 'market':
                 q = fresh_quote(provider, ins['symbol'], now)
@@ -374,10 +389,12 @@ def _close_locked(db, acct, cash: int, pos: dict, px: Decimal, reason: str, k: D
         _post(db, fled.pnl_settle(f'pnl-settle:{pos["id"]}', cash, pnl_id, gross, acct['currency']), 'position', pos['id'])
     if cfee > 0:
         _post(db, fled.fee(f'trade-fee:{tid}', cash, fees_id, cfee, acct['currency']), 'trade', tid)
-    try:
-        accrue_commissions(db, tid)
-    except (fcom.TreeError, ValueError, LookupError) as e:  # cây IB hỏng không được chặn việc đóng vị thế
-        log.error('bỏ qua hoa hồng trade %s: %s', tid, e)
+    emit(db, 'trade.closed', 'trade', tid, {'trade_id': tid, 'position_id': pos['id']})  # worker tính hoa hồng và đồng bộ CRM
+    if os.environ.get('COMMISSION_MODE', 'inline') != 'worker':  # mặc định tính ngay trong giao dịch; 'worker' để consumer commission.accrue làm
+        try:
+            accrue_commissions(db, tid)
+        except (fcom.TreeError, ValueError, LookupError) as e:  # cây IB hỏng không được chặn việc đóng vị thế
+            log.error('bỏ qua hoa hồng trade %s: %s', tid, e)
     return {'id': pos['id'], 'realized_pnl': realized, 'reason': reason, 'price': px}
 
 

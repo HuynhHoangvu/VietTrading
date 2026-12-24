@@ -1,9 +1,9 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { AnalysisDock, SWITCH_LABEL, type AnalysisDockProps } from "./analysis-dock";
+import { AnalysisDock, switchLabel, type AnalysisDockProps } from "./analysis-dock";
 import type { Scenario } from "./answer";
-import { FOOTER } from "./answer";
-import { FILL_NOTE } from "./fill";
+import { footer } from "./answer";
+import { fillNoteText } from "./fill";
 import { makeScenario } from "./fixtures";
 import type { ScenarioFetcher } from "./fetcher";
 
@@ -30,7 +30,7 @@ describe("AnalysisDock: gọi API", () => {
     expect(f).toHaveBeenCalledTimes(1);
     const url = new URL((f.mock.calls[0] as unknown as [Request])[0].url);
     expect(url.pathname).toBe("/v1/analysis/scenario"); expect(url.searchParams.get("symbol")).toBe("BTC-USDT"); expect(url.searchParams.get("timeframe")).toBe("5m");
-    expect(screen.getByText(FOOTER)).toBeTruthy();
+    expect(screen.getByText(footer())).toBeTruthy();
   });
   it("đóng rồi mở lại cùng ngữ cảnh: không gọi lại; bấm Phân tích lại: gọi thêm một lần", async () => {
     const f = vi.fn(ok({ status: "waiting" })); render(<AnalysisDock {...base} fetcher={f} />);
@@ -89,7 +89,7 @@ describe("AnalysisDock: đường kịch bản", () => {
     const r = render(<AnalysisDock {...base} fetcher={f} onOverlay={onOverlay} />);
     open(); await screen.findByTestId("hint");
     expect(onOverlay.mock.lastCall![0]).toBeNull();
-    const sw = screen.getByRole("switch", { name: SWITCH_LABEL }); fireEvent.click(sw);
+    const sw = screen.getByRole("switch", { name: switchLabel() }); fireEvent.click(sw);
     expect(onOverlay.mock.lastCall![0]).toMatchObject({ symbol: "BTC-USDT", timeframe: "5m" }); expect(onOverlay.mock.lastCall![0].lines.length).toBeGreaterThan(0);
     fireEvent.click(sw); expect(onOverlay.mock.lastCall![0]).toBeNull();
     fireEvent.click(sw); expect(onOverlay.mock.lastCall![0]).not.toBeNull();
@@ -99,7 +99,7 @@ describe("AnalysisDock: đường kịch bản", () => {
   it("insufficient_data: công tắc bị khoá, không có đường kẻ", async () => {
     const onOverlay = vi.fn(); render(<AnalysisDock {...base} fetcher={ok({ status: "insufficient_data" })} onOverlay={onOverlay} />);
     open(); await screen.findByTestId("hint");
-    expect((screen.getByRole("switch", { name: SWITCH_LABEL }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole("switch", { name: switchLabel() }) as HTMLButtonElement).disabled).toBe(true);
     expect(onOverlay.mock.calls.every((c) => c[0] === null)).toBe(true);
   });
 });
@@ -109,7 +109,7 @@ describe("AnalysisDock: điền phiếu lệnh", () => {
     const onFill = vi.fn(); render(<AnalysisDock {...base} fetcher={fetcher} onFill={onFill} {...o} />); return onFill;
   };
   const fill = async () => { open(); await screen.findByTestId("hint"); fireEvent.click(screen.getByRole("button", { name: "Điền phiếu lệnh" })); };
-  it("ghi chú trên nút", async () => { withFill(); open(); await screen.findByTestId("hint"); expect(screen.getByText(new RegExp(FILL_NOTE))).toBeTruthy(); });
+  it("ghi chú trên nút", async () => { withFill(); open(); await screen.findByTestId("hint"); expect(screen.getByText(new RegExp(fillNoteText()))).toBeTruthy(); });
   it("kịch bản còn nguyên: chỉ gọi onFill với side, giá vùng vào, SL, TP", async () => {
     const onFill = withFill(); await fill();
     await waitFor(() => expect(onFill).toHaveBeenCalledTimes(1));

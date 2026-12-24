@@ -1,8 +1,9 @@
 import { LineStyle, LineSeries, type IChartApi, type ISeriesApi, type SeriesType, type UTCTimestamp } from "lightweight-charts";
 import { dec } from "@/lib/money";
 import type { Scenario } from "./answer";
+import { tr } from "@/i18n/runtime";
 
-export const LAYER_TITLE = "Kịch bản có điều kiện";
+export const layerTitle = () => tr("ui.analysis.scenarioLayer.title");
 
 /** Lớp kịch bản trên biểu đồ: CHỈ lấy từ levels/path của engine, tách khỏi bản vẽ của người dùng. */
 export interface ScenarioOverlay {
@@ -16,8 +17,8 @@ export function toOverlay(s: Scenario | null | undefined): ScenarioOverlay | nul
   if (!s || !(["waiting", "armed", "triggered"] as string[]).includes(s.status)) return null;
   const L = s.levels ?? {}, lines: ScenarioOverlay["lines"] = [];
   const add = (v: string | undefined, name: string, kind: ScenarioOverlay["lines"][number]["kind"]) => { const d = dec(v); if (d) lines.push({ price: d.toNumber(), name, kind }); };
-  add(L.zone_high, "Vùng trên", "zone"); add(L.zone_low, "Vùng dưới", "zone"); add(L.trigger, "Kích hoạt", "trigger"); add(L.invalidation, "Vô hiệu", "invalidation");
-  (L.targets ?? []).forEach((t, k) => add(t, `Mục tiêu ${k + 1}`, "target"));
+  add(L.zone_high, tr("ui.analysis.scenarioLayer.vungTren"), "zone"); add(L.zone_low, tr("ui.analysis.scenarioLayer.vungDuoi"), "zone"); add(L.trigger, tr("ui.analysis.scenarioLayer.kichHoat"), "trigger"); add(L.invalidation, tr("ui.analysis.scenarioLayer.voHieu"), "invalidation");
+  (L.targets ?? []).forEach((t, k) => add(t, tr("ui.analysis.scenarioLayer.mucTieu", { p1: k + 1 }), "target"));
   // Thời gian tăng dần và không trùng (yêu cầu của đường kẻ biểu đồ).
   const seen = new Set<number>(), path = (s.path ?? []).flatMap((p) => { const price = dec(p.price)?.toNumber(); return price === undefined ? [] : [{ time: p.time, price, ...(p.label ? { label: p.label } : {}) }]; })
     .sort((a, b) => a.time - b.time).filter((p) => !seen.has(p.time) && !!seen.add(p.time));
@@ -32,10 +33,10 @@ export interface LayerColors { zone: string; trigger: string; invalidation: stri
  */
 export function applyScenarioOverlay(chart: Pick<IChartApi, "addSeries" | "removeSeries">, series: Pick<ISeriesApi<SeriesType>, "createPriceLine" | "removePriceLine">, o: ScenarioOverlay | null, colors: LayerColors): () => void {
   if (!o) return () => {};
-  const made = o.lines.map((l) => series.createPriceLine({ price: l.price, color: colors[l.kind], lineWidth: 1, lineStyle: LineStyle.Dashed, axisLabelVisible: true, title: `${LAYER_TITLE} · ${l.name}` }));
+  const made = o.lines.map((l) => series.createPriceLine({ price: l.price, color: colors[l.kind], lineWidth: 1, lineStyle: LineStyle.Dashed, axisLabelVisible: true, title: `${layerTitle()} · ${l.name}` }));
   let line: ISeriesApi<"Line"> | null = null;
   if (o.path.length >= 2) {
-    line = chart.addSeries(LineSeries, { color: colors.path, lineWidth: 2, lineStyle: LineStyle.Dashed, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false, title: LAYER_TITLE });
+    line = chart.addSeries(LineSeries, { color: colors.path, lineWidth: 2, lineStyle: LineStyle.Dashed, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false, title: layerTitle() });
     line.setData(o.path.map((p) => ({ time: p.time as UTCTimestamp, value: p.price })));
   }
   return () => { made.forEach((m) => series.removePriceLine(m)); if (line) chart.removeSeries(line); };
