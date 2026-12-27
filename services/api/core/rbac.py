@@ -105,6 +105,20 @@ def require_permission(cap: str):
     return dep
 
 
+def require_access(roles: tuple[str, ...], caps: tuple[str, ...] = (), all_scope: bool = False):
+    """Vai trò cũ (roles) HOẶC quyền trong role_permissions (caps). all_scope=True: chỉ nhận quyền phạm vi 'all', cho màn tổng hợp toàn nền tảng không lọc được theo người."""
+    assert set(roles) <= set(ROLES)
+
+    def dep(p: Principal = Depends(get_principal), db: Session = Depends(get_db)) -> Principal:
+        if p.has(*roles):
+            return p
+        perms = permissions_of(db, p)
+        if any(c in perms and (not all_scope or 'all' in perms[c].scopes) for c in caps):
+            return p
+        raise ApiError(403, 'forbidden_role')
+    return dep
+
+
 def assert_different_person(p: Principal, maker_id: int | None) -> None:
     """Tách trách nhiệm theo NGƯỜI, không theo vai trò: người tạo yêu cầu không tự duyệt, dù có nhiều vai trò hay là Super Admin."""
     if maker_id is not None and p.id == maker_id:
@@ -134,10 +148,21 @@ def visible_user_ids(db: Session, p: Principal) -> set[int] | None:
     own = chính mình. assigned = khách được phân công cho mình. team, department, branch = khách được phân công cho nhân viên cùng nhóm, phòng, chi nhánh (staff_profiles).
     network = IB cấp dưới (ib_closure) và khách của họ. Vai trò không có quyền nào chỉ thấy mình."""
     perms = permissions_of(db, p)
-    scopes: set[str] = {'own'}
+    scopes: set[str] = set()
     for cap in VISIBILITY_PERMS:
         if cap in perms:
             scopes |= perms[cap].scopes
+    return ids_in_scopes(db, p, scopes)
+
+
+def scoped_user_ids(db: Session, p: Principal, cap: str) -> set[int] | None:
+    """Như visible_user_ids nhưng theo phạm vi của MỘT quyền (ví dụ risk.view). None = toàn bộ."""
+    g = grant_of(db, p, cap)
+    return ids_in_scopes(db, p, set(g.scopes) if g else set())
+
+
+def ids_in_scopes(db: Session, p: Principal, scopes: set[str]) -> set[int] | None:
+    scopes = {'own'} | scopes
     if 'all' in scopes:
         return None
     ids = {p.id}

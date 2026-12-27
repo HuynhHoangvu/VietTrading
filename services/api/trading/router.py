@@ -104,13 +104,15 @@ def instruments(request: Request, response: Response, category: Optional[Literal
     def hours(v):  # cột JSON: pymysql trả chuỗi
         return json.loads(v) if isinstance(v, (str, bytes)) else v
     prov, now, band, out = provider_of(request), svc._now_ms(), request.app.state.cfg.price_band_bps, []
+    today = datetime.fromtimestamp(now / 1000, timezone.utc).date()
     quotes = market.instrument_quotes(request.app.state, rows, prov, now)
     for r in rows:
         px = quotes[r['symbol']]
         mark = svc.mark_price(r['tick_size'], px['quote']) if px['quote'] is not None and svc.is_fresh(px['quote'], now) else None
         lo, hi = svc.price_band(r['tick_size'], mark, band) if mark is not None else (None, None)
         out.append({'id': r['id'], 'category': category_of(r), 'symbol': r['symbol'], 'name': r['name'], 'grp': r['grp'], 'quote_currency': r['quote_currency'],
-                    'price_decimals': r['price_decimals'], 'status': r['status'], 'price_source': r['price_source'],
+                    'price_decimals': r['price_decimals'], 'status': 'delisted' if r['status'] == 'active' and r['expiry_date'] and r['expiry_date'] < today else r['status'],  # quá ngày đáo hạn: lệnh bị từ chối (service._inactive_reason), bảng giá chỉ cho xem
+                    'price_source': r['price_source'],
                     'underlying': r['underlying'] or r['symbol'], 'kind': r['kind'],
                     'is_simulated': r['price_source'] == 'sim', 'expiry_date': r['expiry_date'].isoformat() if r.get('expiry_date') else None,
                     'trading_hours': hours(r['trading_hours']), **{k: svc.fmt(r[k]) for k in keys},

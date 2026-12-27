@@ -14,7 +14,7 @@ from libs.finance.money import D
 from ..core.app import ip_of
 from ..core.audit import write_audit
 from ..core.errors import ApiError
-from ..core.rbac import Principal, get_db, require_roles
+from ..core.rbac import Principal, get_db, require_access, require_roles
 from ..crm.ledger import fmt, iso, ledger_balance, platform_account_id, post
 
 router = APIRouter(prefix='/v1')
@@ -46,7 +46,7 @@ def _lines(db: Session, period_id: int) -> list[dict]:
 
 
 @router.get('/commission-periods')
-def list_periods(page: int = Query(1, ge=1), page_size: int = Query(30, ge=1, le=100), p: Principal = Depends(require_roles(*MANAGERS)), db: Session = Depends(get_db)):
+def list_periods(page: int = Query(1, ge=1), page_size: int = Query(30, ge=1, le=100), p: Principal = Depends(require_access(MANAGERS, ('payouts.manage', 'commissions.view'), all_scope=True)), db: Session = Depends(get_db)):
     total = db.execute(text('SELECT COUNT(*) FROM commission_periods')).scalar()
     rows = db.execute(text(f'{_SEL} ORDER BY p.id DESC LIMIT :l OFFSET :o'), {'l': page_size, 'o': (page - 1) * page_size}).mappings().all()
     unassigned = db.execute(text("SELECT COALESCE(SUM(amount), 0) a, COUNT(*) n FROM commissions WHERE status = 'accrued' AND period_id IS NULL")).mappings().one()
@@ -55,7 +55,7 @@ def list_periods(page: int = Query(1, ge=1), page_size: int = Query(30, ge=1, le
 
 
 @router.get('/commission-periods/{id}')
-def get_period(id: int = Path(ge=1), p: Principal = Depends(require_roles(*MANAGERS)), db: Session = Depends(get_db)):
+def get_period(id: int = Path(ge=1), p: Principal = Depends(require_access(MANAGERS, ('payouts.manage', 'commissions.view'), all_scope=True)), db: Session = Depends(get_db)):
     r = db.execute(text(f'{_SEL} WHERE p.id = :i'), {'i': id}).mappings().first()
     if not r:
         raise ApiError(404, 'not_found', 'Không có kỳ chi trả.')
@@ -63,7 +63,7 @@ def get_period(id: int = Path(ge=1), p: Principal = Depends(require_roles(*MANAG
 
 
 @router.post('/commission-periods', status_code=201)
-def create_period(body: PeriodIn, request: Request, p: Principal = Depends(require_roles(*MANAGERS))):
+def create_period(body: PeriodIn, request: Request, p: Principal = Depends(require_access(MANAGERS, ('payouts.manage',), all_scope=True))):
     if body.from_ > body.to:
         raise ApiError(422, 'validation_error', 'from phải <= to.')
     if body.to >= date.today() + timedelta(days=1):
@@ -86,7 +86,7 @@ def create_period(body: PeriodIn, request: Request, p: Principal = Depends(requi
 
 
 @router.post('/commission-periods/{id}/approve')
-def approve_period(request: Request, id: int = Path(ge=1), p: Principal = Depends(require_roles(*MANAGERS))):
+def approve_period(request: Request, id: int = Path(ge=1), p: Principal = Depends(require_access(MANAGERS, ('payouts.manage',), all_scope=True))):
     eng = request.app.state.engine
     fees_id = platform_account_id(eng, 'platform_fees', 'USD')  # tạo trước, giao dịch riêng
     with Session(eng) as s, s.begin():
@@ -116,7 +116,7 @@ def approve_period(request: Request, id: int = Path(ge=1), p: Principal = Depend
 
 
 @router.post('/commission-periods/{id}/cancel')
-def cancel_period(request: Request, id: int = Path(ge=1), p: Principal = Depends(require_roles(*MANAGERS))):
+def cancel_period(request: Request, id: int = Path(ge=1), p: Principal = Depends(require_access(MANAGERS, ('payouts.manage',), all_scope=True))):
     eng = request.app.state.engine
     with Session(eng) as s, s.begin():
         r = s.execute(text('SELECT status FROM commission_periods WHERE id = :i FOR UPDATE'), {'i': id}).mappings().first()

@@ -12,7 +12,7 @@ from libs.finance.money import D
 from ..core.app import ip_of
 from ..core.audit import write_audit
 from ..core.errors import ApiError
-from ..core.rbac import Principal, get_db, require_roles
+from ..core.rbac import Principal, get_db, require_access, require_roles
 from ..crm import ib as ibmod
 from ..crm.ledger import fmt, iso
 from .store import DEFAULTS
@@ -61,7 +61,7 @@ def _log(s: Session, subject: str, old, new, reason: str, uid: int) -> None:
 
 
 @router.get('/policy/settings')
-def list_settings(p: Principal = Depends(require_roles(*READERS)), db: Session = Depends(get_db)):
+def list_settings(p: Principal = Depends(require_access(READERS, ('policy.view',), all_scope=True)), db: Session = Depends(get_db)):
     rows = {r['key']: r for r in db.execute(text('SELECT s.`key`, s.value, s.updated_at, u.full_name AS by_name FROM platform_settings s LEFT JOIN users u ON u.id = s.updated_by')).mappings()}
     out = []
     for k, (label, unit, lo, hi) in SETTINGS.items():
@@ -92,7 +92,7 @@ def put_setting(body: SettingIn, request: Request, key: str = Path(max_length=64
 
 @router.get('/policy/fees')
 def list_fees(grp: str | None = Query(None, max_length=16), q: str | None = Query(None, max_length=60), page: int = Query(1, ge=1), page_size: int = Query(50, ge=1, le=200),
-              p: Principal = Depends(require_roles(*READERS)), db: Session = Depends(get_db)):
+              p: Principal = Depends(require_access(READERS, ('policy.view',), all_scope=True)), db: Session = Depends(get_db)):
     where, args = ["status <> 'delisted'"], {}
     if grp:
         where.append('grp = :g')
@@ -156,7 +156,7 @@ def patch_rebate(body: RebateIn, request: Request, user_id: int = Path(ge=1), p:
 
 @router.get('/policy/history')
 def history(prefix: str | None = Query(None, max_length=64), page: int = Query(1, ge=1), page_size: int = Query(30, ge=1, le=200),
-            p: Principal = Depends(require_roles(*READERS)), db: Session = Depends(get_db)):
+            p: Principal = Depends(require_access(READERS, ('policy.view',), all_scope=True)), db: Session = Depends(get_db)):
     w, args = '', {}
     if prefix:
         w, args = ' WHERE c.subject LIKE :p', {'p': prefix.replace('\\', '\\\\').replace('%', '\\%').replace('_', '\\_') + '%'}

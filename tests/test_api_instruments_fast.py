@@ -72,3 +72,12 @@ def test_keepwarm_refreshes_then_stops_when_idle(api):
     n1 = len(fake.calls)
     time.sleep(1.2)
     assert len(fake.calls) == n1  # và không còn gọi OKX
+
+
+def test_expired_contract_is_listed_as_not_tradable(api):
+    from datetime import timedelta
+    from test_api_market_env import today_utc
+    add_instr(api.tw, 'BTC-USD-EXPIRED', expiry=today_utc() - timedelta(days=2), underlying='BTC-USD')
+    add_instr(api.tw, 'BTC-USD-LIVE', expiry=today_utc() + timedelta(days=30), underlying='BTC-USD')
+    st = {i['symbol']: i['status'] for i in api.get('/v1/instruments', headers=api.h['c1']).json()}
+    assert st['BTC-USD-EXPIRED'] == 'delisted' and st['BTC-USD-LIVE'] == 'active'

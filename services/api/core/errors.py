@@ -47,7 +47,7 @@ def install(app: FastAPI) -> None:
     @app.exception_handler(RedisError)
     @app.exception_handler(SQLAlchemyError)
     async def _dep(_: Request, e: Exception):
-        log.error('phụ thuộc lỗi: %s', type(e).__name__)
+        log.error('phụ thuộc lỗi: %s.%s', type(e).__module__, type(e).__name__)
         return problem(503, 'dependency_unavailable')  # đóng cửa khi mất Redis/DB, không cho qua
 
     @app.exception_handler(Exception)

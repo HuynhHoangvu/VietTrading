@@ -92,7 +92,9 @@ export function PriceChart({ symbol, tf, userId, decimals, tick, prefs, onPrefs,
       setHover(p.time === undefined ? null : (p.time as number));
     });
     const st = s.current;
-    return () => { ro.disconnect(); cancelAnimationFrame(raf.current); chart.remove(); st.chart = st.candle = null; st.ind.clear(); st.lines = []; };
+    // gỡ biểu đồ SAU khi cleanup của các thành phần con (đường nháp, nhãn vị thế, công cụ vẽ) đã chạy: cleanup của chúng còn gọi vào chart/series,
+    // gọi sau khi gỡ thì thư viện lên lịch vẽ lại trên biểu đồ đã huỷ và ném "Object is disposed"
+    return () => { ro.disconnect(); cancelAnimationFrame(raf.current); st.chart = st.candle = null; st.ind.clear(); st.lines = []; queueMicrotask(() => chart.remove()); };
   }, []);
 
   useEffect(() => {

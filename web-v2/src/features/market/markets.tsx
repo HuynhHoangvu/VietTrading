@@ -37,7 +37,7 @@ export function Markets() {
   const hasTicker = all.length > 0 && all.every((i) => tickerStats(i)), needAll = (sort.key !== "none" && sort.key !== "name" || chip !== null) && !hasTicker;
   const pageSlice = paginate(filtered, page);
   const wanted = useMemo(() => new Set((needAll ? filtered : pageSlice.items).map((i) => i.symbol)), [needAll, filtered, pageSlice.items]);
-  const sparks = useQueries({ queries: all.map((i) => ({ queryKey: qk.spark(i.symbol), enabled: wanted.has(i.symbol) || pageSlice.items.includes(i), queryFn: () => unwrap(api.GET("/candles", { params: { query: { symbol: i.symbol, timeframe: "1h", limit: 24 } } })), staleTime: 60_000 })) });
+  const sparks = useQueries({ queries: all.map((i) => ({ queryKey: qk.spark(i.symbol), enabled: wanted.has(i.symbol) || pageSlice.items.includes(i), queryFn: () => unwrap(api.GET("/candles", { params: { query: { symbol: i.symbol, timeframe: "1h", limit: 24 } } })), staleTime: 60_000, retry: 3, retryDelay: (n: number) => 1500 * (n + 1) })) });
   const sparkOf = useMemo(() => new Map(all.map((i, k) => [i.symbol, sparks[k]!])), [all, sparks]);
 
   // Giá trực tiếp chỉ đăng ký cho các dòng đang hiện (tối đa PAGE_SIZE) để không mở 100+ kênh một lúc.

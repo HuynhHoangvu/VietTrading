@@ -1,7 +1,7 @@
 """Lớp dữ liệu thị trường OKX CÔNG KHAI (chỉ GET, không khoá API) dùng chung cho sổ lệnh, lịch sử khớp, ticker, giá đánh dấu, nến và nguồn giá giao dịch.
 
 Nguyên tắc (trình duyệt KHÔNG bao giờ gọi OKX, chỉ qua API của ta):
-- Cache Redis ngắn (TTL theo loại dữ liệu) + giới hạn tần suất toàn tiến trình (okx_rate_limit lần/2 giây, cửa sổ cố định, dùng chung mọi loại gọi).
+- Cache Redis ngắn (TTL theo loại dữ liệu) + giới hạn tần suất toàn tiến trình (okx_rate_limit lần/2 giây, cửa sổ cố định, MỖI LOẠI gọi một hạn mức riêng vì OKX giới hạn theo từng endpoint).
 - Ticker và giá đánh dấu lấy THEO LOẠI (instType=SWAP|FUTURES|SPOT) bằng MỘT lời gọi cho cả trăm mã, không gọi từng mã.
 - OKX lỗi hoặc bị giới hạn: còn bản cache dưới market_stale_ms thì trả bản đó kèm stale=true; không còn thì ApiError 503 dependency_unavailable.
   KHÔNG BAO GIỜ bịa số.
@@ -32,6 +32,7 @@ OKX_PATHS = {'books': '/api/v5/market/books', 'trades': '/api/v5/market/trades',
 # khung của ta -> bar của OKX (ngày dùng 1Dutc để mốc ngày theo UTC như phần còn lại của hệ thống)
 OKX_BAR = {'1m': '1m', '5m': '5m', '15m': '15m', '1h': '1H', '4h': '4H', '1d': '1Dutc'}
 TICKER_TTL_MS, CANDLE_TTL_MS = 1000, 2000  # TTL mặc định theo loại; sổ lệnh/khớp dùng cfg.market_cache_ms
+SLOW_CANDLE_TTL_MS = 20_000  # nến 1h trở lên (nến đã đóng) chỉ đổi mỗi giờ; bảng giá gọi nến cho cả trang nên cache ngắn làm tràn hạn mức OKX
 
 
 def okx_http_get(path: str, params: dict, timeout: float = 3.0) -> dict:
@@ -122,6 +123,9 @@ def parse_instruments(payload: dict) -> list[dict]:
                                    'expTime', 'state', 'settleCcy', 'baseCcy', 'quoteCcy', 'maxMktSz', 'alias')} for t in _check(payload)]
 
 
+RATE_MULT = {'candles': 2}  # /market/candles cho 40 lần/2 giây (gấp đôi mặc định): bảng giá gọi nến cho cả trang 25 dòng cùng lúc
+
+
 def cached(state, key: str, ttl_ms: int, fetch: Callable[[Callable], object], now: int) -> tuple[object, int, bool]:
     """(dữ liệu, thời điểm lấy (ms), stale). Redis cache -> gọi OKX (nếu còn hạn mức) -> bản cũ (stale) -> 503. fetch(http) gọi và phân tích."""
     r, cfg = state.redis, state.cfg
@@ -131,11 +135,12 @@ def cached(state, key: str, ttl_ms: int, fetch: Callable[[Callable], object], no
     if hit and now - hit['at'] <= ttl_ms:
         return hit['data'], hit['at'], False
     http = getattr(state, 'okx_http', None) or okx_http_get
-    win = f'rl:okx:{now // 2000}'
-    n = r.incr(win)  # cửa sổ cố định 2 giây, dùng chung mọi loại gọi OKX
+    kind = key.split(':', 1)[0]
+    win = f'rl:okx:{kind}:{now // 2000}'
+    n = r.incr(win)  # cửa sổ cố định 2 giây, riêng từng loại gọi: luồng giữ ấm ticker không còn ăn hạn mức của nến
     if n == 1:
         r.expire(win, 5)
-    if n <= cfg.okx_rate_limit:
+    if n <= cfg.okx_rate_limit * RATE_MULT.get(kind, 1):
         try:
             data = fetch(http)
             r.set(rk, json.dumps({'at': now, 'data': data}), px=max(cfg.market_stale_ms, ttl_ms))
@@ -248,7 +253,7 @@ def candles(state, inst_id: str, timeframe: str, limit: int, before_ms: Optional
     bar = OKX_BAR[timeframe]
     if before_ms is None:
         lim = min(limit + 1, 300)  # +1: nến đang chạy bị bỏ, nên xin dư một nến để đủ `limit` nến đã đóng
-        return cached(state, f'candles:{inst_id}:{bar}:{lim}', CANDLE_TTL_MS,
+        return cached(state, f'candles:{inst_id}:{bar}:{lim}', CANDLE_TTL_MS if bar in ('1m', '5m', '15m') else SLOW_CANDLE_TTL_MS,
                       lambda http: parse_candles(http(OKX_PATHS['candles'], {'instId': inst_id, 'bar': bar, 'limit': lim})), now)
     lim = min(limit, 100)
     return cached(state, f'hcandles:{inst_id}:{bar}:{lim}:{before_ms}', 60_000,

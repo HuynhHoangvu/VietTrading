@@ -4,7 +4,7 @@ import json
 
 from fastapi import APIRouter, Depends, Path, Query, Request
 from pydantic import BaseModel, Field
-from sqlalchemy import text
+from sqlalchemy import bindparam, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -12,7 +12,7 @@ from ..core import ratelimit, security
 from ..core.app import EMAIL, ip_of
 from ..core.audit import write_audit
 from ..core.errors import ApiError
-from ..core.rbac import Principal, get_db, require_roles
+from ..core.rbac import Principal, get_db, require_access, require_roles, scoped_user_ids
 from ..crm import ib as ibmod
 from ..crm import ledger
 from ..crm.ledger import iso
@@ -147,7 +147,7 @@ def referral_lookup(request: Request, code: str = Path(min_length=4, max_length=
 
 @router.get('/audit-log')
 def audit_log(action: str | None = Query(None, max_length=64), actor_user_id: int | None = Query(None, ge=1), entity_type: str | None = Query(None, max_length=64),
-              page: int = PageQ, page_size: int = SizeQ, p: Principal = Depends(require_roles('admin', 'manager', 'risk')), db: Session = Depends(get_db)):
+              page: int = PageQ, page_size: int = SizeQ, p: Principal = Depends(require_access(('admin', 'manager', 'risk'), ('audit.view',), all_scope=True)), db: Session = Depends(get_db)):
     where, args = [], {}
     if action:
         where.append('a.action LIKE :ac')
@@ -171,14 +171,17 @@ def audit_log(action: str | None = Query(None, max_length=64), actor_user_id: in
 
 
 @router.get('/risk/accounts')
-def risk_accounts(request: Request, limit: int = Query(50, ge=1, le=200), p: Principal = Depends(require_roles('admin', 'manager', 'risk')),
+def risk_accounts(request: Request, limit: int = Query(50, ge=1, le=200), p: Principal = Depends(require_access(('admin', 'manager', 'risk'), ('risk.view',))),
                   db: Session = Depends(get_db)):
     from ..trading.router import provider_of
     prov = provider_of(request)
-    rows = db.execute(text("SELECT a.id, a.user_id, a.currency, a.mode, a.leverage, a.margin_call_level, a.stop_out_level, a.status, u.full_name, "
-                           "(SELECT COUNT(*) FROM positions p WHERE p.account_id = a.id AND p.status = 'open') AS open_positions "
-                           "FROM trading_accounts a JOIN users u ON u.id = a.user_id WHERE a.mode = 'live' AND a.status IN ('active','margin_call','suspended') "
-                           "AND EXISTS (SELECT 1 FROM positions p WHERE p.account_id = a.id AND p.status = 'open') ORDER BY a.id LIMIT 500")).mappings().all()
+    ids = None if p.has('admin', 'manager', 'risk') else scoped_user_ids(db, p, 'risk.view')  # vai trò mới: theo phạm vi của risk.view (giám đốc chi nhánh = chi nhánh mình)
+    scope = ' AND a.user_id IN :ids' if ids is not None else ''
+    q = text("SELECT a.id, a.user_id, a.currency, a.mode, a.leverage, a.margin_call_level, a.stop_out_level, a.status, u.full_name, "
+             "(SELECT COUNT(*) FROM positions p WHERE p.account_id = a.id AND p.status = 'open') AS open_positions "
+             "FROM trading_accounts a JOIN users u ON u.id = a.user_id WHERE a.mode = 'live' AND a.status IN ('active','margin_call','suspended') "
+             f"AND EXISTS (SELECT 1 FROM positions p WHERE p.account_id = a.id AND p.status = 'open'){scope} ORDER BY a.id LIMIT 500")
+    rows = db.execute(q.bindparams(bindparam('ids', expanding=True)) if scope else q, {'ids': sorted(ids)} if scope else {}).mappings().all()
     out = []
     for r in rows:
         sm = ledger.account_summary(db, dict(r), prov)

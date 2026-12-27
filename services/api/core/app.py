@@ -34,7 +34,7 @@ def create_app(cfg: Settings | None = None) -> FastAPI:
     cfg = cfg or Settings.from_env()
     app = FastAPI(title='Broker API', docs_url=None, redoc_url=None, openapi_url=None)
     app.state.cfg = cfg
-    app.state.engine = create_engine(cfg.database_url, pool_pre_ping=True, pool_recycle=1800)
+    app.state.engine = create_engine(cfg.database_url, pool_pre_ping=True, pool_recycle=1800, pool_size=10, max_overflow=40)  # tổng 50 >= 40 luồng của anyio: pool nhỏ hơn thì các luồng cùng chờ kết nối, nghẽn tới hết 30 giây rồi trả 503
     app.state.redis = Redis.from_url(cfg.redis_url, decode_responses=True)
     errors.install(app)
     app.add_middleware(correlation.CorrelationMiddleware)

@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 from ..core.app import EMAIL, ip_of
 from ..core.errors import ApiError
 from ..core.idempotency import IdempotentRoute
-from ..core.rbac import SEE_ALL, Principal, assert_user_in_scope, get_db, get_principal, require_roles, visible_user_ids
+from ..core.rbac import SEE_ALL, Principal, assert_user_in_scope, get_db, get_principal, require_access, require_roles, visible_user_ids
 from . import customers, ib, ledger, reports
 from .ledger import fmt, iso
 
@@ -159,7 +159,7 @@ def list_funding(status: str | None = Query(None, pattern='^(pending|approved|co
 
 @plain.get('/reports/funding-summary')
 def funding_summary(from_: date = Query(alias='from'), to: date = Query(), group_by: str = Query('ib', pattern='^(day|ib)$'),
-                    ib_user_id: int | None = Query(None, ge=1), p: Principal = Depends(require_roles('admin', 'manager', 'ib')),
+                    ib_user_id: int | None = Query(None, ge=1), p: Principal = Depends(require_access(('admin', 'manager', 'ib'), ('reports.view',))),
                     db: Session = Depends(get_db)):
     return reports.funding_summary(db, p, from_, to, group_by, ib_user_id)
 

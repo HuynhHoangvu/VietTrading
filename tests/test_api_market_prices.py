@@ -82,8 +82,11 @@ def test_candles_from_okx_closed_only_ascending_and_stale_header(api, monkeypatc
     want = [{'time': int(x[0]) // 1000, 'open': x[1], 'high': x[2], 'low': x[3], 'close': x[4], 'volume': x[5]} for x in sorted(rows, key=lambda x: int(x[0]))][-5:]
     assert r.json() == want and r.headers['X-Data-Stale'] == 'false'
     assert fake.calls[-1] == (okx_feed.OKX_PATHS['candles'], {'instId': SYM, 'bar': '1H', 'limit': 6})
+    n = len(fake.calls)
+    clk.t += 5000  # nến 1h cache 20 giây: không gọi OKX lại (bảng giá gọi nến cả trang, cache ngắn làm tràn hạn mức)
+    assert get(api, f'/v1/candles?symbol={SYM}&timeframe=1h&limit=5').json() == want and len(fake.calls) == n
     fake.fail = TimeoutError('x')
-    clk.t += 5000
+    clk.t += 20_000
     r2 = get(api, f'/v1/candles?symbol={SYM}&timeframe=1h&limit=5')
     assert r2.status_code == 200 and r2.json() == want and r2.headers['X-Data-Stale'] == 'true'
     clk.t += 60_000
