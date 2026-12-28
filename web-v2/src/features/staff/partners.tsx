@@ -15,7 +15,7 @@ import {
   type Application, type TreeChange,
 } from "@/lib/api/partner";
 import { friendly } from "@/lib/api/problem";
-import { fmtDateTime } from "@/lib/format";
+import { fmtDateTime, fmtQty } from "@/lib/format";
 import { can, selfApprovalReason } from "@/lib/permissions";
 import { IB_STATUS_KEY } from "@/features/partner/partner-page";
 import { StaffPage } from "./shared";
@@ -48,7 +48,7 @@ export function Partners() {
             <DataTable caption={tr("ui.staff.partners.apps")} rowKey={(a) => a.user_id} rows={rows} cols={[
               { key: "n", label: tr("ui.staff.partners.person"), primary: true, render: (a) => <div><p className="font-medium">{a.full_name}</p><p className="text-xs text-muted">{a.email}</p></div> },
               { key: "s", label: tr("ui.staff.partners.status"), render: (a) => <Badge tone={TONE[a.status]}>{tr(IB_STATUS_KEY[a.status])}</Badge> },
-              { key: "r", label: tr("ui.staff.partners.rebate"), render: (a) => a.rebate_per_lot ?? "—" },
+              { key: "r", label: tr("ui.staff.partners.rebate"), render: (a) => fmtQty(a.rebate_per_lot, 2) },
               { key: "c", label: tr("ui.staff.partners.clients"), render: (a) => a.client_count },
               { key: "m", label: tr("ui.staff.partners.message"), hideCard: true, render: (a) => <span className="text-muted">{a.message ?? a.decision_reason ?? "—"}</span> },
               { key: "a", label: "", align: "right", render: (a) => !decide ? null : (

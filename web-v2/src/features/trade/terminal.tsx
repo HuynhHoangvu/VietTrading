@@ -40,7 +40,7 @@ const BOTTOM: [string, string, ReactNode][] = [
 ];
 const JUMP: [string, string][] = [["t-info", "ui.trade.terminal.jump.info"], ["t-chart", "ui.trade.terminal.jump.chart"], ["t-ticket", "ui.trade.terminal.jump.ticket"], ["t-book", "ui.trade.terminal.jump.book"], ["t-bottom", "ui.trade.terminal.jump.bottom"]];
 
-const SPLIT_KEY = "terminal.chartRatio", SPLIT_MIN = 0.25, SPLIT_MAX = 2.5, DEF_CHART = 563 / 1171, DEF_BOTTOM = 608 / 1171, FIXED_ROWS = 79; // 42 (thông tin) + 28 (yêu thích) + 3 khe x 3px
+const SPLIT_KEY = "terminal.chartRatio", SPLIT_MIN = 0.25, SPLIT_MAX = 2.5, DEF_CHART = 796 / 1171, DEF_BOTTOM = 375 / 1171, FIXED_ROWS = 79; // 42 (thông tin) + 28 (yêu thích) + 3 khe x 3px
 /** Chiều cao hàng biểu đồ so với phần cao còn lại của khung (null = đúng tỷ lệ mặc định của spec; >0,48 là nới rộng, có thể vượt 1). Lưu trình duyệt. */
 function useChartSplit() {
   const [ratio, setRatio] = useState<number | null>(null);
@@ -138,7 +138,7 @@ export function Terminal({ symbol }: { symbol: string }) {
       <nav aria-label={tr("ui.trade.terminal.chuyenNhanh")} className="sticky top-9 z-20 flex overflow-x-auto border-b border-line bg-bg lg:hidden [scrollbar-width:none]">
         {JUMP.map(([id, l]) => <a key={id} href={`#${id}`} className="min-h-11 shrink-0 px-3 py-3 text-xs font-medium text-muted hover:text-fg">{tr(l)}</a>)}
       </nav>
-      <div ref={gridRef} data-terminal-grid style={chartPx === null ? undefined : { "--r1": `${chartPx}px`, "--r2": `${bottomPx}px`, "--grid-h": `${FIXED_ROWS + chartPx + bottomPx}px` } as React.CSSProperties} className={cn("flex flex-1 flex-col gap-[3px] bg-line lg:min-h-0 lg:grid lg:grid-cols-[minmax(0,1351fr)_minmax(0,392fr)_minmax(0,437fr)] lg:grid-rows-[42px_minmax(0,var(--r1,563fr))_minmax(0,var(--r2,608fr))_28px]", chartPx !== null && "lg:h-[var(--grid-h)] lg:flex-none")}>
+      <div ref={gridRef} data-terminal-grid style={chartPx === null ? undefined : { "--r1": `${chartPx}px`, "--r2": `${bottomPx}px`, "--grid-h": `${FIXED_ROWS + chartPx + bottomPx}px` } as React.CSSProperties} className={cn("flex flex-1 flex-col gap-[3px] bg-line lg:min-h-0 lg:grid lg:grid-cols-[minmax(0,1351fr)_minmax(0,392fr)_minmax(0,437fr)] lg:grid-rows-[42px_minmax(0,var(--r1,796fr))_minmax(0,var(--r2,375fr))_28px]", chartPx !== null && "lg:h-[var(--grid-h)] lg:flex-none")}>
         <section data-panel="info" id="t-info" className={cn(PANEL, "scroll-mt-24 max-lg:order-1 lg:col-span-2 lg:col-start-1 lg:row-start-1")}><InfoBar i={i} siblings={siblings} all={all} quote={quote} data={state} onAnalyze={() => setAnalysisOpen(true)} /></section>
         <section data-panel="chart" id="t-chart" aria-label={tr("ui.trade.terminal.bieuDo")} className={cn(PANEL, "relative scroll-mt-24 max-lg:order-2 h-[60dvh] min-h-[360px] lg:col-start-1 lg:row-start-2 lg:h-auto lg:min-h-0", pinned && "max-lg:sticky max-lg:top-20 max-lg:z-10 max-lg:!h-[48dvh] max-lg:!min-h-[300px]", full && "!fixed inset-0 z-40 !h-auto !min-h-0")}>
           <button type="button" aria-pressed={full} aria-label={full ? tr("ui.trade.terminal.thuNhoBieuDo") : tr("ui.trade.terminal.xemBieuDoToan")} title={full ? tr("ui.trade.terminal.thuNhoEsc") : tr("ui.trade.terminal.toanManHinh")} onClick={() => setFull((v) => !v)}

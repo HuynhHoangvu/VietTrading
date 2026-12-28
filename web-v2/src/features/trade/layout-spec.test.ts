@@ -4,8 +4,8 @@ import { GAP, INFO_H, panelRects, REF, type PanelId, type Rect } from "./layout-
 describe("panelRects khớp bảng Pixel spec", () => {
   it("ở khung tham chiếu 2186x1220 đúng từng số của bảng", () => {
     expect(panelRects(REF.w, REF.h)).toEqual({
-      info: { x: 0, y: 0, w: 1746, h: 42 }, chart: { x: 0, y: 45, w: 1351, h: 563 }, book: { x: 1354, y: 45, w: 392, h: 563 },
-      bottom: { x: 0, y: 611, w: 1746, h: 608 }, ticket: { x: 1749, y: 0, w: 437, h: 1219 },
+      info: { x: 0, y: 0, w: 1746, h: 42 }, chart: { x: 0, y: 45, w: 1351, h: 796 }, book: { x: 1354, y: 45, w: 392, h: 796 },
+      bottom: { x: 0, y: 844, w: 1746, h: 375 }, ticket: { x: 1749, y: 0, w: 437, h: 1219 },
     });
   });
 });

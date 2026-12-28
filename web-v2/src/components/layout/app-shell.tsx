@@ -47,11 +47,11 @@ export function AppShell({ children }: { children: ReactNode }) {
       </nav>
       <div className={cn("flex min-w-0 flex-1 flex-col pb-16 lg:pb-0", trade && "lg:min-h-0")}>
         <header className={cn("flex min-h-12 items-center justify-between gap-2 border-b border-line bg-bg px-3", trade && "lg:min-h-10")}>
-          <span className="truncate text-sm font-semibold text-brand-text lg:hidden">{APP_NAME}</span>
+          <span className={cn("truncate text-sm font-semibold text-brand-text lg:hidden", wss.length > 1 && "max-sm:invisible max-sm:w-0")}>{APP_NAME}</span>
           {trade
             ? <nav aria-label={t("mainMenuTop")} className="hidden items-center gap-1 lg:flex"><span className="mr-2 text-sm font-semibold text-brand-text">{APP_NAME}</span>{items.map((n) => <Link key={n.href} href={n.href} aria-current={active(n.href) ? "page" : undefined} className={cn("rounded-sm px-2 py-1 text-xs font-medium", active(n.href) ? "bg-brand-soft text-brand-text" : "text-muted hover:text-fg")}>{n.label}</Link>)}</nav>
             : isStaff(role) ? <span className="hidden text-sm text-muted lg:inline">{t("roleHint", { name: user?.full_name ?? "", role: role ? roleLabel(role) : "" })}</span> : <span aria-hidden />}
-          <div className="flex items-center gap-1">
+          <div className="flex min-w-0 items-center gap-1">
             {accounts.length > 1 && (
               <select aria-label={t("tradingAccount")} value={account?.id} onChange={(e) => setAccountId(Number(e.target.value))} className="min-h-11 min-w-0 max-w-[6.5rem] rounded-md border border-line bg-bg px-2 text-sm sm:max-w-none md:min-h-8">
                 {accounts.map((a) => <option key={a.id} value={a.id}>{isLiveAccount(a) ? t("live") : t("demo")} #{a.id} ({a.currency})</option>)}
@@ -60,7 +60,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             {account && accounts.length === 1 && <span className="hidden px-2 text-xs text-muted sm:inline">{isLiveAccount(account) ? t("liveAccount") : t("demoAccount")} #{account.id}</span>}
             {ws && wss.length > 1 && (
               <select aria-label={t("workspace")} value={ws} onChange={(e) => { const w = e.target.value as WorkspaceId; setPick(w); try { localStorage.setItem("workspace", w); } catch { /* bỏ qua */ } const first = navForWorkspace(roles, w)[0]; if (first) router.push(first.href); }}
-                className="min-h-11 max-w-40 rounded-md border border-line bg-bg px-2 text-sm md:min-h-8">
+                className="min-h-11 min-w-0 max-w-40 rounded-md border border-line bg-bg px-2 text-sm md:min-h-8">
                 {(["portal", "backoffice", "system"] as Area[]).map((a) => { const list = WORKSPACE_IDS.filter((w) => AREA_OF[w] === a && wss.includes(w)); return list.length ? <optgroup key={a} label={areaLabel(a)}>{list.map((w) => <option key={w} value={w}>{workspaceLabel(w)}</option>)}</optgroup> : null; })}
               </select>
             )}

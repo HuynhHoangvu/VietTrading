@@ -15,7 +15,7 @@ import {
   type ParamChange, type Product, type RiskLimit,
 } from "@/lib/api/products";
 import { friendly } from "@/lib/api/problem";
-import { fmtDateTime } from "@/lib/format";
+import { fmtDateTime, fmtQty } from "@/lib/format";
 import { can, selfApprovalReason } from "@/lib/permissions";
 import { StaffPage } from "./shared";
 import { tr } from "@/i18n/runtime";
@@ -67,7 +67,7 @@ function Changes() {
           return (
             <li key={c.id} className="space-y-1 rounded-md border border-line p-2 text-sm">
               <div className="flex flex-wrap items-center justify-between gap-2"><p className="font-medium">{c.symbol}</p><Badge tone={c.status === "applied" ? "up" : c.status === "rejected" ? "down" : "warn"}>{tr(CH_KEY[c.status])}</Badge></div>
-              <ul className="text-muted">{Object.entries(c.new_values).map(([k, v]) => <li key={k}>{fieldName(k)}: {c.old_values[k]} → <span className="font-medium text-fg">{v}</span></li>)}</ul>
+              <ul className="text-muted">{Object.entries(c.new_values).map(([k, v]) => <li key={k}>{fieldName(k)}: {k === "status" ? c.old_values[k] : fmtQty(String(c.old_values[k]))} → <span className="font-medium text-fg">{k === "status" ? v : fmtQty(String(v))}</span></li>)}</ul>
               <p className="text-xs text-muted">{c.reason} · {fmtDateTime(c.requested_at)}</p>
               {approve && c.status === "pending" && (
                 <div className="flex gap-2">

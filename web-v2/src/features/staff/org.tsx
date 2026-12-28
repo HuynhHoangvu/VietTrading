@@ -134,7 +134,7 @@ function MemberRow({ m, manager, manage, placeLabel, onMove, onHistory }: { m: O
     <li className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 py-2">
       <div className="min-w-0">
         <p className="flex flex-wrap items-center gap-2 text-sm font-medium"><span className="truncate">{m.full_name}</span><Badge tone="brand">{roleName(m.role)}</Badge>{m.status !== "active" && <Badge tone="down">{tr("ui.staff.org.locked")}</Badge>}</p>
-        <p className="truncate text-xs text-muted">{[m.job_title ?? m.email, manager && `${tr("ui.staff.org.manager")}: ${manager}`].filter(Boolean).join(" · ")}</p>
+        <p className="break-words text-xs text-muted">{[m.job_title ?? m.email, manager && `${tr("ui.staff.org.manager")}: ${manager}`].filter(Boolean).join(" · ")}</p>
       </div>
       <div className="flex flex-wrap gap-2">
         {onHistory && <Button variant="ghost" size="sm" onClick={onHistory}><History className="size-3.5" aria-hidden />{tr("ui.staff.org.history")}</Button>}

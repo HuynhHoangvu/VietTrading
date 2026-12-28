@@ -15,7 +15,7 @@ export interface KbArticle { slug: string; title_vi: string; title_en: string; b
 const KEY = ["support"] as const;
 export const useMyTickets = () => useQuery({ queryKey: [...KEY, "mine"], queryFn: () => call<Ticket[]>("GET", "/support/tickets/mine") });
 export const useMyTicket = (id: number | null) => useQuery({ queryKey: [...KEY, "mine", id], enabled: id !== null, queryFn: () => call<TicketDetail>("GET", `/support/tickets/mine/${id}`) });
-export const useTickets = (status: TicketStatus | "", assigned: "" | "me" | "none") => useQuery({ queryKey: [...KEY, "list", status, assigned], refetchInterval: 30_000, queryFn: () => call<Ticket[]>("GET", "/support/tickets", undefined, { status, assigned }) });
+export const useTickets = (status: TicketStatus | "", assigned: "" | "me" | "none", enabled = true) => useQuery({ enabled, queryKey: [...KEY, "list", status, assigned], refetchInterval: 30_000, queryFn: () => call<Ticket[]>("GET", "/support/tickets", undefined, { status, assigned }) });
 export const useTicket = (id: number | null) => useQuery({ queryKey: [...KEY, "one", id], enabled: id !== null, queryFn: () => call<TicketDetail>("GET", `/support/tickets/${id}`) });
 export const useKb = () => useQuery({ queryKey: [...KEY, "kb"], queryFn: () => call<KbArticle[]>("GET", "/support/kb") });
 const useAct = <V,>(fn: (v: V) => Promise<unknown>) => { const qc = useQueryClient(); return useMutation({ mutationFn: fn, onSettled: () => qc.invalidateQueries({ queryKey: KEY }) }); };

@@ -1,10 +1,42 @@
 # VieTrading
 
-Nền tảng giao dịch phái sinh **mô phỏng**: terminal giao dịch thời gian thực, sổ cái kế toán kép, CRM nhiều cấp IB, báo cáo tự động.
+**Sàn giao dịch phái sinh mô phỏng, kèm hệ thống quản lý khách hàng cho công ty môi giới.** Người dùng tập mua bán tiền số, vàng, dầu, cổ phiếu bằng tiền ảo trên biểu đồ giá thời gian thực; nhân viên công ty chăm sóc khách, duyệt nạp rút, trả hoa hồng và theo dõi rủi ro ở một khu làm việc riêng.
 
-**Đây là sản phẩm mô phỏng.** Tiền là tiền ảo, lệnh chỉ khớp trong hệ thống, không có giấy phép môi giới và không đưa lệnh ra thị trường thật. Giá lấy từ API công khai của OKX và Yahoo Finance (trễ, chỉ đọc), **không phải giá CME, ICE, LME hay TOCOM**.
+**Bản chạy thử: https://vietrading.vercel.app**
 
-Bản chạy thử: https://vietrading.vercel.app
+> **In English:** A full-stack simulated derivatives brokerage, built as a personal project. It has a real-time trading terminal, a double-entry ledger, and a back office (CRM, partner commissions, risk, compliance, support). Built with Next.js, FastAPI, Go, MySQL and Redis. Demo money only, no real trading.
+
+## Tóm tắt cho nhà tuyển dụng
+
+| | |
+|---|---|
+| Loại dự án | Dự án cá nhân, full-stack: giao diện web, API, dịch vụ giá, cơ sở dữ liệu, CI và triển khai |
+| Bài toán | Một công ty môi giới cần nơi cho khách giao dịch và nơi cho nhân viên vận hành, dùng chung một sổ tiền |
+| Công nghệ chính | TypeScript, Next.js, Python (FastAPI), Go, MySQL, Redis, Docker, GitHub Actions |
+| Quy mô | Gần 500 test Python, 25 migration cơ sở dữ liệu, 16 vai trò người dùng |
+
+Những việc đáng xem:
+
+- **Tiền không được lệch.** Mọi biến động số dư ghi theo bút toán kép (ghi nợ và ghi có bằng nhau), tính bằng số thập phân. Bấm hai lần một lệnh không bị trừ tiền hai lần.
+- **Giá chạy trực tiếp.** Dịch vụ viết bằng Go đẩy giá, nến và sổ lệnh tới trình duyệt qua WebSocket.
+- **Phân quyền nhiều tầng.** Mỗi người chỉ thấy dữ liệu trong phạm vi của mình: cá nhân, nhóm, phòng, chi nhánh hoặc toàn hệ thống. Việc nhạy cảm cần hai người: người tạo không tự duyệt.
+- **Dùng được cho người thật.** Song ngữ Việt và Anh, chạy trên máy tính, máy tính bảng và điện thoại.
+
+## Người dùng làm được gì
+
+**Khách hàng**
+
+- Xem biểu đồ nến, thêm chỉ báo, vẽ đường phân tích.
+- Đặt lệnh thị trường hoặc lệnh chờ, đặt sẵn chốt lời và cắt lỗ.
+- Xem ví, sao kê, tin kinh tế, gửi hồ sơ xác minh danh tính và yêu cầu hỗ trợ.
+- Đăng nhập bằng Google, bật xác thực hai bước.
+
+**Nhân viên công ty**
+
+- Theo dõi khách qua bảng kéo thả theo từng giai đoạn chăm sóc.
+- Quản lý đối tác giới thiệu khách nhiều cấp (IB) và tính hoa hồng theo kỳ, có người duyệt.
+- Duyệt nạp rút, đối soát sổ cái, theo dõi tài khoản sắp cháy.
+- Quản lý sơ đồ tổ chức, sản phẩm, phí, nhật ký kiểm toán.
 
 ## Kiến trúc
 
@@ -16,22 +48,13 @@ Trình duyệt (Next.js) ──REST──> API (FastAPI) ──> MySQL
 
 | Thư mục | Công nghệ | Vai trò |
 |---|---|---|
-| `web-v2/` | Next.js 15, TypeScript, Tailwind v4, TanStack Query, Lightweight Charts, ECharts | Terminal giao dịch, ví, khu nhân viên, báo cáo |
-| `services/api/` | FastAPI, SQLAlchemy | Xác thực (JWT, Google OAuth, 2FA TOTP), lệnh, sổ cái, CRM, hoa hồng, tin tức, báo cáo |
-| `services/gateway/` | Go, Redis | Đẩy giá, nến, sổ lệnh, tin tức qua WebSocket |
-| `services/collector/` | Python | Đồng bộ nến và tin tức (RSS, lịch kinh tế) |
-| `services/engine/analysis/` | Python | Pivot, hỗ trợ kháng cự, EMA, kịch bản giá |
-| `libs/finance/` | Python | Bút toán kép, ký quỹ, lãi lỗ, phí (số thập phân, không dùng số thực) |
-| `db/`, `contracts/` | MySQL 8.4, OpenAPI | Migration và hợp đồng API (nguồn sự thật) |
-
-## Tính năng chính
-
-- Terminal: biểu đồ nến, chỉ báo, công cụ vẽ, đặt lệnh thị trường/chờ, TP/SL, lệnh nháp kéo trên biểu đồ.
-- Sổ cái bút toán kép: mọi giao dịch cân bằng, có test khẳng định; Idempotency-Key cho mọi thao tác tiền.
-- Khu nhân viên: 16 vai trò nhiều quyền theo phạm vi (own, team, department, branch, network, all), cây tổ chức, pipeline CRM kéo thả, vòng đời IB và đổi cây có ngày hiệu lực, plan hoa hồng có phiên bản, hoa hồng theo kỳ có duyệt, quản lý sản phẩm và giới hạn rủi ro, sổ cái với điều chỉnh bốn mắt, hàng đợi sự kiện (outbox), KYC và tuân thủ, hỗ trợ có SLA. Giao diện song ngữ Việt/Anh, dùng được trên điện thoại và máy tính bảng.
-- Tin tức vĩ mô và lịch kinh tế đẩy realtime; báo cáo giao dịch ngày/tuần, xuất CSV.
-- Bảo mật tài khoản: 2FA TOTP, quên mật khẩu, xác minh và đổi email, xóa tài khoản.
-- Hạ tầng: Docker Compose, GitHub Actions (Python, Go, web), script deploy có kiểm checksum, sao lưu và tự quay lại bản cũ khi lỗi.
+| `web-v2/` | Next.js 15, TypeScript, Tailwind v4, TanStack Query, Lightweight Charts, ECharts | Giao diện khách hàng và nhân viên |
+| `services/api/` | FastAPI, SQLAlchemy | Đăng nhập, lệnh, sổ cái, CRM, hoa hồng, báo cáo |
+| `services/gateway/` | Go, Redis | Đẩy giá và tin tức qua WebSocket |
+| `services/collector/` | Python | Đồng bộ nến và tin tức |
+| `services/engine/analysis/` | Python | Vùng hỗ trợ, kháng cự, kịch bản giá |
+| `libs/finance/` | Python | Bút toán kép, ký quỹ, lãi lỗ, phí |
+| `db/`, `contracts/` | MySQL 8.4, OpenAPI | Migration và hợp đồng API |
 
 ## Chạy thử trên máy
 
@@ -49,7 +72,7 @@ Chỉ xem giao diện, không cần backend: `NEXT_PUBLIC_API_MOCK=1 pnpm dev` t
 
 Đăng nhập Google, nạp VNPay sandbox và gửi email cần khóa riêng đặt trong `.env`; thiếu khóa thì các mục này tự tắt. Chi tiết: [docs/HUONG_DAN_ENV.md](docs/HUONG_DAN_ENV.md).
 
-Nút "Vào thử nhanh" ở trang đăng nhập cần `NEXT_PUBLIC_DEMO_ENTRY=1` và, ở máy chủ web, `DEMO_CLIENT_EMAIL/PASSWORD`, `DEMO_IB_EMAIL/PASSWORD` (tài khoản demo; mật khẩu không đi xuống trình duyệt).
+Nút "Vào thử nhanh" ở trang đăng nhập cần `NEXT_PUBLIC_DEMO_ENTRY=1` và, ở máy chủ web, các biến `DEMO_CLIENT_*`, `DEMO_IB_*`, `DEMO_MANAGER_*`, `DEMO_ADMIN_*` (mỗi nhóm gồm `EMAIL` và `PASSWORD`; mật khẩu không đi xuống trình duyệt).
 
 ## Kiểm thử
 
@@ -60,15 +83,21 @@ cd web-v2 && pnpm playwright test        # giao diện với dữ liệu giả
 sh services/gateway/run-tests.sh         # Go: vet, race, Redis thật
 ```
 
-## Giới hạn đã biết
+GitHub Actions chạy kiểm tra Python, Go, web và build ảnh Docker mỗi lần đẩy code.
 
-- Mô phỏng hoàn toàn: không có LME, TOCOM; giá hàng hóa từ Yahoo trễ khoảng 15 phút.
-- Chỉ mục MySQL mới thêm chưa cho thấy cải thiện ở 1 triệu dòng với cửa sổ báo cáo 1 tháng ([số đo](docs/BAO_CAO_HIEU_NANG.md)).
+## Đây là sản phẩm mô phỏng
+
+Tiền là tiền ảo, lệnh chỉ khớp trong hệ thống, không có giấy phép môi giới và không đưa lệnh ra thị trường thật. Giá tham chiếu lấy từ API công khai của OKX và Yahoo Finance (chỉ đọc), ngoại hối là giá mô phỏng. **Đây không phải giá của CME, ICE, LME hay TOCOM.**
+
+Giới hạn đã biết:
+
+- Giá hàng hóa từ Yahoo trễ khoảng 15 phút.
 - Gửi email cần cấu hình SMTP; chưa cấu hình thì chỉ ghi log.
-- Phí cố định theo lô, chưa có funding; ngưỡng bốn mắt 10.000 USD là giá trị tạm.
+- Phí cố định theo lô, chưa có funding; ngưỡng cần hai người duyệt 10.000 USD là giá trị tạm.
+- Chỉ mục MySQL mới thêm chưa cho thấy cải thiện ở 1 triệu dòng với cửa sổ báo cáo 1 tháng ([số đo](docs/BAO_CAO_HIEU_NANG.md)).
 
 ## Tài liệu
 
-Mục lục ở [docs/README.md](docs/README.md). Ma trận quyền: [docs/MA_TRAN_QUYEN.md](docs/MA_TRAN_QUYEN.md). Báo cáo tổng hợp: [docs/BAO_CAO_TONG_HOP.md](docs/BAO_CAO_TONG_HOP.md).
+[Mục lục tài liệu](docs/README.md) · [Ma trận quyền](docs/MA_TRAN_QUYEN.md) · [Báo cáo tổng hợp](docs/BAO_CAO_TONG_HOP.md)
 
 Giấy phép: MIT.

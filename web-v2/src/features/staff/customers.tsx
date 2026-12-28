@@ -49,7 +49,7 @@ export function Customers() {
               { key: "email", label: "Email", render: (c) => <span className="text-muted">{c.email}</span> },
               { key: "phone", label: tr("ui.staff.customers.dienThoai"), render: (c) => c.phone ?? <span className="text-muted">—</span>, hideCard: true },
               { key: "ib", label: tr("ui.staff.customers.ibPhuTrach"), render: (c) => c.ib_user_id ? (tree.data?.find((n) => n.user_id === c.ib_user_id)?.full_name ?? `#${c.ib_user_id}`) : <span className="text-muted">{tr("ui.staff.customers.trucTiep")}</span> },
-              { key: "asg", label: tr("ui.staff.customers.phuTrach"), hideCard: true, render: (c) => c.assigned_to ? <span>CRM #{c.assigned_to}</span> : <span className="text-muted">{tr("ui.staff.customers.chuaPhanCong")}</span> },
+              { key: "asg", label: tr("ui.staff.customers.phuTrach"), hideCard: true, render: (c) => c.assigned_to ? (c as { assigned_name?: string | null }).assigned_name ?? `#${c.assigned_to}` : <span className="text-muted">{tr("ui.staff.customers.chuaPhanCong")}</span> },
               { key: "kyc", label: "KYC", render: (c) => <KycBadge s={c.kyc_status} /> },
               { key: "risk", label: tr("ui.staff.customers.ruiRo"), render: (c) => <RiskBadge s={c.risk_level} /> },
             ]} />

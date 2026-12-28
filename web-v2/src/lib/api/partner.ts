@@ -14,8 +14,8 @@ export interface TreeChange { id: number; user_id: number; full_name: string; ne
 
 const KEY = ["partner"] as const;
 export const usePartnerMe = () => useQuery({ queryKey: [...KEY, "me"], queryFn: () => call<PartnerMe>("GET", "/partner/me") });
-export const useApplications = (status: string) => useQuery({ queryKey: [...KEY, "apps", status], queryFn: () => call<Application[]>("GET", "/partner/applications", undefined, { status }) });
-export const useTreeChanges = () => useQuery({ queryKey: [...KEY, "changes"], queryFn: () => call<TreeChange[]>("GET", "/partner/tree-changes") });
+export const useApplications = (status: string, enabled = true) => useQuery({ enabled, queryKey: [...KEY, "apps", status], queryFn: () => call<Application[]>("GET", "/partner/applications", undefined, { status }) });
+export const useTreeChanges = (enabled = true) => useQuery({ enabled, queryKey: [...KEY, "changes"], queryFn: () => call<TreeChange[]>("GET", "/partner/tree-changes") });
 const useAct = <V,>(fn: (v: V) => Promise<unknown>) => { const qc = useQueryClient(); return useMutation({ mutationFn: fn, onSettled: () => qc.invalidateQueries({ queryKey: KEY }) }); };
 export const useApply = () => useAct((message: string) => call("POST", "/partner/apply", { message: message || undefined }));
 export const useDecideApplication = () => useAct(({ userId, ...b }: { userId: number; decision: "approve" | "reject"; reason?: string; parent_user_id?: number | null; rebate_per_lot?: string }) => call("POST", `/partner/applications/${userId}/decision`, b));

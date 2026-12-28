@@ -10,7 +10,7 @@ export const EDITABLE = ["margin_rate", "maintenance_rate", "min_qty", "max_qty"
 
 const KEY = ["products"] as const;
 export const useProducts = () => useQuery({ queryKey: [...KEY, "list"], queryFn: () => call<Product[]>("GET", "/products") });
-export const useParamChanges = () => useQuery({ queryKey: [...KEY, "changes"], queryFn: () => call<ParamChange[]>("GET", "/products/changes") });
+export const useParamChanges = (enabled = true) => useQuery({ enabled, queryKey: [...KEY, "changes"], queryFn: () => call<ParamChange[]>("GET", "/products/changes") });
 export const useRiskLimits = (enabled: boolean) => useQuery({ queryKey: [...KEY, "limits"], enabled, queryFn: () => call<RiskLimit[]>("GET", "/risk/limits") });
 const useAct = <V,>(fn: (v: V) => Promise<unknown>) => { const qc = useQueryClient(); return useMutation({ mutationFn: fn, onSettled: () => qc.invalidateQueries({ queryKey: KEY }) }); };
 export const useRequestParamChange = () => useAct(({ id, changes, reason }: { id: number; changes: Record<string, string>; reason: string }) => call("POST", `/products/${id}/changes`, { changes, reason }));

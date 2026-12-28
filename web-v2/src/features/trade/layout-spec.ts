@@ -5,9 +5,9 @@ export interface Rect { x: number; y: number; w: number; h: number }
 export const REF = { w: 2186, h: 1220 } as const;
 export const GAP = 3;
 export const INFO_H = 42;
-/** Tỷ lệ cột 1351:392:437 và hàng 563:608 của bảng tham chiếu. */
+/** Tỷ lệ cột 1351:392:437 của bảng tham chiếu; hàng 796:375 (biểu đồ cao hơn bảng lệnh vì bảng lệnh thường gần trống, bảng gốc là 563:608). */
 export const COLS = [1351, 392, 437] as const;
-export const ROWS = [563, 608] as const;
+export const ROWS = [796, 375] as const;
 /** Thanh yêu thích ở chân (ngoài bảng tham chiếu): cao 28 px, cách khung 3 px. */
 export const FOOTER_H = 28;
 

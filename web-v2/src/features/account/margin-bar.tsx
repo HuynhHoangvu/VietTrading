@@ -22,7 +22,8 @@ export function MarginBar({ level, callLevel = "100", stopOut = "50", compact = 
         <div className={cn("h-full rounded-full", COLOR[zone])} style={{ width: l === undefined ? "0%" : pos(Math.max(l, 0)) }} />
         {[so, c].map((t) => <span key={t} aria-hidden className="absolute -top-0.5 h-3.5 w-px bg-fg/60" style={{ left: pos(t) }} />)}
       </div>
-      {compact ? <p className="mt-1 text-[11px] text-muted">Stop-out {so}% · Margin call {c}%</p> : <div className="relative mt-1 h-4 text-[11px] text-muted" aria-hidden>
+      <p className={cn("mt-1 text-[11px] text-muted", !compact && "sm:hidden")}>Stop-out {so}% · Margin call {c}%</p>
+      {!compact && <div className="relative mt-1 hidden h-4 text-[11px] text-muted sm:block" aria-hidden>
         <span className="absolute -translate-x-1/2" style={{ left: pos(so) }}>Stop-out {so}%</span>
         <span className="absolute -translate-x-1/2" style={{ left: pos(c) }}>Margin call {c}%</span>
       </div>}

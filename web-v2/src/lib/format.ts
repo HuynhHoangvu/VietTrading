@@ -10,6 +10,11 @@ export function fmtNumber(v: string | null | undefined, decimals = 2): string {
   if (!d) return "—";
   return nf(decimals, decimals).format(Number(d.toFixed(decimals)));
 }
+/** Khối lượng, đơn giá: bỏ số 0 thừa của DB (0.40000000 -> 0,4); min là số lẻ tối thiểu. */
+export function fmtQty(v: string | null | undefined, min = 0): string {
+  const d = dec(v);
+  return d ? nf(min, 8).format(Number(d.toString())) : "—";
+}
 export function fmtMoney(v: string | null | undefined, currency = "USD", decimals = 2): string {
   const s = fmtNumber(v, decimals);
   return s === "—" ? s : `${s} ${currency}`;

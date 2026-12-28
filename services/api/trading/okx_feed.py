@@ -91,12 +91,13 @@ def parse_trades(payload: dict) -> list[dict]:
 
 
 def parse_tickers(payload: dict) -> dict:
-    """{instId: {last, bid, ask, open24h, high24h, low24h, vol24h, ts}}. Dòng thiếu giá (last/bid/ask rỗng) bị bỏ, không điền số."""
+    """{instId: {last, bid, ask, open24h, high24h, low24h, vol24h (đồng cơ sở, vd BTC), ts}}. Dòng thiếu giá (last/bid/ask rỗng) bị bỏ, không điền số."""
     out = {}
     for t in _check(payload):
+        vol = t.get('vol24h' if t.get('instType') == 'SPOT' else 'volCcy24h')  # OKX: volCcy24h của SPOT là tiền định giá (USDT), của SWAP/FUTURES là đồng cơ sở
         try:
             out[t['instId']] = {'last': _s(t['last']), 'bid': _s(t['bidPx']), 'ask': _s(t['askPx']), 'open24h': _opt(t.get('open24h')),
-                                'high24h': _opt(t.get('high24h')), 'low24h': _opt(t.get('low24h')), 'vol24h': _opt(t.get('volCcy24h')), 'ts': int(t['ts'])}
+                                'high24h': _opt(t.get('high24h')), 'low24h': _opt(t.get('low24h')), 'vol24h': _opt(vol), 'ts': int(t['ts'])}
         except (ValueError, KeyError):
             continue
     return out

@@ -22,7 +22,7 @@ import { tr } from "@/i18n/runtime";
 const SELECT = "min-h-11 w-full rounded-md border border-line bg-bg px-3 text-base md:min-h-10 md:text-sm";
 const ACC_KEY = {
   client_cash: "ui.staff.finance.acc.client_cash", client_cash_demo: "ui.staff.finance.acc.client_cash_demo", ib_wallet: "ui.staff.finance.acc.ib_wallet",
-  platform_clearing: "ui.staff.finance.acc.platform_clearing", platform_fees: "ui.staff.finance.acc.platform_fees", platform_pnl: "ui.staff.finance.acc.platform_pnl",
+  demo_fund: "ui.staff.finance.acc.demo_fund", platform_clearing: "ui.staff.finance.acc.platform_clearing", platform_fees: "ui.staff.finance.acc.platform_fees", platform_pnl: "ui.staff.finance.acc.platform_pnl",
 } as const;
 const TX_KEY: Record<TxKind, string> = {
   deposit: "ui.staff.finance.tx.deposit", withdrawal: "ui.staff.finance.tx.withdrawal", pnl_settle: "ui.staff.finance.tx.pnl_settle",

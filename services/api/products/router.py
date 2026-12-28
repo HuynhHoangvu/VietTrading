@@ -33,7 +33,7 @@ class LimitIn(BaseModel):
 
 
 def _iso(v):
-    return v.isoformat() if v else None
+    return v.isoformat() + 'Z' if v else None  # DB lưu UTC, thiếu Z thì trình duyệt hiểu là giờ địa phương
 
 
 def _num(row) -> dict:

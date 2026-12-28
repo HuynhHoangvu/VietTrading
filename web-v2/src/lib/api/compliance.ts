@@ -16,8 +16,8 @@ export interface CaseDetail extends CaseItem { notes: { id: number; author_user_
 
 const KEY = ["compliance"] as const;
 export const useMyKyc = () => useQuery({ queryKey: [...KEY, "mine"], queryFn: () => call<MyKyc>("GET", "/compliance/kyc/mine") });
-export const useKycQueue = (status: KycStatus | "") => useQuery({ queryKey: [...KEY, "kyc", status], queryFn: () => call<KycItem[]>("GET", "/compliance/kyc", undefined, status ? { status } : undefined) });
-export const useCases = (status: CaseStatus | "") => useQuery({ queryKey: [...KEY, "cases", status], queryFn: () => call<CaseItem[]>("GET", "/compliance/cases", undefined, status ? { status } : undefined) });
+export const useKycQueue = (status: KycStatus | "", enabled = true) => useQuery({ enabled, queryKey: [...KEY, "kyc", status], queryFn: () => call<KycItem[]>("GET", "/compliance/kyc", undefined, status ? { status } : undefined) });
+export const useCases = (status: CaseStatus | "", enabled = true) => useQuery({ enabled, queryKey: [...KEY, "cases", status], queryFn: () => call<CaseItem[]>("GET", "/compliance/cases", undefined, status ? { status } : undefined) });
 export const useCase = (id: number | null) => useQuery({ queryKey: [...KEY, "case", id], enabled: id !== null, queryFn: () => call<CaseDetail>("GET", `/compliance/cases/${id}`) });
 const useAct = <V,>(fn: (v: V) => Promise<unknown>) => { const qc = useQueryClient(); return useMutation({ mutationFn: fn, onSettled: () => qc.invalidateQueries({ queryKey: KEY }) }); };
 export const useSubmitKyc = () => useAct((documents: KycDoc[]) => call("POST", "/compliance/kyc", { documents }));

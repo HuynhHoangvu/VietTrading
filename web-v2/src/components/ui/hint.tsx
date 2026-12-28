@@ -22,7 +22,7 @@ export function Hint({ text, className }: { text: string; className?: string }) 
   }, [open]);
   return (
     <span ref={ref} className={cn("relative inline-flex align-middle", className)} onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)}>
-      <button type="button" aria-label={tr("ui.ui.hint.giaiThich")} aria-expanded={open} aria-describedby={open ? id : undefined} onClick={() => setOpen(true)} onFocus={() => setOpen(true)} onBlur={() => setOpen(false)} className="inline-flex size-4 items-center justify-center rounded-full text-muted hover:text-fg focus-visible:outline focus-visible:outline-2">
+      <button type="button" aria-label={tr("ui.ui.hint.giaiThich")} aria-expanded={open} aria-describedby={open ? id : undefined} onClick={() => setOpen(true)} onFocus={() => setOpen(true)} onBlur={() => setOpen(false)} className="relative inline-flex size-4 after:absolute after:-inset-3 items-center justify-center rounded-full text-muted hover:text-fg focus-visible:outline focus-visible:outline-2">
         <CircleHelp className="size-3.5" aria-hidden />
       </button>
       {open && <span role="tooltip" id={id} className="absolute left-1/2 top-full z-40 mt-1 w-56 -translate-x-1/2 rounded-md border border-line bg-bg p-2 text-xs font-normal normal-case leading-snug text-fg shadow-lg">{text}</span>}

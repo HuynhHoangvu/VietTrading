@@ -11,7 +11,7 @@ import { useMyEntries } from "@/lib/api/commission";
 import { type IbStatus, useApply, usePartnerMe } from "@/lib/api/partner";
 import { ENTRY_KEY } from "@/features/staff/commission";
 import { friendly } from "@/lib/api/problem";
-import { fmtDateTime } from "@/lib/format";
+import { fmtDateTime, fmtMoney, fmtQty } from "@/lib/format";
 import { tr } from "@/i18n/runtime";
 
 export const IB_STATUS_KEY: Record<IbStatus, string> = {
@@ -85,7 +85,7 @@ function MyCommission() {
       <h2 className="text-base font-semibold">{tr("ui.partner.commissionTitle")}</h2>
       <QueryView q={q} rows={2} empty={{ when: (d) => d.items.length === 0, title: tr("ui.partner.noCommission") }} render={(d) => (
         <ul className="divide-y divide-line rounded-md border border-line px-3">{d.items.slice(0, 20).map((e) => (
-          <li key={e.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm"><span>#{e.trade_id} · {e.lots} lots</span><span className="flex items-center gap-2 font-medium">{e.amount} {e.currency}<Badge>{tr(ENTRY_KEY[e.status])}</Badge></span></li>
+          <li key={e.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm"><span>#{e.trade_id} · {fmtQty(e.lots)} lots</span><span className="flex items-center gap-2 font-medium">{fmtMoney(e.amount, e.currency)}<Badge>{tr(ENTRY_KEY[e.status])}</Badge></span></li>
         ))}</ul>
       )} />
     </Card>

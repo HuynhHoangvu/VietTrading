@@ -13,8 +13,8 @@ from ..core.rbac import Principal, visible_user_ids
 from ..core.security import hash_password
 from .ledger import BRANCH_CLIENTS, client_cash_id, fmt, iso
 
-SEL = ('SELECT u.id, u.email, u.full_name, u.phone, cp.ib_user_id, cp.assigned_to, cp.kyc_status, cp.risk_level '
-       'FROM users u JOIN client_profiles cp ON cp.user_id = u.id')
+SEL = ('SELECT u.id, u.email, u.full_name, u.phone, cp.ib_user_id, cp.assigned_to, asg.full_name AS assigned_name, cp.kyc_status, cp.risk_level '
+       'FROM users u JOIN client_profiles cp ON cp.user_id = u.id LEFT JOIN users asg ON asg.id = cp.assigned_to')
 
 
 def _esc(q: str) -> str:

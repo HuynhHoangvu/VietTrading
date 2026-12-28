@@ -15,7 +15,7 @@ export interface Adjustment { id: number; user_id: number; email: string; target
 export interface AdjustIn { user_id: number; target_kind: Adjustment["target_kind"]; counter_kind: Adjustment["counter_kind"]; currency: string; amount: string; reason: string }
 
 const KEY = ["finance"] as const;
-export const useOverview = () => useQuery({ queryKey: [...KEY, "overview"], queryFn: () => call<Overview>("GET", "/finance/overview") });
+export const useOverview = (enabled = true) => useQuery({ enabled, queryKey: [...KEY, "overview"], queryFn: () => call<Overview>("GET", "/finance/overview") });
 export const useTxs = (kind: TxKind | "") => useQuery({ queryKey: [...KEY, "tx", kind], queryFn: () => call<Tx[]>("GET", "/finance/transactions", undefined, kind ? { kind } : undefined) });
 export const useTx = (id: number | null) => useQuery({ queryKey: [...KEY, "tx", "one", id], enabled: id !== null, queryFn: () => call<TxDetail>("GET", `/finance/transactions/${id}`) });
 export const useReconciliation = () => useQuery({ queryKey: [...KEY, "recon"], queryFn: () => call<Reconciliation>("GET", "/finance/reconciliation") });

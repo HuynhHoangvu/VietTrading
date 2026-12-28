@@ -18,6 +18,7 @@ import { useApplications } from "@/lib/api/partner";
 import { friendly } from "@/lib/api/problem";
 import { can, selfApprovalReason } from "@/lib/permissions";
 import { Pager, StaffPage } from "./shared";
+import { fmtMoney, fmtQty } from "@/lib/format";
 import { tr } from "@/i18n/runtime";
 
 const SELECT = "min-h-11 w-full rounded-md border border-line bg-bg px-3 text-base md:min-h-10 md:text-sm";
@@ -42,8 +43,8 @@ export function Commission() {
           return (
             <Card key={p.id} className="space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-base font-semibold">{p.name} <span className="text-sm font-normal text-muted">{p.plan_key} v{p.version}</span></h2><Badge tone={p.status === "active" ? "up" : p.status === "draft" ? "warn" : "neutral"}>{tr(PLAN_KEY[p.status])}</Badge></div>
-              <p className="text-sm text-muted">{tr(CALC_KEY[p.calc_type])} · {tr("ui.staff.commission.budget", { v: p.budget_per_lot })}{p.instrument_group ? ` · ${p.instrument_group}` : ""}</p>
-              <ul className="text-sm">{p.rules.map((r, i) => <li key={i}>{tr("ui.staff.commission.ruleLine", { level: r.level, rate: r.rate })}{Number(r.tier_min_lots) > 0 ? ` · ${tr("ui.staff.commission.fromLots", { lots: r.tier_min_lots })}` : ""}</li>)}</ul>
+              <p className="text-sm text-muted">{tr(CALC_KEY[p.calc_type])} · {tr("ui.staff.commission.budget", { v: fmtQty(p.budget_per_lot, 2) })}{p.instrument_group ? ` · ${p.instrument_group}` : ""}</p>
+              <ul className="text-sm">{p.rules.map((r, i) => <li key={i}>{tr("ui.staff.commission.ruleLine", { level: r.level, rate: fmtQty(r.rate, 2) })}{Number(r.tier_min_lots) > 0 ? ` · ${tr("ui.staff.commission.fromLots", { lots: fmtQty(r.tier_min_lots) })}` : ""}</li>)}</ul>
               <p className="text-xs text-muted">{p.used ? tr("ui.staff.commission.usedYes") : tr("ui.staff.commission.usedNo")} · {tr("ui.staff.commission.assigned", { n: p.assigned })}</p>
               <div className="flex flex-wrap gap-2">
                 {activate && p.status === "draft" && <Button size="sm" disabled={own} title={own ? selfApprovalReason() : undefined} loading={act.isPending} onClick={() => run(act, p.id, tr("ui.staff.commission.activated"))}>{tr("ui.staff.commission.activate")}</Button>}
@@ -98,8 +99,8 @@ function Entries() {
             { key: "tr", label: tr("ui.staff.commission.trade"), render: (e) => `#${e.trade_id}` },
             { key: "lv", label: tr("ui.staff.commission.level"), render: (e) => e.rule_level ?? tr("ui.staff.commission.legacyShort") },
             { key: "pl", label: tr("ui.staff.commission.plan"), hideCard: true, render: (e) => e.plan_id ? `#${e.plan_id} v${e.plan_version}` : "—" },
-            { key: "lots", label: "Lots", align: "right", render: (e) => e.lots },
-            { key: "amt", label: tr("ui.staff.commission.amount"), align: "right", render: (e) => `${e.amount} ${e.currency}` },
+            { key: "lots", label: "Lots", align: "right", render: (e) => fmtQty(e.lots) },
+            { key: "amt", label: tr("ui.staff.commission.amount"), align: "right", render: (e) => fmtMoney(e.amount, e.currency) },
             { key: "st", label: tr("ui.staff.commission.statusCol"), render: (e) => <Badge tone={ENTRY_TONE[e.status]}>{tr(ENTRY_KEY[e.status])}</Badge> },
             { key: "act", label: "", align: "right", render: (e) => !review ? null : (
               <div className="flex flex-wrap justify-end gap-2">

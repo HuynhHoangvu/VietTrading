@@ -12,7 +12,7 @@ import { useClosePosition, usePlaceOrder, usePositions, useSummary } from "@/lib
 import { friendly } from "@/lib/api/problem";
 import type { components } from "@/lib/api/schema";
 import type { DataState, Quote } from "@/lib/feed/hooks";
-import { fmtDate, fmtMoney, fmtNumber } from "@/lib/format";
+import { fmtDate, fmtMoney, fmtNumber, fmtQty } from "@/lib/format";
 import { Decimal, dec } from "@/lib/money";
 import { denyReason } from "@/lib/permissions";
 import { IdempotentOp } from "@/lib/trading/idempotency";
@@ -80,7 +80,7 @@ export function Ticket({ i, quote, data, pickedPrice, scenarioFill, onDraft, dra
   const tpErr = dSide === "sell" ? sell.fieldErrors.tp : dSide === "buy" ? buy.fieldErrors.tp : buy.fieldErrors.tp ?? sell.fieldErrors.tp;
   const bothBlocked = !buy.canSubmit && !sell.canSubmit;
   // Vị thế tối đa hiển thị theo đơn vị khách đang chọn (kèm HĐ khi không phải HĐ).
-  const maxIn = (m: string) => unit === "ct" ? tr("ui.trade.ticket.hd", { m }) : tr("ui.trade.ticket.hd2", { p1: fromContracts(unit, m, i, unitPx) || "0", label: uopts.find((o) => o.id === unit)?.label, m });
+  const maxIn = (m: string) => unit === "ct" ? tr("ui.trade.ticket.hd", { m: fmtQty(m) }) : tr("ui.trade.ticket.hd2", { p1: fmtQty(fromContracts(unit, m, i, unitPx) || "0"), label: uopts.find((o) => o.id === unit)?.label, m: fmtQty(m) });
   const setPctQty = (p: number) => { setPct(p); const q = qtyForPct(maxBuy, p, i.qty_step ?? "0.01"); setAmount(unit === "ct" ? q : fromContracts(unit, q, i, unitPx)); };
 
   const blockedNoPrice = () => { if (!priceUnavailable(type, data)) return false; toast({ title: priceUnavailableMsg(), tone: "error" }); return true; };
@@ -89,7 +89,7 @@ export function Ticket({ i, quote, data, pickedPrice, scenarioFill, onDraft, dra
     const side = confirm!;
     const body: components["schemas"]["OrderCreate"] = { account_id: account!.id, symbol: i.symbol, side, type, qty: new Decimal(qty).toString(), ...(type === "limit" ? { price: new Decimal(price).toString() } : {}), ...(tpsl && sl ? { sl: new Decimal(sl).toString() } : {}), ...(tpsl && tp ? { tp: new Decimal(tp).toString() } : {}) };
     place.mutate({ body, key: op.current.keyFor(body) }, {
-      onSuccess: (o) => { op.current.settle(); setConfirm(null); setAmount(""); setPct(0); toast({ title: o.status === "pending" ? tr("ui.trade.ticket.daDatLenhCho") : tr("ui.trade.ticket.lenhDaKhop"), description: `${side === "buy" ? tr("ui.trade.ticket.mua") : tr("ui.trade.ticket.ban")} ${o.qty} ${i.symbol}` }); },
+      onSuccess: (o) => { op.current.settle(); setConfirm(null); setAmount(""); setPct(0); toast({ title: o.status === "pending" ? tr("ui.trade.ticket.daDatLenhCho") : tr("ui.trade.ticket.lenhDaKhop"), description: `${side === "buy" ? tr("ui.trade.ticket.mua") : tr("ui.trade.ticket.ban")} ${fmtQty(o.qty)} ${i.symbol}` }); },
       onError: (e) => { op.current.settle(e); },
     });
   };

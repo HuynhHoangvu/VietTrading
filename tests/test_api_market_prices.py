@@ -6,7 +6,7 @@ from decimal import Decimal as D
 
 from test_api_market_env import CANDLES, FNG, MARKS, TICKERS, Clock, FakeOkx, add_instr, assert_ledger_balanced, bearer, cash_balance, check, check_list  # noqa: F401
 from test_api_market_env import api, fund, infra, make_client, order, q, tw, use_clock, world  # noqa: F401
-from services.api.trading import okx_feed, sentiment
+from services.api.trading import market, okx_feed, sentiment
 
 SYM = 'BTC-USD-261225'
 TK = next(t for t in TICKERS['data'] if t['instId'] == SYM)
@@ -160,3 +160,12 @@ def test_sentiment_all_classifications_vietnamese_and_failures_503(api, monkeypa
     j = get(api, '/v1/market/sentiment').json()
     assert (j['value'], j['classification_vi']) == (80, 'Cực kỳ tham lam')
     assert api.get('/v1/market/sentiment').status_code == 401
+
+
+def test_volume_is_base_currency_then_contracts():
+    """OKX: volCcy24h của SPOT là USDT, của SWAP là đồng cơ sở. Nhầm hai loại làm doanh số BTC hiện 8.938 tỷ USD."""
+    t = {'instId': 'X', 'last': '50000', 'bidPx': '1', 'askPx': '1', 'ts': '1'}
+    spot = okx_feed.parse_tickers({'code': '0', 'data': [{**t, 'instType': 'SPOT', 'vol24h': '4000', 'volCcy24h': '200000000'}]})
+    swap = okx_feed.parse_tickers({'code': '0', 'data': [{**t, 'instType': 'SWAP', 'vol24h': '9000000', 'volCcy24h': '90000'}]})
+    assert (spot['X']['vol24h'], swap['X']['vol24h']) == ('4000', '90000')
+    assert D(market._contracts('90000', {'contract_size': '0.01'})) == 9000000 and market._contracts(None, {}) is None

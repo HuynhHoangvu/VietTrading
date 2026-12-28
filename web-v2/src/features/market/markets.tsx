@@ -150,7 +150,7 @@ function TableRow({ r, fav }: { r: Row; fav: boolean }) {
   return (
     <tr className="border-b border-line">
       <td><FavStar symbol={i.symbol} on={fav} /></td>
-      <td className="py-2"><span className="font-medium">{i.symbol}</span><span className="block text-xs text-muted">{i.name}</span>{i.status !== "active" && <Badge tone="down" className="mt-0.5">{tr("ui.market.markets.tamDung")}</Badge>}</td>
+      <td className="py-2"><span className="font-medium">{i.symbol}</span><span className="block text-xs text-muted">{i.name}</span>{i.status !== "active" && <Badge tone="down" className="mt-0.5">{i.status === "delisted" ? tr("ui.trade.infoBar.daDaoHan") : tr("ui.market.markets.tamDung")}</Badge>}</td>
       <td><Tenor i={i} /></td>
       <td className="text-right"><Price r={r} /></td>
       <td className="text-right">{r.loading ? <span className="text-muted">…</span> : <Change pct={st?.changePct} />}</td>

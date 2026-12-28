@@ -13,7 +13,7 @@ import { useCancelOrder, useClosePosition, useInstruments, useOrders, usePositio
 import { friendly } from "@/lib/api/problem";
 import type { components } from "@/lib/api/schema";
 import { useQuotes } from "@/lib/feed/hooks";
-import { fmtDateTime, fmtMoney, fmtNumber } from "@/lib/format";
+import { fmtDateTime, fmtMoney, fmtNumber, fmtQty } from "@/lib/format";
 import { dec } from "@/lib/money";
 import { IdempotentOp } from "@/lib/trading/idempotency";
 import { FundButton } from "@/features/account/fund-button";
@@ -61,11 +61,12 @@ export function OpenPositionsTable({ compact = false, poll = false }: { compact?
   const csOf = (s: string) => ins.data?.find((i) => i.symbol === s)?.contract_size, dpOf = (s: string) => ins.data?.find((i) => i.symbol === s)?.price_decimals ?? 2;
   const cols: Col<Position>[] = [
     { key: "sym", label: tr("ui.trade.tables.hopDong"), primary: true, render: (p) => <span className="flex items-center gap-2">{symLink(p.symbol)}<SideTag side={p.side} /></span> },
-    { key: "qty", label: tr("ui.trade.tables.khoiLuong"), align: "right", render: (p) => p.qty },
+    { key: "qty", label: tr("ui.trade.tables.khoiLuong"), align: "right", render: (p) => fmtQty(p.qty) },
     { key: "entry", label: tr("ui.trade.tables.giaVao"), align: "right", render: (p) => fmtNumber(p.entry_price, dpOf(p.symbol)) },
     { key: "mark", label: tr("ui.trade.tables.giaDongTrucTiep"), align: "right", render: (p) => { const m = livePnl(p, csOf(p.symbol), quotes[p.symbol]).mark; return m ? <FlashPrice value={m}>{fmtNumber(m, dpOf(p.symbol))}</FlashPrice> : "—"; } },
     { key: "pnl", label: tr("ui.trade.tables.laiLoChuaChot"), align: "right", render: (p) => { const v = livePnl(p, csOf(p.symbol), quotes[p.symbol]).pnl; return <span className={cn("font-semibold", pnlClass(v))} data-testid={`pnl-${p.id}`}>{v ? <FlashPrice value={v}>{signed(v)}</FlashPrice> : "—"}</span>; } },
-    ...(compact ? [] : [{ key: "margin", label: tr("ui.trade.tables.kyQuy"), align: "right" as const, render: (p: Position) => fmtMoney(p.margin_used) }, { key: "sltp", label: "SL / TP", align: "right" as const, render: (p: Position) => `${p.sl ?? "—"} / ${p.tp ?? "—"}` }]),
+    { key: "sltp", label: "SL / TP", align: "right", render: (p) => <span className="whitespace-nowrap"><span className={cn(p.sl && "text-down")}>{fmtQty(p.sl)}</span> / <span className={cn(p.tp && "text-up")}>{fmtQty(p.tp)}</span></span> },
+    ...(compact ? [] : [{ key: "margin", label: tr("ui.trade.tables.kyQuy"), align: "right" as const, render: (p: Position) => fmtMoney(p.margin_used) }]),
     { key: "act", label: "", align: "right", render: (p) => <Button size="sm" variant="outline" onClick={() => doClose(p)} loading={closingId === p.id} aria-label={tr("ui.trade.tables.dongViThe", { symbol: p.symbol, id: p.id })}>{tr("ui.trade.tables.dong")}</Button> },
   ];
   return <QueryView q={q} rows={2} empty={{ when: (d) => d.length === 0, title: tr("ui.trade.tables.chuaCoViThe"), hint: tr("ui.trade.tables.datMotLenhMua") }} render={(d) => <DataTable cols={cols} rows={d} rowKey={(p) => p.id} caption={tr("ui.trade.tables.viTheDangMo")} />} />;
@@ -83,7 +84,7 @@ export function PendingOrdersTable() {
   };
   const cols: Col<Order>[] = [
     { key: "t", label: tr("ui.trade.tables.thoiGian"), render: (o) => fmtDateTime(o.created_at) }, { key: "s", label: tr("ui.trade.tables.hopDong"), primary: true, render: (o) => <span className="flex items-center gap-2">{symLink(o.symbol)}<SideTag side={o.side} /></span> },
-    { key: "type", label: tr("ui.trade.tables.loai"), render: (o) => typeLabel(o.type) }, { key: "p", label: tr("ui.trade.tables.gia"), align: "right", render: (o) => o.price ?? "—" }, { key: "q", label: tr("ui.trade.tables.khoiLuong"), align: "right", render: (o) => o.qty },
+    { key: "type", label: tr("ui.trade.tables.loai"), render: (o) => typeLabel(o.type) }, { key: "p", label: tr("ui.trade.tables.gia"), align: "right", render: (o) => fmtQty(o.price) }, { key: "q", label: tr("ui.trade.tables.khoiLuong"), align: "right", render: (o) => fmtQty(o.qty) },
     { key: "a", label: "", align: "right", render: (o) => <Button size="sm" variant="outline" onClick={() => go(o)} loading={cancel.isPending && cancel.variables?.id === o.id} aria-label={tr("ui.trade.tables.huyLenh", { id: o.id })}>{tr("ui.trade.tables.huy")}</Button> },
   ];
   return <QueryView q={q} rows={2} empty={{ when: (d) => !d.items.some((o) => o.status === "pending"), title: tr("ui.trade.tables.khongCoLenhCho"), hint: tr("ui.trade.tables.lenhGioiHanChua") }} render={(d) => <DataTable cols={cols} rows={d.items.filter((o) => o.status === "pending")} rowKey={(o) => o.id} caption={tr("ui.trade.tables.lenhChoKhop")} />} />;
@@ -94,7 +95,7 @@ export function OrderHistoryTable() {
   const q = useOrders(account?.id);
   const cols: Col<Order>[] = [
     { key: "t", label: tr("ui.trade.tables.thoiGian"), render: (o) => fmtDateTime(o.created_at) }, { key: "s", label: tr("ui.trade.tables.hopDong"), primary: true, render: (o) => <span className="flex items-center gap-2">{symLink(o.symbol)}<SideTag side={o.side} /></span> },
-    { key: "type", label: tr("ui.trade.tables.loai"), render: (o) => typeLabel(o.type) }, { key: "p", label: tr("ui.trade.tables.gia"), align: "right", render: (o) => o.price ?? "—" }, { key: "q", label: tr("ui.trade.tables.khoiLuong"), align: "right", render: (o) => o.qty },
+    { key: "type", label: tr("ui.trade.tables.loai"), render: (o) => typeLabel(o.type) }, { key: "p", label: tr("ui.trade.tables.gia"), align: "right", render: (o) => fmtQty(o.price) }, { key: "q", label: tr("ui.trade.tables.khoiLuong"), align: "right", render: (o) => fmtQty(o.qty) },
     { key: "st", label: tr("ui.trade.tables.trangThai"), render: (o) => { const [l, tone] = ORDER_STATUS[o.status]; return <span className="inline-flex flex-wrap items-center gap-1"><Badge tone={tone}>{tr(l)}</Badge>{o.reject_reason && <span className="text-xs text-muted">{REJECT[o.reject_reason] ? tr(REJECT[o.reject_reason]!) : o.reject_reason}</span>}</span>; } },
   ];
   return <QueryView q={q} rows={2} empty={{ when: (d) => d.items.length === 0, title: tr("ui.trade.tables.chuaCoLenhNao") }} render={(d) => <DataTable cols={cols} rows={d.items.filter((o) => o.status !== "pending")} rowKey={(o) => o.id} caption={tr("ui.trade.tables.lichSuLenh")} />} />;
@@ -105,7 +106,7 @@ export function PositionHistoryTable() {
   const q = usePositions(account?.id, "closed");
   const cols: Col<Position>[] = [
     { key: "t", label: tr("ui.trade.tables.dongLuc"), render: (p) => fmtDateTime(p.closed_at) }, { key: "s", label: tr("ui.trade.tables.hopDong"), primary: true, render: (p) => <span className="flex items-center gap-2">{symLink(p.symbol)}<SideTag side={p.side} /></span> },
-    { key: "q", label: tr("ui.trade.tables.khoiLuong"), align: "right", render: (p) => p.qty }, { key: "e", label: tr("ui.trade.tables.giaVao"), align: "right", render: (p) => p.entry_price },
+    { key: "q", label: tr("ui.trade.tables.khoiLuong"), align: "right", render: (p) => fmtQty(p.qty) }, { key: "e", label: tr("ui.trade.tables.giaVao"), align: "right", render: (p) => fmtQty(p.entry_price) },
     { key: "r", label: tr("ui.trade.tables.lyDoDong"), render: (p) => <Badge tone={p.close_reason === "stop_out" ? "down" : p.close_reason === "tp" ? "up" : "neutral"}>{p.close_reason ? tr(REASON[p.close_reason] ?? "") : "—"}</Badge> },
     { key: "pnl", label: tr("ui.trade.tables.laiLoDaChot"), align: "right", render: (p) => <span className={cn("font-semibold", pnlClass(p.realized_pnl))}>{p.realized_pnl ? signed(p.realized_pnl) : "—"}</span> },
   ];

@@ -42,7 +42,7 @@ def _now() -> datetime:
 
 
 def _iso(v):
-    return v.isoformat() if v else None
+    return v.isoformat() + 'Z' if v else None  # DB lưu UTC, thiếu Z thì trình duyệt hiểu là giờ địa phương
 
 
 def _view(r, now: datetime) -> dict:

@@ -168,6 +168,11 @@ def _pct(last: str, open_: str | None) -> str | None:
     return format(((Decimal(last) - Decimal(open_)) / Decimal(open_) * 100).quantize(Decimal('0.01'), ROUND_HALF_EVEN), 'f')
 
 
+def _contracts(vol, r):
+    """Khối lượng đồng cơ sở -> số hợp đồng của ta (giao diện nhân lại với contract_size và giá để ra doanh số)."""
+    return None if vol is None else svc.hum(Decimal(vol) / Decimal(r['contract_size']))
+
+
 def instrument_quotes(state, rows, provider, now: int) -> dict:
     """Giá cho danh sách hợp đồng: {symbol: {price, bid, ask, change_24h(%), high_24h, low_24h, volume_24h, exchange_mark_price, price_ts, price_stale, quote}}.
     OKX: mỗi loại (SWAP/FUTURES/SPOT) MỘT lời gọi ticker + MỘT lời gọi mark-price cho cả danh sách (có cache). OKX lỗi và không còn cache: giá = None,
@@ -192,7 +197,7 @@ def instrument_quotes(state, rows, provider, now: int) -> dict:
                 continue
             q = Quote(Decimal(t['bid']), Decimal(t['ask']), t['ts'], snap[2])
             out[sym] = {'price': t['last'], 'bid': t['bid'], 'ask': t['ask'], 'change_24h': _pct(t['last'], t['open24h']), 'high_24h': t['high24h'],
-                        'low_24h': t['low24h'], 'volume_24h': t['vol24h'], 'exchange_mark_price': (snap[1].get(sym) or {}).get('mark'),
+                        'low_24h': t['low24h'], 'volume_24h': _contracts(t['vol24h'], r), 'exchange_mark_price': (snap[1].get(sym) or {}).get('mark'),
                         'price_ts': t['ts'], 'price_stale': not svc.is_fresh(q, now), 'price_status': price_status(q, now), 'quote': q}
         else:
             q = quotes[sym]
@@ -206,6 +211,6 @@ def instrument_quotes(state, rows, provider, now: int) -> dict:
             if r['price_source'] == 'okx_basis':  # giá lấy từ gateway (cùng giá giao dịch); thống kê 24h lấy từ mã gốc OKX rồi nhân basis, khối lượng giữ nguyên, lỗi thì bỏ trống (không bịa)
                 t = snaps['SWAP'][0].get(r['source_symbol']) if snaps['SWAP'] else None
                 if t is not None:
-                    out[sym].update(change_24h=_pct(t['last'], t['open24h']), volume_24h=t['vol24h'],
+                    out[sym].update(change_24h=_pct(t['last'], t['open24h']), volume_24h=_contracts(t['vol24h'], r),
                                     **{k: (_bx(sym, t[src], now) if t[src] else None) for k, src in (('high_24h', 'high24h'), ('low_24h', 'low24h'))})
     return out

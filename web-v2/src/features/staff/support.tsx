@@ -35,7 +35,7 @@ export function SupportDesk() {
         </div>
         <QueryView q={q} rows={4} empty={{ when: (d) => d.length === 0, title: tr("ui.staff.support.none") }} render={(list) => (
           <DataTable caption={tr("ui.staff.support.title")} rowKey={(t: Ticket) => t.id} rows={list} cols={[
-            { key: "s", label: tr("ui.staff.support.colSubject"), primary: true, render: (t) => <button type="button" className="text-left font-medium text-brand underline-offset-2 hover:underline" onClick={() => setOpen(t.id)}>#{t.id} · {t.subject}</button> },
+            { key: "s", label: tr("ui.staff.support.colSubject"), primary: true, render: (t) => <button type="button" className="min-h-10 text-left font-medium text-brand md:min-h-0 underline-offset-2 hover:underline" onClick={() => setOpen(t.id)}>#{t.id} · {t.subject}</button> },
             { key: "u", label: tr("ui.staff.support.colCustomer"), hideCard: true, render: (t) => t.email ?? "—" },
             { key: "p", label: tr("ui.staff.support.colPriority"), render: (t) => tr(PRIO_KEY[t.priority]) },
             { key: "st", label: tr("ui.staff.support.colStatus"), render: (t) => <Badge tone={t.status === "closed" || t.status === "resolved" ? "up" : "warn"}>{tr(TICKET_KEY[t.status])}</Badge> },

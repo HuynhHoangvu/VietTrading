@@ -17,7 +17,7 @@ _COLS = 'id, event_type, aggregate_type, aggregate_id, status, attempts, max_att
 
 
 def _iso(v):
-    return v.isoformat() if v else None
+    return v.isoformat() + 'Z' if v else None  # DB lưu UTC, thiếu Z thì trình duyệt hiểu là giờ địa phương
 
 
 def _row(r) -> dict:

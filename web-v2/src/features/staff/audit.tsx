@@ -27,7 +27,7 @@ export function Audit() {
               { key: "act", label: tr("ui.staff.audit.hanhDong"), render: (a) => <span title={a.action}>{ACTION_LABEL[a.action] ?? a.action}</span> },
               { key: "ent", label: tr("ui.staff.audit.doiTuong"), render: (a) => <span className="text-muted">{a.entity_type} #{a.entity_id}</span> },
               { key: "ip", label: "IP", render: (a) => <span className="text-muted">{a.ip ?? "—"}</span>, hideCard: true },
-              { key: "det", label: tr("ui.staff.audit.chiTiet"), hideCard: true, render: (a) => a.detail ? <code className="line-clamp-2 max-w-xs break-all text-xs text-muted">{JSON.stringify(a.detail)}</code> : <span className="text-muted">—</span> },
+              { key: "det", label: tr("ui.staff.audit.chiTiet"), hideCard: true, render: (a) => a.detail ? <code className="line-clamp-2 max-w-xs break-words text-xs text-muted">{Object.entries(a.detail).map(([k, v]) => `${k}: ${v !== null && typeof v === "object" ? JSON.stringify(v) : String(v)}`).join(" · ")}</code> : <span className="text-muted">—</span> },
             ]} />
             <Pager page={d.page} total={d.total} size={d.page_size} onPage={setPage} />
           </div>
