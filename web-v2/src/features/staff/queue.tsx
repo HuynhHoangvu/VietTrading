@@ -14,7 +14,7 @@ import { useAccount } from "@/lib/account";
 import { decisionBlock, filterFromSearch, filterToSearch, FOUR_EYES_USD, useDecideFunding, useFundingList, type FundingFilter, type FundingRequest } from "@/lib/api/crm";
 import { friendly } from "@/lib/api/problem";
 import { can, selfApprovalReason } from "@/lib/permissions";
-import { fmtDateTime, fmtMoney } from "@/lib/format";
+import { fmtDate, fmtDateTime, fmtMoney } from "@/lib/format";
 import { IdempotentOp } from "@/lib/trading/idempotency";
 import { FundingStatusBadge, KindLabel, Pager, StaffPage } from "./shared";
 import { tr } from "@/i18n/runtime";
@@ -31,7 +31,7 @@ export function Queue() {
   const q = useFundingList({ ...filter, page }, { poll: filter.status === "pending" });
   const set = (next: FundingFilter) => { setPage(1); router.replace(`${path}?${filterToSearch(next)}`); };
   const tab = filter.status ?? "all";
-  const extra = [filter.from && tr("ui.staff.queue.tu", { from: filter.from }), filter.to && tr("ui.staff.queue.den", { to: filter.to }), filter.ib_user_id && tr("ui.staff.queue.nhanhIb", { ib_user_id: filter.ib_user_id }), filter.user_id && tr("ui.staff.queue.khach", { user_id: filter.user_id }), filter.kind && (filter.kind === "deposit" ? tr("ui.staff.queue.chiNap") : tr("ui.staff.queue.chiRut"))].filter(Boolean);
+  const extra = [filter.from && tr("ui.staff.queue.tu", { from: fmtDate(filter.from) }), filter.to && tr("ui.staff.queue.den", { to: fmtDate(filter.to) }), filter.ib_user_id && tr("ui.staff.queue.nhanhIb", { ib_user_id: filter.ib_user_id }), filter.user_id && tr("ui.staff.queue.khach", { user_id: filter.user_id }), filter.kind && (filter.kind === "deposit" ? tr("ui.staff.queue.chiNap") : tr("ui.staff.queue.chiRut"))].filter(Boolean);
   return (
     <StaffPage title={tr("ui.staff.queue.hangDoiNapRut")} hint={tr("ui.staff.queue.duyetSeGhiBut", { p1: fmtMoney(FOUR_EYES_USD, "USD", 0) })}>
       <Tabs value={tab} onValueChange={(v) => set({ ...filter, status: v === "all" ? undefined : (v as FundingFilter["status"]) })}>

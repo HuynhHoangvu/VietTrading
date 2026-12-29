@@ -21,7 +21,7 @@ function Charts({ d }: { d: TradingSummary }) {
       <Card>
         <h3 className="mb-1 text-sm font-semibold">{tr("ui.staff.tradingReport.phiThuVaLai")}</h3>
         <EChart label={tr("ui.staff.tradingReport.bieuDoPhiThu")} deps={[d]} build={(c) => ({
-          color: [c.brand, c.up], tooltip: { trigger: "axis" }, legend: { data: [tr("ui.staff.tradingReport.phiThu"), tr("ui.staff.tradingReport.laiLoKhach")], textStyle: { color: c.muted } },
+          color: [c.brand, c.up], tooltip: { trigger: "axis" }, legend: { data: [tr("ui.staff.tradingReport.phiThu"), tr("ui.staff.tradingReport.laiLoKhach")], textStyle: { color: c.muted }, top: 0 },
           grid: { left: 48, right: 12, top: 36, bottom: 24 }, xAxis: { type: "category", data: days, axisLabel: { color: c.muted } },
           yAxis: { type: "value", axisLabel: { color: c.muted }, splitLine: { lineStyle: { color: c.line } } },
           series: [{ name: tr("ui.staff.tradingReport.phiThu"), type: "bar", data: d.rows.map((r) => n(r.fees)) }, { name: tr("ui.staff.tradingReport.laiLoKhach"), type: "line", data: d.rows.map((r) => n(r.realized_pnl)) }],
@@ -73,7 +73,7 @@ function Snapshots() {
         <ul className="divide-y divide-line">{r.items.map((x) => (
           <li key={x.id} className="flex items-center justify-between gap-2 py-2 text-sm">
             <span><Badge tone={x.kind === "daily" ? "neutral" : "brand"}>{x.kind === "daily" ? tr("ui.staff.tradingReport.ngay") : tr("ui.staff.tradingReport.tuan")}</Badge> <span className="tabular-nums">{x.period_from === x.period_to ? fmtDate(x.period_from) : tr("ui.staff.tradingReport.den", { period_from: fmtDate(x.period_from), period_to: fmtDate(x.period_to) })}</span> <span className="text-xs text-muted">{tr("ui.staff.tradingReport.tao", { p1: fmtDateTime(x.created_at) })}</span></span>
-            <Button size="sm" variant="outline" onClick={() => setSel(sel === x.id ? null : x.id)}>{sel === x.id ? tr("ui.staff.tradingReport.an") : "Xem"}</Button>
+            <Button size="sm" variant="outline" onClick={() => setSel(sel === x.id ? null : x.id)}>{sel === x.id ? tr("ui.staff.tradingReport.an") : tr("ui.staff.tradingReport.xem")}</Button>
           </li>))}</ul>
       )} />
       {sel !== null && <div className="mt-3 space-y-3 border-t border-line pt-3"><QueryView q={one} rows={2} render={(r) => <><Totals d={r.summary} /><Charts d={r.summary} /></>} /></div>}

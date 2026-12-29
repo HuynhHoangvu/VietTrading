@@ -76,8 +76,8 @@ export function Finance() {
         </div>
         <QueryView q={txs} rows={4} empty={{ when: (d) => d.length === 0, title: tr("ui.staff.finance.noTx") }} render={(list) => (
           <DataTable caption={tr("ui.staff.finance.txTitle")} rowKey={(t: Tx) => t.id} rows={list} cols={[
-            { key: "i", label: tr("ui.staff.finance.colId"), primary: true, render: (t) => <button type="button" className="inline-flex min-h-11 items-center font-medium text-brand underline-offset-2 hover:underline md:min-h-0" onClick={() => setOpen(t.id)}>#{t.id} · {tr(TX_KEY[t.kind])}</button> },
-            { key: "d", label: tr("ui.staff.finance.colDesc"), hideCard: true, render: (t) => t.description ?? "—" },
+            { key: "i", label: tr("ui.staff.finance.colId"), primary: true, render: (t) => <button type="button" className="inline-flex min-h-11 items-center font-medium text-brand-text underline-offset-2 hover:underline md:min-h-0" onClick={() => setOpen(t.id)}>#{t.id} · {tr(TX_KEY[t.kind])}</button> },
+            { key: "d", label: tr("ui.staff.finance.colDesc"), hideCard: true, render: (t) => t.description ?? refText(t) },
             { key: "v", label: tr("ui.staff.finance.colVolume"), align: "right", render: (t) => fmtMoney(t.volume, t.currency ?? "USD") },
             { key: "t", label: tr("ui.staff.finance.colTime"), render: (t) => fmtDateTime(t.created_at) },
           ]} />
@@ -88,6 +88,10 @@ export function Finance() {
     </StaffPage>
   );
 }
+
+/** Bút toán tự sinh không có mô tả thì ghi nguồn tạo ra nó. */
+const REF_KEY: Record<string, string> = { trade: "ui.staff.finance.refTrade", position: "ui.staff.finance.refPosition", funding_request: "ui.staff.finance.refFunding" };
+const refText = (t: Tx) => { const k = REF_KEY[t.ref_type ?? ""]; return k ? tr(k, { id: t.ref_id }) : "—"; };
 
 function Recon() {
   const q = useReconciliation();

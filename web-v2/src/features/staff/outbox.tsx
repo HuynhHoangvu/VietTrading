@@ -50,7 +50,7 @@ export function Outbox() {
         </div>
         <QueryView q={list} rows={4} empty={{ when: (d) => d.length === 0, title: tr("ui.staff.outbox.none") }} render={(items) => (
           <DataTable caption={tr("ui.staff.outbox.events")} rowKey={(e: OutboxEvent) => e.id} rows={items} cols={[
-            { key: "i", label: tr("ui.staff.outbox.colEvent"), primary: true, render: (e) => <button type="button" className="inline-flex min-h-11 items-center md:min-h-0 font-medium text-brand underline-offset-2 hover:underline" onClick={() => setOpen(e.id)}>#{e.id} · {typeName(e.event_type)}</button> },
+            { key: "i", label: tr("ui.staff.outbox.colEvent"), primary: true, render: (e) => <button type="button" className="inline-flex min-h-11 items-center md:min-h-0 font-medium text-brand-text underline-offset-2 hover:underline" onClick={() => setOpen(e.id)}>#{e.id} · {typeName(e.event_type)}</button> },
             { key: "s", label: tr("ui.staff.outbox.colStatus"), render: (e) => <Badge tone={tone(e)}>{tr(ST_KEY[e.status])}{e.attempts > 0 ? ` · ${e.attempts}/${e.max_attempts}` : ""}</Badge> },
             { key: "t", label: tr("ui.staff.outbox.colTime"), render: (e) => fmtDateTime(e.created_at) },
             { key: "e", label: tr("ui.staff.outbox.colError"), hideCard: true, render: (e) => <span className="block max-w-72 truncate" title={e.last_error ?? undefined}>{e.last_error ?? "—"}</span> },

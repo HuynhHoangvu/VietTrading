@@ -293,7 +293,7 @@ Chỉ báo: 15 chỉ báo hiển thị được vì đã **đối chiếu hai ng
 ## 13. Cách chạy lại
 
 - Demo: project Docker `webv2plat`, cổng api 8100, gateway 8180. Web: `pnpm dev` trong `web-v2` (cổng 3100), đặt `NEXT_PUBLIC_API_MOCK=1` nếu muốn dữ liệu giả không cần backend.
-- Nạp danh mục: `scripts/seed_demo.py`, rồi `scripts/seed_demo_broker.py`, rồi `scripts/seed_demo_positions.py` (vị thế demo, cần có giá). Nạp nến: `scripts/load_candles.py --symbols ... --group ...`.
+- Nạp danh mục: `scripts/seed_demo.py`, rồi `scripts/seed_demo_broker.py`, rồi `scripts/seed_demo_positions.py` (vị thế demo, cần có giá). Lịch sử 30 ngày: sao lưu DB, dừng worker, chạy `scripts/seed_demo_history.py` một lần rồi bật lại worker. Nạp nến: `scripts/load_candles.py --symbols ... --group ...`.
 - Làm mới mốc ECB: `scripts/fx_anchor.py` (cần mạng), rồi khởi động lại gateway.
 - Chi tiết từng gói: `docs/reports/`. Quyết định kiến trúc: `docs/HE_THONG_TONG_QUAN.md`. Ma trận quyền: `docs/MA_TRAN_QUYEN.md`.
 

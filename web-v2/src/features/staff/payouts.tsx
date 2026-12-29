@@ -10,7 +10,7 @@ import { QueryView } from "@/components/ui/states";
 import { useToast } from "@/components/ui/toast";
 import { friendly } from "@/lib/api/problem";
 import { useApprovePeriod, useCancelPeriod, useCreatePeriod, usePeriod, usePeriods, type CommissionPeriod } from "@/lib/api/policy";
-import { fmtDateTime, fmtMoney, fmtNumber } from "@/lib/format";
+import { fmtDate, fmtDateTime, fmtMoney, fmtNumber } from "@/lib/format";
 import { useAccount } from "@/lib/account";
 import { Pager, StaffPage, Stat } from "./shared";
 import { tr } from "@/i18n/runtime";
@@ -33,7 +33,7 @@ export function Payouts() {
         <QueryView q={q} rows={4} empty={{ when: (d) => d.items.length === 0, title: tr("ui.staff.payouts.chuaCoKyChi"), hint: tr("ui.staff.payouts.bamChotKyDe") }} render={(d) => (
           <div className="space-y-3">
             <DataTable caption={tr("ui.staff.payouts.cacKyChiTra")} rowKey={(p) => p.id} rows={d.items} cols={[
-              { key: "id", label: tr("ui.staff.payouts.ky"), primary: true, render: (p) => <button className="font-medium text-brand-text hover:underline" onClick={() => setOpen(p.id)}>{tr("ui.staff.payouts.den", { id: p.id, from: p.from, to: p.to })}</button> },
+              { key: "id", label: tr("ui.staff.payouts.ky"), primary: true, render: (p) => <button className="font-medium text-brand-text hover:underline" onClick={() => setOpen(p.id)}>{tr("ui.staff.payouts.den", { id: p.id, from: fmtDate(p.from), to: fmtDate(p.to) })}</button> },
               { key: "total", label: tr("ui.staff.payouts.tong"), align: "right", render: (p) => <span className="font-semibold tabular-nums">{fmtMoney(p.total_amount)}</span> },
               { key: "ib", label: tr("ui.staff.payouts.soIb"), align: "right", render: (p) => p.ib_count },
               { key: "st", label: tr("ui.staff.payouts.trangThai"), render: (p) => <Badge tone={STATUS[p.status][1]}>{tr(STATUS[p.status][0])}</Badge> },
@@ -79,7 +79,7 @@ function PeriodDetail({ id, onClose }: { id: number | null; onClose: () => void 
   const run = (fn: typeof approve | typeof cancel, ok: string) => { setErr(null); fn.mutate(id!, { onSuccess: () => { toast({ title: ok }); onClose(); }, onError: (e) => setErr(friendly(e).message) }); };
   return (
     <Dialog open={id != null} onOpenChange={(o) => { if (!o) { onClose(); setErr(null); } }}>
-      <DialogContent title={p ? tr("ui.staff.payouts.kyDen", { id: p.id, from: p.from, to: p.to }) : tr("ui.staff.payouts.kyChiTra")} description={p ? tr("ui.staff.payouts.tongChoIb", { p1: tr(STATUS[p.status][0]), p2: fmtMoney(p.total_amount), ib_count: p.ib_count }) : undefined}>
+      <DialogContent title={p ? tr("ui.staff.payouts.kyDen", { id: p.id, from: fmtDate(p.from), to: fmtDate(p.to) }) : tr("ui.staff.payouts.kyChiTra")} description={p ? tr("ui.staff.payouts.tongChoIb", { p1: tr(STATUS[p.status][0]), p2: fmtMoney(p.total_amount), ib_count: p.ib_count }) : undefined}>
         <QueryView q={q} rows={3} render={(d) => (
           <div className="space-y-3">
             <DataTable caption={tr("ui.staff.payouts.chiTietTheoIb")} rowKey={(l) => l.ib_user_id} rows={d.lines ?? []} cols={[

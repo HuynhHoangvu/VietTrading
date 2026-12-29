@@ -1297,6 +1297,7 @@
         }
       },
       "tradingReport": {
+        "xem": "View",
         "phiThuVaLai": "Fees collected and realized client P&L by day (USD)",
         "bieuDoPhiThu": "Chart of fees collected and realized P&L by day",
         "phiThu": "Fees collected",
@@ -1670,6 +1671,9 @@
         "limitSaved": "Limit saved."
       },
       "finance": {
+        "refTrade": "Trade #{id}",
+        "refPosition": "Position #{id}",
+        "refFunding": "Funding request #{id}",
         "title": "Finance",
         "hint": "The ledger is the only source of balances. This screen reads the ledger and posts adjustments that a second person approves.",
         "stat": {

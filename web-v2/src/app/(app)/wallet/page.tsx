@@ -94,7 +94,7 @@ function Statement() {
       <table className="w-full text-sm">
         <thead><tr className="text-left text-xs text-muted"><th className="py-1 pr-2 font-medium">{tr("ui.wallet.page.thoiGian")}</th><th className="pr-2 font-medium">{tr("ui.wallet.page.loai")}</th><th className="pr-2 font-medium">{tr("ui.wallet.page.moTa")}</th><th className="text-right font-medium">{tr("ui.wallet.page.soTien")}</th></tr></thead>
         <tbody className="divide-y divide-line">
-          {d.items.map((e) => <tr key={e.id}><td className="whitespace-nowrap py-2 pr-2 text-xs text-muted">{fmtDateTime(e.created_at)}</td><td className="pr-2">{KIND_LABEL[e.kind] ?? e.kind}</td><td className="pr-2 text-muted">{e.description}</td><td className={`text-right tabular-nums ${pnlClass(e.amount)}`}>{fmtMoney(e.amount)}</td></tr>)}
+          {d.items.map((e) => <tr key={e.id}><td className="whitespace-nowrap py-2 pr-2 text-xs text-muted">{fmtDateTime(e.created_at)}</td><td className="pr-2">{KIND_LABEL[e.kind] ?? e.kind}</td><td className="pr-2 text-muted">{e.description ?? (e.trade_id ? tr("ui.staff.finance.refTrade", { id: e.trade_id }) : "")}</td><td className={`text-right tabular-nums ${pnlClass(e.amount)}`}>{fmtMoney(e.amount)}</td></tr>)}
         </tbody>
       </table>
     </div>

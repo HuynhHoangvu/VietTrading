@@ -22,8 +22,9 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   const [locale, messages] = await Promise.all([getLocale(), getMessages()]);
   return (
     <html lang={locale} className="dark" suppressHydrationWarning>
-      <head><script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} /></head>
       <body className="flex min-h-dvh flex-col">
+        {/* Đặt trong body, không đặt trong head: webpack gỡ thẻ script khỏi head lúc React đang gắn vào, đôi khi gây lỗi #418 và vẽ lại cả trang. */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
         <NextIntlClientProvider locale={locale} messages={messages}>
           <LocaleSync locale={locale as Locale} />
           <Providers>

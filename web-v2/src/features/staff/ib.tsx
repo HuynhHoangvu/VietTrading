@@ -7,7 +7,7 @@ import { DataTable } from "@/components/ui/data-table";
 import { QueryView } from "@/components/ui/states";
 import { useAccount } from "@/lib/account";
 import { branchClients, flattenTree, monthToDate, useCommissions, useIbTree } from "@/lib/api/crm";
-import { fmtDateTime, fmtMoney, fmtNumber } from "@/lib/format";
+import { fmtDate, fmtDateTime, fmtMoney, fmtNumber } from "@/lib/format";
 import { dec } from "@/lib/money";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -109,7 +109,7 @@ function MyCommissions() {
   const q = useCommissions(from, to);
   return (
     <Card>
-      <h2 className="mb-3 text-sm font-semibold">{tr("ui.staff.ib.hoaHongCuaToi", { from, to })} <Hint text={tr("ui.staff.ib.phanPhiGiaoDich")} /></h2>
+      <h2 className="mb-3 text-sm font-semibold">{tr("ui.staff.ib.hoaHongCuaToi", { from: fmtDate(from), to: fmtDate(to) })} <Hint text={tr("ui.staff.ib.phanPhiGiaoDich")} /></h2>
       <QueryView q={q} rows={3} empty={{ when: (d) => d.items.length === 0, title: tr("ui.staff.ib.chuaCoHoaHong"), hint: tr("ui.staff.ib.hoaHongPhatSinh") }} render={(d) => {
         const total = d.items.reduce((a, c) => a.plus(dec(c.amount) ?? 0), dec("0")!), accrued = d.items.filter((c) => c.status === "accrued").reduce((a, c) => a.plus(dec(c.amount) ?? 0), dec("0")!);
         return (

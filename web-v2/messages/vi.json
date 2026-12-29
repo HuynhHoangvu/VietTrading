@@ -1297,6 +1297,7 @@
         }
       },
       "tradingReport": {
+        "xem": "Xem",
         "phiThuVaLai": "Phí thu và lãi lỗ đã chốt của khách theo ngày (USD)",
         "bieuDoPhiThu": "Biểu đồ phí thu và lãi lỗ đã chốt theo ngày",
         "phiThu": "Phí thu",
@@ -1670,6 +1671,9 @@
         "limitSaved": "Đã lưu giới hạn."
       },
       "finance": {
+        "refTrade": "Lệnh khớp #{id}",
+        "refPosition": "Vị thế #{id}",
+        "refFunding": "Yêu cầu nạp/rút #{id}",
         "title": "Tài chính",
         "hint": "Sổ cái là nguồn số dư duy nhất. Màn này chỉ đọc sổ cái và tạo bút toán điều chỉnh có người duyệt thứ hai.",
         "stat": {
