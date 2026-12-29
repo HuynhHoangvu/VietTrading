@@ -6,7 +6,7 @@ import { Field, Input } from "@/components/ui/input";
 import { QueryView } from "@/components/ui/states";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { drillDown, filterToSearch, monthToDate, useFundingReport, type FundingReport } from "@/lib/api/crm";
-import { fmtMoney, fmtNumber } from "@/lib/format";
+import { fmtDate, fmtMoney, fmtNumber } from "@/lib/format";
 import { dec } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import { StaffPage, Stat } from "./shared";
@@ -38,7 +38,7 @@ function FundingReport() {
         <Field label={tr("ui.staff.reports.tuNgay")} htmlFor="r-from"><Input id="r-from" type="date" value={from} max={to} onChange={(e) => setFrom(e.target.value)} className="w-40" /></Field>
         <Field label={tr("ui.staff.reports.denNgay")} htmlFor="r-to"><Input id="r-to" type="date" value={to} min={from} onChange={(e) => setTo(e.target.value)} className="w-40" /></Field>
         <Tabs value={by} onValueChange={(v) => setBy(v as "day" | "ib")}>
-          <TabsList aria-label={tr("ui.staff.reports.nhomTheo")}><TabsTrigger value="day">{tr("ui.staff.reports.theoNgay")}</TabsTrigger><TabsTrigger value="ib">Theo IB</TabsTrigger></TabsList>
+          <TabsList aria-label={tr("ui.staff.reports.nhomTheo")}><TabsTrigger value="day">{tr("ui.staff.reports.theoNgay")}</TabsTrigger><TabsTrigger value="ib">{tr("ui.staff.reports.theoIb")}</TabsTrigger></TabsList>
         </Tabs>
       </div>
       {bad ? <p role="alert" className="text-sm text-down">{tr("ui.staff.reports.ngayBatDauPhai")}</p> : (
@@ -62,7 +62,7 @@ function ReportBody({ d }: { d: FundingReport }) {
       </div>
       <Card>
         <table className="w-full text-sm">
-          <caption className="sr-only">{tr("ui.staff.reports.baoCaoNapRut")} {d.group_by === "day" ? tr("ui.staff.reports.theoNgay2") : "theo IB"}</caption>
+          <caption className="sr-only">{tr("ui.staff.reports.baoCaoNapRut")} {d.group_by === "day" ? tr("ui.staff.reports.theoNgay2") : tr("ui.staff.reports.theoIb")}</caption>
           <thead><tr className="border-b border-line text-xs text-muted">
             <th scope="col" className="px-2 py-1.5 text-left font-medium">{d.group_by === "day" ? tr("ui.staff.reports.ngay") : "IB"}</th>
             <th scope="col" className="hidden px-2 py-1.5 text-left font-medium md:table-cell">{tr("ui.staff.reports.napRut2")}</th>
@@ -72,9 +72,9 @@ function ReportBody({ d }: { d: FundingReport }) {
             <th scope="col" className="px-2 py-1.5 text-right font-medium">{tr("ui.staff.reports.soYc")}</th>
           </tr></thead>
           <tbody>
-            {d.rows.map((r) => { const dd = drillDown(d.group_by, r.key, d.from, d.to); return (
+            {d.rows.map((r) => { const dd = drillDown(d.group_by, r.key, d.from, d.to), label = d.group_by === "day" ? fmtDate(r.key) : r.label; return (
               <tr key={r.key} className="border-b border-line last:border-0 hover:bg-bg-alt">
-                <td className="px-2 py-1.5">{dd ? <Link className="inline-flex min-h-11 items-center md:min-h-0 text-brand-text hover:underline" href={`/staff/queue?${filterToSearch(dd)}`}>{r.label}</Link> : <span title={tr("ui.staff.reports.chuaTruyDuocChi")}>{r.label}</span>}</td>
+                <td className="px-2 py-1.5">{dd ? <Link className="inline-flex min-h-11 items-center md:min-h-0 text-brand-text hover:underline" href={`/staff/queue?${filterToSearch(dd)}`}>{label}</Link> : <span title={tr("ui.staff.reports.chuaTruyDuocChi")}>{label}</span>}</td>
                 <td className="hidden w-1/3 px-2 py-1.5 md:table-cell" aria-hidden>
                   <div className="space-y-0.5"><div className="h-1.5 rounded-sm bg-up" style={{ width: pct(r.deposit_total) }} /><div className="h-1.5 rounded-sm bg-down" style={{ width: pct(r.withdrawal_total) }} /></div>
                 </td>

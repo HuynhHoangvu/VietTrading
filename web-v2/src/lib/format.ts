@@ -25,6 +25,8 @@ export function fmtPercent(v: string | null | undefined, decimals = 2): string {
   const s = fmtNumber(v, decimals);
   return s === "—" ? s : `${s}%`;
 }
+/** Tỷ lệ dạng phân số của DB: "0.05" -> "5,00%". */
+export function fmtRate(v: string | number | null | undefined): string { return fmtPercent(dec(v)?.mul(100).toString()); }
 export function fmtDateTime(iso: string | null | undefined): string {
   if (!iso) return "—";
   const d = new Date(iso);

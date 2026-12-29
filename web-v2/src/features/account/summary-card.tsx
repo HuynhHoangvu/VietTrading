@@ -36,7 +36,7 @@ export function SummaryCard({ poll = false, compact = false }: { poll?: boolean;
         )}
         <dl className={compact ? "space-y-1.5" : "grid grid-cols-2 gap-3 sm:grid-cols-4"}>
           {compact && <Stat row label={tr("ui.account.summaryCard.soDu")} value={fmtMoney(s.balance, s.currency)} />}
-          <Stat row={compact} hint="Equity" label="Equity" value={fmtMoney(s.equity, s.currency)} />
+          <Stat row={compact} hint="Equity" label={tr("ui.account.summaryCard.vonThuc")} value={fmtMoney(s.equity, s.currency)} />
           <Stat row={compact} label={tr("ui.account.summaryCard.laiLoChuaChot")} value={signed(s.unrealized_pnl)} className={pnlClass(s.unrealized_pnl)} />
           <Stat row={compact} hint="marginUsed" label={tr("ui.account.summaryCard.kyQuyDangDung")} value={fmtMoney(s.margin_used, s.currency)} />
           <Stat row={compact} hint="freeMargin" label={tr("ui.account.summaryCard.kyQuyKhaDung")} value={fmtMoney(s.free_margin, s.currency)} />

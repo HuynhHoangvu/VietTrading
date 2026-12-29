@@ -1,5 +1,5 @@
 "use client";
-import { ArrowLeftRight, BarChart3, ChartColumn, ClipboardList, Ellipsis, Home, LogOut, Network, ScrollText, Shield, User, Users, Wallet, X, type LucideIcon } from "lucide-react";
+import { ArrowLeftRight, BarChart3, ChartColumn, ChevronDown, ClipboardList, Ellipsis, Home, LogOut, Network, ScrollText, Shield, User, Users, Wallet, X, type LucideIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -11,7 +11,7 @@ import { logout } from "@/lib/auth/session";
 import { APP_NAME } from "@/lib/config";
 import { useFeedStatus } from "@/lib/feed/hooks";
 import { setNotice, useNotice } from "@/lib/notice";
-import { isStaff, navFor, roleLabel } from "@/lib/permissions";
+import { groupNav, isStaff, navFor, roleLabel, type NavItem } from "@/lib/permissions";
 import { AREA_OF, areaLabel, navForWorkspace, WORKSPACE_IDS, workspaceLabel, workspacesOf, type Area, type WorkspaceId } from "@/lib/permissions/workspaces";
 import { LanguageToggle } from "@/components/ui/language-toggle";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
@@ -35,12 +35,25 @@ export function AppShell({ children }: { children: ReactNode }) {
   // Mục khớp đường dẫn dài nhất mới sáng (/staff không sáng khi đang ở /staff/queue).
   const best = items.map((n) => n.href).filter((h) => path === h || path.startsWith(h + "/")).sort((a, b) => b.length - a.length)[0];
   const active = (h: string) => h === best;
+  const long = items.length > 10; // menu dài thì gom nhóm, menu ngắn giữ thanh biểu tượng hẹp
+  const tile = (n: NavItem) => { const I = ICONS[n.icon] ?? Home; return (
+    <Link key={n.href} href={n.href} onClick={() => setMore(false)} aria-current={active(n.href) ? "page" : undefined} className={cn("flex min-h-20 flex-col items-center justify-center gap-1 rounded-md border border-line px-1 text-center text-sm", active(n.href) && "bg-brand-soft text-brand-text")}>
+      <I className="size-5" aria-hidden />{n.label}
+    </Link>); };
   const { status } = useSession(), bar = status === "authenticated" && isLiveAccount(account); // thanh Live chỉ có với tài khoản live: không chừa chỗ trống khi không có
   return (
     <div style={{ "--bar-h": bar ? "2.25rem" : "0rem" } as React.CSSProperties} className={cn("flex flex-1 flex-col lg:flex-row", trade && "lg:h-below-demo lg:flex-none lg:flex-col lg:overflow-hidden")}>
-      <nav aria-label={t("mainMenu")} className={cn("sticky top-[var(--bar-h)] hidden h-below-demo w-[72px] shrink-0 flex-col items-center gap-1 overflow-y-auto border-r border-line bg-bg-alt py-3", !trade && "lg:flex")}>
-        <Link href="/" aria-label={APP_NAME} className="mb-2 flex size-10 items-center justify-center rounded-lg bg-brand text-sm font-bold text-on-brand">{APP_NAME.slice(0, 1)}</Link>
-        {items.map((n) => { const I = ICONS[n.icon] ?? Home; return (
+      <nav aria-label={t("mainMenu")} className={cn("sticky top-[var(--bar-h)] hidden h-below-demo shrink-0 flex-col overflow-y-auto border-r border-line bg-bg-alt py-3", long ? "w-52 px-2" : "w-[72px] items-center gap-1", !trade && "lg:flex")}>
+        <Link href="/" aria-label={APP_NAME} className={cn("flex size-10 shrink-0 items-center justify-center rounded-lg bg-brand text-sm font-bold text-on-brand", long ? "ml-1" : "mb-2")}>{APP_NAME.slice(0, 1)}</Link>
+        {long ? groupNav(items).map((grp) => (
+          <details key={grp.id} open className="group shrink-0">
+            <summary className="flex min-h-8 cursor-pointer list-none items-center justify-between rounded-md px-2 text-xs font-semibold text-muted hover:text-fg pointer-coarse:min-h-11 [&::-webkit-details-marker]:hidden">{grp.label}<ChevronDown className="size-3.5 -rotate-90 group-open:rotate-0" aria-hidden /></summary>
+            {grp.items.map((n) => { const I = ICONS[n.icon] ?? Home; return (
+              <Link key={n.href} href={n.href} aria-current={active(n.href) ? "page" : undefined} className={cn("flex min-h-8 items-center gap-2 rounded-md px-2 text-sm font-medium pointer-coarse:min-h-11", active(n.href) ? "bg-brand-soft text-brand-text" : "text-muted hover:bg-brand-soft")}>
+                <I className="size-4 shrink-0" aria-hidden />{n.label}
+              </Link>); })}
+          </details>
+        )) : items.map((n) => { const I = ICONS[n.icon] ?? Home; return (
           <Link key={n.href} href={n.href} aria-current={active(n.href) ? "page" : undefined} className={cn("flex min-h-11 w-16 shrink-0 flex-col items-center justify-center gap-0.5 rounded-md text-[11px] font-medium", active(n.href) ? "bg-brand-soft text-brand-text" : "text-muted hover:bg-brand-soft")}>
             <I className="size-5 shrink-0" aria-hidden />{n.label}
           </Link>); })}
@@ -92,11 +105,13 @@ export function AppShell({ children }: { children: ReactNode }) {
       </nav>
       <Dialog open={more} onOpenChange={setMore}>
         <DialogContent title={t("more")} side="bottom">
-          <nav aria-label={t("moreMenu")} className="grid grid-cols-3 gap-2">
-            {items.slice(4).map((n) => { const I = ICONS[n.icon] ?? Home; return (
-              <Link key={n.href} href={n.href} onClick={() => setMore(false)} aria-current={active(n.href) ? "page" : undefined} className={cn("flex min-h-20 flex-col items-center justify-center gap-1 rounded-md border border-line text-sm", active(n.href) && "bg-brand-soft text-brand-text")}>
-                <I className="size-5" aria-hidden />{n.label}
-              </Link>); })}
+          <nav aria-label={t("moreMenu")} className={long ? "space-y-4" : "grid grid-cols-3 gap-2"}>
+            {long ? groupNav(items.slice(4)).map((grp) => (
+              <section key={grp.id} aria-label={grp.label} className="space-y-2">
+                <h3 className="text-xs font-semibold text-muted">{grp.label}</h3>
+                <div className="grid grid-cols-3 gap-2">{grp.items.map(tile)}</div>
+              </section>
+            )) : items.slice(4).map(tile)}
           </nav>
         </DialogContent>
       </Dialog>

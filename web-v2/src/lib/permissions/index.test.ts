@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CAPABILITIES, can, checkRoute, denyReason, grantOf, homeFor, navFor, NEW_ROLES, ROLES, type Capability } from "./index";
+import { CAPABILITIES, can, checkRoute, denyReason, grantOf, homeFor, groupNav, navFor, NEW_ROLES, ROLES, type Capability } from "./index";
 
 // Bảng kỳ vọng viết TAY từ docs/MA_TRAN_QUYEN.md (không sinh từ MATRIX). Thứ tự cột: client ib support risk manager admin; X = có quyền.
 const EXPECT: Record<Capability, string> = {
@@ -53,6 +53,10 @@ describe("điều hướng theo vai trò", () => {
     expect(navFor("client").map((n) => n.href)).toContain("/trade");
     expect(navFor("support").map((n) => n.href)).not.toContain("/staff/risk");
     expect(navFor("admin").map((n) => n.href)).toContain("/staff/audit");
+  });
+  it("gom nhóm menu không làm mất hay lặp mục nào", () => {
+    const all = navFor(["admin", "super_admin", "finance", "auditor"]);
+    expect(groupNav(all).flatMap((x) => x.items.map((n) => n.href)).sort()).toEqual(all.map((n) => n.href).sort());
   });
   it("route trái vai trò bị chuyển hướng kèm giải thích; route đúng thì qua", () => {
     const d = checkRoute("manager", "/dashboard");

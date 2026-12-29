@@ -156,6 +156,21 @@ export function navFor(role: RoleLike): NavItem[] {
   return (isStaff(role) ? STAFF_NAV : CLIENT_NAV).filter((n) => can(role, n.cap)).map((n) => ({ ...n, label: tr(`nav.${n.id}`) }));
 }
 
+/** Nhóm mục cho menu nhân viên dài. Thứ tự STAFF_NAV vẫn quyết định trang chủ và thanh dưới trên điện thoại. */
+const NAV_GROUPS = [
+  ["work", ["overview", "queue", "support", "reports"]],
+  ["customers", ["customers", "pipeline", "compliance"]],
+  ["partners", ["ib", "partners", "commission", "payouts"]],
+  ["trading", ["risk", "products", "policy", "markets", "finance"]],
+  ["system", ["org", "users", "audit", "outbox", "account"]],
+] as const;
+export interface NavGroup { id: string; label: string; items: NavItem[] }
+export function groupNav(items: NavItem[]): NavGroup[] {
+  return NAV_GROUPS
+    .map(([id, ids]) => ({ id, label: tr(`nav.group.${id}`), items: ids.flatMap((x) => items.filter((n) => n.id === x)) }))
+    .filter((x) => x.items.length > 0);
+}
+
 /** Route -> capability cần có (khớp tiền tố dài nhất). Route không khai báo thì chỉ cần đăng nhập. */
 const ROUTE_CAP: [string, Capability][] = [
   ["/dashboard", "portal.overview"], ["/trade", "portal.trade"], ["/wallet", "portal.wallet"], ["/requests", "portal.funding.create"],

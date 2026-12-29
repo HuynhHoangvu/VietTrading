@@ -8,7 +8,7 @@ import { QueryView } from "@/components/ui/states";
 import { EChart } from "@/components/charts/echart";
 import { downloadTradingCsv, useReportRun, useReportRuns, useTradingSummary, type TradingSummary } from "@/lib/api/reports";
 import { monthToDate } from "@/lib/api/crm";
-import { fmtDateTime, fmtMoney, fmtNumber } from "@/lib/format";
+import { fmtDate, fmtDateTime, fmtMoney, fmtNumber } from "@/lib/format";
 import { Stat } from "./shared";
 import { tr } from "@/i18n/runtime";
 
@@ -72,7 +72,7 @@ function Snapshots() {
       <QueryView q={runs} rows={2} empty={{ when: (r) => r.items.length === 0, title: tr("ui.staff.tradingReport.chuaCoBanBao"), hint: tr("ui.staff.tradingReport.banDauTienDuoc") }} render={(r) => (
         <ul className="divide-y divide-line">{r.items.map((x) => (
           <li key={x.id} className="flex items-center justify-between gap-2 py-2 text-sm">
-            <span><Badge tone={x.kind === "daily" ? "neutral" : "brand"}>{x.kind === "daily" ? tr("ui.staff.tradingReport.ngay") : tr("ui.staff.tradingReport.tuan")}</Badge> <span className="tabular-nums">{x.period_from === x.period_to ? x.period_from : tr("ui.staff.tradingReport.den", { period_from: x.period_from, period_to: x.period_to })}</span> <span className="text-xs text-muted">{tr("ui.staff.tradingReport.tao", { p1: fmtDateTime(x.created_at) })}</span></span>
+            <span><Badge tone={x.kind === "daily" ? "neutral" : "brand"}>{x.kind === "daily" ? tr("ui.staff.tradingReport.ngay") : tr("ui.staff.tradingReport.tuan")}</Badge> <span className="tabular-nums">{x.period_from === x.period_to ? fmtDate(x.period_from) : tr("ui.staff.tradingReport.den", { period_from: fmtDate(x.period_from), period_to: fmtDate(x.period_to) })}</span> <span className="text-xs text-muted">{tr("ui.staff.tradingReport.tao", { p1: fmtDateTime(x.created_at) })}</span></span>
             <Button size="sm" variant="outline" onClick={() => setSel(sel === x.id ? null : x.id)}>{sel === x.id ? tr("ui.staff.tradingReport.an") : "Xem"}</Button>
           </li>))}</ul>
       )} />

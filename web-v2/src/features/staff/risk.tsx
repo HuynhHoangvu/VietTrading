@@ -11,7 +11,7 @@ import { useToast } from "@/components/ui/toast";
 import { useAccount } from "@/lib/account";
 import { friendly } from "@/lib/api/problem";
 import { useFreeze, useRiskAccounts, type RiskAccount } from "@/lib/api/staff";
-import { fmtMoney } from "@/lib/format";
+import { fmtMoney, fmtPercent } from "@/lib/format";
 import { can, denyReason } from "@/lib/permissions";
 import { StaffPage, Stat } from "./shared";
 import { tr } from "@/i18n/runtime";
@@ -40,9 +40,9 @@ export function Risk() {
         <QueryView q={q} rows={5} empty={{ when: (d) => d.items.length === 0, title: tr("ui.staff.risk.khongCoTaiKhoan") }} render={(d) => (
           <DataTable caption={tr("ui.staff.risk.taiKhoanTheoMuc")} rowKey={(a) => a.account_id} rows={d.items} cols={[
             { key: "n", label: tr("ui.staff.risk.khachHang"), primary: true, render: (a) => <span className="font-medium">{a.full_name}</span> },
-            { key: "eq", label: "Equity", align: "right", render: (a) => fmtMoney(a.equity) },
+            { key: "eq", label: tr("ui.account.summaryCard.vonThuc"), align: "right", render: (a) => fmtMoney(a.equity) },
             { key: "mu", label: tr("ui.staff.risk.kyQuyDung"), align: "right", render: (a) => fmtMoney(a.margin_used) },
-            { key: "ml", label: tr("ui.staff.risk.mucKyQuy"), align: "right", render: (a) => a.margin_level ? `${Number(a.margin_level).toFixed(1)}%` : "—" },
+            { key: "ml", label: tr("ui.staff.risk.mucKyQuy"), align: "right", render: (a) => a.margin_level ? fmtPercent(a.margin_level, 1) : "—" },
             { key: "pos", label: tr("ui.staff.risk.viThe"), align: "right", render: (a) => a.open_positions },
             { key: "st", label: tr("ui.staff.risk.tinhTrang"), render: (a) => { const l = level(a); return <span className="flex items-center gap-1"><Badge tone={l.tone}>{l.label}</Badge>{!a.prices_complete && <Badge tone="warn">{tr("ui.staff.risk.thieuGia")}</Badge>}</span>; } },
             { key: "act", label: "", align: "right", render: (a) => can(role, "risk.intervene") ? <FreezeButton a={a} /> : <span className="text-xs text-muted" title={denyReason(role, "risk.intervene") ?? ""}>{tr("ui.staff.risk.chiXem")}</span> },

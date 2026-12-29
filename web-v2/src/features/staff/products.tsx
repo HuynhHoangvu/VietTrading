@@ -15,7 +15,7 @@ import {
   type ParamChange, type Product, type RiskLimit,
 } from "@/lib/api/products";
 import { friendly } from "@/lib/api/problem";
-import { fmtDateTime, fmtQty } from "@/lib/format";
+import { fmtDateTime, fmtQty, fmtRate } from "@/lib/format";
 import { can, selfApprovalReason } from "@/lib/permissions";
 import { StaffPage } from "./shared";
 import { tr } from "@/i18n/runtime";
@@ -29,6 +29,7 @@ const STATUS_KEY = { active: "ui.staff.products.status.active", halted: "ui.staf
 const CH_KEY = { pending: "ui.staff.products.change.pending", applied: "ui.staff.products.change.applied", rejected: "ui.staff.products.change.rejected" } as const;
 const SCOPE_KEY = { global: "ui.staff.products.scope.global", group: "ui.staff.products.scope.group", instrument: "ui.staff.products.scope.instrument" } as const;
 const fieldName = (k: string) => (k in FIELD_KEY ? tr(FIELD_KEY[k as keyof typeof FIELD_KEY]) : k);
+const fieldValue = (k: string, v: unknown) => (k === "status" ? (String(v) in STATUS_KEY ? tr(STATUS_KEY[v as keyof typeof STATUS_KEY]) : String(v)) : k.endsWith("_rate") ? fmtRate(String(v)) : fmtQty(String(v)));
 
 export function Products() {
   const { roles: role } = useAccount(), edit = can(role, "catalog.edit"), limitsView = can(role, "risk.limits.view");
@@ -41,9 +42,9 @@ export function Products() {
           <DataTable caption={tr("ui.staff.products.title")} rowKey={(p: Product) => p.id} rows={items} cols={[
             { key: "s", label: tr("ui.staff.products.symbol"), primary: true, render: (p) => <div><p className="font-medium">{p.symbol}</p><p className="text-xs text-muted">{p.name} · {p.grp}</p></div> },
             { key: "st", label: tr("ui.staff.products.f.status"), render: (p) => <Badge tone={p.status === "active" ? "up" : p.status === "halted" ? "warn" : "neutral"}>{tr(STATUS_KEY[p.status])}</Badge> },
-            { key: "m", label: tr("ui.staff.products.f.margin_rate"), align: "right", render: (p) => `${(Number(p.margin_rate) * 100).toFixed(2)}%` },
-            { key: "mt", label: tr("ui.staff.products.f.maintenance_rate"), align: "right", hideCard: true, render: (p) => `${(Number(p.maintenance_rate) * 100).toFixed(2)}%` },
-            { key: "q", label: tr("ui.staff.products.qtyRange"), align: "right", hideCard: true, render: (p) => `${Number(p.min_qty)} – ${Number(p.max_qty)}` },
+            { key: "m", label: tr("ui.staff.products.f.margin_rate"), align: "right", render: (p) => fmtRate(p.margin_rate) },
+            { key: "mt", label: tr("ui.staff.products.f.maintenance_rate"), align: "right", hideCard: true, render: (p) => fmtRate(p.maintenance_rate) },
+            { key: "q", label: tr("ui.staff.products.qtyRange"), align: "right", hideCard: true, render: (p) => `${fmtQty(String(p.min_qty))} – ${fmtQty(String(p.max_qty))}` },
             { key: "a", label: "", align: "right", render: (p) => edit ? <Button size="sm" variant="outline" disabled={p.has_pending || p.status === "delisted"} title={p.has_pending ? tr("ui.staff.products.pendingNote") : undefined} onClick={() => setTarget(p)}>{tr("ui.staff.products.changeBtn")}</Button> : null },
           ]} />
         )} />
@@ -67,7 +68,7 @@ function Changes() {
           return (
             <li key={c.id} className="space-y-1 rounded-md border border-line p-2 text-sm">
               <div className="flex flex-wrap items-center justify-between gap-2"><p className="font-medium">{c.symbol}</p><Badge tone={c.status === "applied" ? "up" : c.status === "rejected" ? "down" : "warn"}>{tr(CH_KEY[c.status])}</Badge></div>
-              <ul className="text-muted">{Object.entries(c.new_values).map(([k, v]) => <li key={k}>{fieldName(k)}: {k === "status" ? c.old_values[k] : fmtQty(String(c.old_values[k]))} → <span className="font-medium text-fg">{k === "status" ? v : fmtQty(String(v))}</span></li>)}</ul>
+              <ul className="text-muted">{Object.entries(c.new_values).map(([k, v]) => <li key={k}>{fieldName(k)}: {fieldValue(k, c.old_values[k])} → <span className="font-medium text-fg">{fieldValue(k, v)}</span></li>)}</ul>
               <p className="text-xs text-muted">{c.reason} · {fmtDateTime(c.requested_at)}</p>
               {approve && c.status === "pending" && (
                 <div className="flex gap-2">
@@ -126,7 +127,7 @@ function Limits({ products }: { products: Product[] }) {
         <ul className="divide-y divide-line rounded-md border border-line px-3">{list.map((l) => (
           <li key={`${l.scope_kind}-${l.scope_value}`} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
             <span>{tr(SCOPE_KEY[l.scope_kind])}{l.scope_value ? `: ${l.scope_value}` : ""}</span>
-            <span className="flex items-center gap-2 font-medium">{tr("ui.staff.products.maxLots", { n: Number(l.max_open_lots) })}{edit && <Button size="sm" variant="ghost" onClick={() => send(null, l.scope_kind, l.scope_value)}>{tr("ui.staff.products.removeLimit")}</Button>}</span>
+            <span className="flex items-center gap-2 font-medium">{tr("ui.staff.products.maxLots", { n: fmtQty(String(l.max_open_lots)) })}{edit && <Button size="sm" variant="ghost" onClick={() => send(null, l.scope_kind, l.scope_value)}>{tr("ui.staff.products.removeLimit")}</Button>}</span>
           </li>))}</ul>
       )} />
       {edit && (
