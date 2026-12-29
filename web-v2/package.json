@@ -34,10 +34,12 @@
     "openapi-fetch": "^0.17.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "tailwind-merge": "^3.7.3"
+    "tailwind-merge": "^3.7.3",
+    "typescript": "^5.9.3"
   },
   "pnpm": {
-    "ignoredBuiltDependencies": ["@parcel/watcher", "@swc/core"]
+    "ignoredBuiltDependencies": ["@parcel/watcher", "@swc/core"],
+    "overrides": {"next>postcss": "^8.5.35"}
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3.3.7",
@@ -58,7 +60,6 @@
     "tailwindcss": "^4.3.5",
     "technicalindicators": "3.1.0",
     "trading-signals": "8.4.1",
-    "typescript": "^5.9.3",
     "vitest": "^5.1.2"
   }
 }
