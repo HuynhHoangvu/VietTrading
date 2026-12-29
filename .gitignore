@@ -23,6 +23,8 @@ node_modules/
 *.log
 *.zip
 .env.*
+.secrets/
+backups/
 !.env.example
 services/gateway/gateway
 services/gateway/gateway.exe

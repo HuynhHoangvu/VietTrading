@@ -1,0 +1,3 @@
+# URL public cần theo dõi: còn sống và hạn chứng chỉ SSL. Sửa file này là Prometheus tự nạp lại, không cần khởi động lại.
+- targets: ["https://vietrading.vercel.app/login"]
+  labels: {__param_module: http_2xx}

@@ -1,0 +1,122 @@
+# Giám sát, chỉ chạy trên máy local. Chồng lên file platform (xem docs/OBSERVABILITY.md):
+#   docker compose -f docker-compose.platform.yml -f docker-compose.observability.yml --env-file .env up -d --build
+# Cổng chỉ mở ở 127.0.0.1; exporter không mở cổng ra máy.
+x-common: &common
+  restart: unless-stopped
+  logging: {options: {max-size: 10m, max-file: "3"}}
+
+services:
+  candles:  # để ghi được nhịp sống vào Redis
+    environment:
+      REDIS_URL: redis://redis:6379/0
+
+  prometheus:
+    <<: *common
+    image: prom/prometheus:v3.5.0
+    mem_limit: 512m
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=15d
+    volumes:
+      - ./ops/prometheus:/etc/prometheus:ro
+      - prometheus-data:/prometheus
+    ports: ["127.0.0.1:${PROMETHEUS_PORT:-9090}:9090"]
+
+  alertmanager:
+    <<: *common
+    image: prom/alertmanager:v0.28.1
+    mem_limit: 128m
+    environment:
+      TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
+    # Alertmanager không đọc biến môi trường trong file cấu hình. Thiếu token hoặc chat id thì chạy với receiver rỗng: vẫn xem cảnh báo trên web, chỉ không gửi.
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        f=/etc/alertmanager/alertmanager.yml
+        if [ -s /run/ops-secrets/telegram_bot_token ] && [ -n "$$TELEGRAM_CHAT_ID" ]; then
+          sed "s/receiver: none/receiver: telegram/; s/chat_id: 1$$/chat_id: $$TELEGRAM_CHAT_ID/" $$f > /tmp/am.yml
+        else
+          echo "Chưa có token hoặc TELEGRAM_CHAT_ID: không gửi Telegram"; cp $$f /tmp/am.yml
+        fi
+        exec /bin/alertmanager --config.file=/tmp/am.yml --storage.path=/alertmanager --cluster.listen-address=
+    volumes:
+      - ./ops/alertmanager:/etc/alertmanager:ro
+      - ${OPS_SECRETS_DIR:-./.secrets}:/run/ops-secrets:ro
+      - alertmanager-data:/alertmanager
+    ports: ["127.0.0.1:${ALERTMANAGER_PORT:-9093}:9093"]
+
+  grafana:
+    <<: *common
+    image: grafana/grafana:12.1.1
+    mem_limit: 512m
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?đặt GRAFANA_ADMIN_PASSWORD trong .env}
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/dashboards/tong-quan.json
+    volumes:
+      - ./ops/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./ops/grafana/dashboards:/etc/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    ports: ["127.0.0.1:${GRAFANA_PORT:-3001}:3000"]
+
+  blackbox-exporter:
+    <<: *common
+    image: prom/blackbox-exporter:v0.27.0
+    mem_limit: 64m
+    command: ["--config.file=/etc/blackbox/blackbox.yml"]
+    volumes: ["./ops/blackbox:/etc/blackbox:ro"]
+
+  node-exporter:  # trên Docker Desktop đo máy ảo Linux của Docker, không phải Windows
+    <<: *common
+    image: prom/node-exporter:v1.9.1
+    mem_limit: 64m
+    pid: host
+    command: ["--path.rootfs=/host"]
+    volumes: ["/:/host:ro"]
+
+  mysql-exporter-user:  # một lần, chạy lại an toàn: tạo user chỉ đăng nhập được, không đọc được bảng nào
+    image: mysql:8.4
+    restart: "no"
+    environment:
+      MYSQL_PWD: ${MYSQL_ROOT_PASSWORD}
+      EXPORTER_PASSWORD: ${MYSQL_EXPORTER_PASSWORD:?đặt MYSQL_EXPORTER_PASSWORD trong .env (chữ và số)}
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        case "$$EXPORTER_PASSWORD" in *[!A-Za-z0-9]*) echo "MYSQL_EXPORTER_PASSWORD chỉ dùng chữ và số"; exit 1;; esac
+        mysql -h mysql -uroot <<SQL
+        CREATE USER IF NOT EXISTS 'exporter'@'%' WITH MAX_USER_CONNECTIONS 3;
+        ALTER USER 'exporter'@'%' IDENTIFIED BY '$$EXPORTER_PASSWORD';
+        SQL
+    depends_on: {mysql: {condition: service_healthy}}
+
+  mysqld-exporter:  # chỉ SHOW GLOBAL STATUS/VARIABLES: hai lệnh này không cần quyền nào
+    <<: *common
+    image: prom/mysqld-exporter:v0.17.2
+    mem_limit: 64m
+    environment:
+      MYSQLD_EXPORTER_PASSWORD: ${MYSQL_EXPORTER_PASSWORD}
+    command:
+      - --mysqld.address=mysql:3306
+      - --mysqld.username=exporter
+      - --no-collect.slave_status
+      - --no-collect.info_schema.innodb_cmp
+      - --no-collect.info_schema.innodb_cmpmem
+      - --no-collect.info_schema.query_response_time
+    depends_on: {mysql-exporter-user: {condition: service_completed_successfully}}
+
+  redis-exporter:
+    <<: *common
+    image: oliver006/redis_exporter:v1.74.0
+    mem_limit: 64m
+    environment:
+      REDIS_ADDR: redis://redis:6379
+
+volumes:
+  prometheus-data:
+  alertmanager-data:
+  grafana-data:

@@ -1,0 +1,69 @@
+groups:
+  - name: vietrading
+    rules:
+      - alert: ServiceDown
+        expr: |-
+          up == 0 or probe_success == 0 or mysql_up == 0 or redis_up == 0
+        for: 2m
+        labels: {severity: critical}
+        annotations:
+          summary: "{{ $labels.job }} ({{ $labels.instance }}) không phản hồi hơn 2 phút"
+          runbook_url: https://github.com/HuynhHoangvu/VietTrading/blob/main/docs/OBSERVABILITY.md#servicedown
+      # Bỏ /metrics và /v1/health vì chúng gọi liên tục, làm loãng tỷ lệ lỗi thật
+      - alert: ApiErrorRateHigh
+        expr: |-
+          sum(rate(http_requests_total{status=~"5..", route!~"/metrics|/v1/health"}[5m]))
+          / sum(rate(http_requests_total{route!~"/metrics|/v1/health"}[5m])) > 0.05
+        labels: {severity: critical}
+        annotations:
+          summary: "API trả lỗi 5xx {{ $value | humanizePercentage }} trong 5 phút qua"
+          runbook_url: https://github.com/HuynhHoangvu/VietTrading/blob/main/docs/OBSERVABILITY.md#apierrorratehigh
+      - alert: ApiLatencyHigh
+        expr: |-
+          histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{route!~"/metrics|/v1/health"}[5m]))) > 1
+        for: 10m
+        labels: {severity: warning}
+        annotations:
+          summary: "API chậm: p95 {{ $value | humanizeDuration }} suốt 10 phút"
+          runbook_url: https://github.com/HuynhHoangvu/VietTrading/blob/main/docs/OBSERVABILITY.md#apilatencyhigh
+      - alert: DiskSpaceLow
+        expr: |-
+          node_filesystem_avail_bytes{fstype=~"ext4|xfs|btrfs"} / node_filesystem_size_bytes{fstype=~"ext4|xfs|btrfs"} < 0.15
+        for: 5m
+        labels: {severity: warning}
+        annotations:
+          summary: "Đĩa {{ $labels.device }} chỉ còn {{ $value | humanizePercentage }} trống"
+          runbook_url: https://github.com/HuynhHoangvu/VietTrading/blob/main/docs/OBSERVABILITY.md#diskspacelow
+      - alert: SslCertExpiringSoon
+        expr: |-
+          probe_ssl_earliest_cert_expiry - time() < 14 * 86400
+        for: 1h
+        labels: {severity: warning}
+        annotations:
+          summary: "Chứng chỉ SSL của {{ $labels.instance }} còn {{ $value | humanizeDuration }}"
+          runbook_url: https://github.com/HuynhHoangvu/VietTrading/blob/main/docs/OBSERVABILITY.md#sslcertexpiringsoon
+      # Sàn 60 giây vì Prometheus lấy số 15 giây một lần, worker chu kỳ 1 giây sẽ luôn trông như trễ
+      - alert: BackgroundJobLate
+        expr: |-
+          time() - background_job_last_success_timestamp_seconds{name!="backup"} > clamp_min(3 * background_job_interval_seconds, 60)
+        for: 1m
+        labels: {severity: warning}
+        annotations:
+          summary: "Tiến trình nền {{ $labels.name }} quá 3 chu kỳ chưa chạy xong lần nào"
+          runbook_url: https://github.com/HuynhHoangvu/VietTrading/blob/main/docs/OBSERVABILITY.md#backgroundjoblate
+      - alert: OutboxBacklog
+        expr: |-
+          outbox_pending_events > 100
+        for: 10m
+        labels: {severity: warning}
+        annotations:
+          summary: "Outbox còn {{ $value }} việc chờ suốt 10 phút"
+          runbook_url: https://github.com/HuynhHoangvu/VietTrading/blob/main/docs/OBSERVABILITY.md#outboxbacklog
+      - alert: BackupStale
+        expr: |-
+          time() - background_job_last_success_timestamp_seconds{name="backup"} > 26 * 3600
+        for: 5m
+        labels: {severity: critical}
+        annotations:
+          summary: "Hơn 26 giờ chưa có bản sao lưu MySQL nào thành công"
+          runbook_url: https://github.com/HuynhHoangvu/VietTrading/blob/main/docs/OBSERVABILITY.md#backupstale

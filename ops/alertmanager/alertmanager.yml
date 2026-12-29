@@ -1,0 +1,25 @@
+# "receiver: none" và "chat_id: 1" được docker-compose.observability.yml thay khi có token và TELEGRAM_CHAT_ID.
+route:
+  receiver: none
+  group_by: [alertname]
+  group_wait: 15s
+  group_interval: 1m
+  repeat_interval: 4h
+
+# Redis hoặc MySQL chết kéo theo API degraded: chỉ báo nguyên nhân
+inhibit_rules:
+  - source_matchers: [alertname="ServiceDown", job=~"redis|mysql"]
+    target_matchers: [alertname="ServiceDown", instance="http://api:8000/v1/health"]
+
+receivers:
+  - name: none
+  - name: telegram
+    telegram_configs:
+      - bot_token_file: /run/ops-secrets/telegram_bot_token
+        chat_id: 1
+        parse_mode: ""
+        send_resolved: true
+        message: |-
+          {{ range .Alerts }}{{ if eq .Status "firing" }}🔴 ĐANG LỖI{{ else }}🟢 ĐÃ HỒI PHỤC{{ end }} [{{ .Labels.severity }}] {{ .Annotations.summary }}
+          Cách xử lý: {{ .Annotations.runbook_url }}
+          {{ end }}
