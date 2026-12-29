@@ -1,0 +1,92 @@
+# Dựng máy Ubuntu trắng thành máy chạy VieTrading. Chạy lại bao nhiêu lần cũng được.
+#   ansible-playbook site.yml -e domain=api.example.com -e @secrets.yml --ask-vault-pass
+# secrets.yml (mã hoá bằng ansible-vault): app_env là toàn bộ biến trong .env, gồm API_PORT=8100 và GATEWAY_PORT=8180.
+# Bản cập nhật sau đó dùng scripts/deploy.sh. KHÔNG chạy lên máy production hiện tại: máy đó còn trang khác dùng chung nginx.
+- hosts: "{{ target | default('app') }}"
+  become: true
+  vars:
+    app_dir: /opt/vietrading
+    app_repo: https://github.com/HuynhHoangvu/VietTrading.git
+    app_version: main
+    api_port: 8100
+    gateway_port: 8180
+    backup_dir: /root/vt-backups
+  handlers:
+    - name: reload nginx
+      ansible.builtin.service: {name: nginx, state: reloaded}
+    - name: reload ssh
+      ansible.builtin.service: {name: ssh, state: reloaded}
+  tasks:
+    - name: Cài gói hệ thống
+      ansible.builtin.apt:
+        name: [docker.io, docker-compose-v2, docker-buildx, nginx, certbot, python3-certbot-nginx, ufw, unattended-upgrades, git, cron, openssh-server]
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Chạy docker, nginx, cron, ssh
+      ansible.builtin.service: {name: "{{ item }}", state: started, enabled: true}
+      loop: [docker, nginx, cron, ssh]
+
+    - name: Tắt đăng nhập SSH bằng mật khẩu
+      ansible.builtin.copy:
+        dest: /etc/ssh/sshd_config.d/10-vietrading.conf
+        content: "PasswordAuthentication no\nPermitRootLogin prohibit-password\n"
+        mode: "0644"
+        validate: /usr/sbin/sshd -t -f %s
+      notify: reload ssh
+
+    - name: Mở SSH và web trên tường lửa
+      community.general.ufw: {rule: allow, name: "{{ item }}"}
+      loop: [OpenSSH, Nginx Full]
+    - name: Bật tường lửa, chặn phần còn lại
+      community.general.ufw: {state: enabled, policy: deny, direction: incoming}
+
+    - name: Cấu hình nginx
+      ansible.builtin.template:
+        src: nginx.conf.j2
+        dest: /etc/nginx/sites-available/vietrading
+        mode: "0644"
+        force: false  # certbot ghi thêm phần SSL vào chính file này, không được đè
+      notify: reload nginx
+    - name: Bật trang vietrading
+      ansible.builtin.file: {src: /etc/nginx/sites-available/vietrading, dest: /etc/nginx/sites-enabled/vietrading, state: link}
+      notify: reload nginx
+    - name: Kiểm cấu hình nginx
+      ansible.builtin.command: nginx -t
+      changed_when: false
+
+    - name: Lấy chứng chỉ SSL
+      ansible.builtin.command: certbot --nginx -d {{ domain }} -m {{ certbot_email }} --agree-tos --redirect -n
+      args: {creates: "/etc/letsencrypt/live/{{ domain }}/fullchain.pem"}
+      tags: tls
+
+    - name: Lấy mã nguồn
+      ansible.builtin.git: {repo: "{{ app_repo }}", dest: "{{ app_dir }}", version: "{{ app_version }}"}
+      tags: app
+    - name: Ghi .env
+      ansible.builtin.copy:
+        dest: "{{ app_dir }}/.env"
+        content: "{% for k, v in app_env.items() %}{{ k }}={{ v }}\n{% endfor %}"
+        mode: "0600"
+      no_log: true
+      tags: app
+    - name: Chạy các service (web nằm trên Vercel)
+      ansible.builtin.command:
+        cmd: docker compose -p vietrading -f docker-compose.platform.yml --env-file .env up -d --build api worker candles reports outbox news gateway
+        chdir: "{{ app_dir }}"
+      register: up
+      changed_when: "'Started' in up.stderr or 'Recreated' in up.stderr"
+      tags: app
+    - name: Chờ API khoẻ
+      ansible.builtin.uri: {url: "http://127.0.0.1:{{ api_port }}/v1/health", return_content: true}
+      register: health
+      until: health.status == 200 and health.json.status == 'ok'
+      retries: 30
+      delay: 5
+      tags: app
+    - name: Sao lưu MySQL mỗi 6 giờ
+      ansible.builtin.cron:
+        name: vietrading backup
+        minute: "17"
+        hour: "*/6"
+        job: "cd {{ app_dir }} && BACKUP_DIR={{ backup_dir }} sh scripts/backup.sh >> /var/log/vt-backup.log 2>&1"
