@@ -1,0 +1,112 @@
+{{- if .Values.mysql.enabled }}
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: mysql
+  labels: {{- include "vt.labels" . | nindent 4 }}
+spec:
+  serviceName: mysql
+  replicas: 1
+  selector: {matchLabels: {app: mysql}}
+  template:
+    metadata:
+      labels: {app: mysql}
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: mysql
+          image: mysql:8.4
+          args: ["--skip-log-bin", "--default-time-zone=+00:00", "--character-set-server=utf8mb4"]
+          ports: [{containerPort: 3306}]
+          env:
+            - {name: MYSQL_DATABASE, value: {{ .Values.mysql.database }}}
+            - {name: MYSQL_USER, value: {{ .Values.mysql.user }}}
+            {{- include "vt.secretEnv" (dict "root" . "key" "MYSQL_PASSWORD") | nindent 12 }}
+            {{- include "vt.secretEnv" (dict "root" . "key" "MYSQL_ROOT_PASSWORD") | nindent 12 }}
+          readinessProbe:
+            exec: {command: [sh, -c, 'MYSQL_PWD=$MYSQL_ROOT_PASSWORD mysqladmin ping -h127.0.0.1 -uroot --silent']}
+            periodSeconds: 5
+            timeoutSeconds: 5
+          resources:
+            requests: {cpu: 200m, memory: 512Mi}
+            limits: {memory: 1Gi}
+          volumeMounts: [{name: data, mountPath: /var/lib/mysql}]
+  volumeClaimTemplates:
+    - metadata: {name: data}
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources: {requests: {storage: {{ .Values.mysql.storage }}}}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mysql
+  labels: {{- include "vt.labels" . | nindent 4 }}
+spec:
+  clusterIP: None
+  selector: {app: mysql}
+  ports: [{port: 3306}]
+{{- end }}
+{{- if .Values.redis.enabled }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: redis
+  labels: {{- include "vt.labels" . | nindent 4 }}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: redis}}
+  template:
+    metadata:
+      labels: {app: redis}
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: redis
+          image: redis:7-alpine
+          ports: [{containerPort: 6379}]
+          readinessProbe: {exec: {command: [redis-cli, ping]}, periodSeconds: 5}
+          resources:
+            requests: {cpu: 50m, memory: 32Mi}
+            limits: {memory: 256Mi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: redis
+  labels: {{- include "vt.labels" . | nindent 4 }}
+spec:
+  selector: {app: redis}
+  ports: [{port: 6379}]
+{{- end }}
+{{- if .Values.seedDemo }}
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: seed-demo
+  labels: {{- include "vt.labels" . | nindent 4 }}
+  annotations:  # chạy lại an toàn
+    helm.sh/hook: post-install,post-upgrade
+    helm.sh/hook-delete-policy: before-hook-creation
+spec:
+  backoffLimit: 6
+  template:
+    spec:
+      restartPolicy: OnFailure
+      automountServiceAccountToken: false
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext: {{- include "vt.podSecurity" 10001 | nindent 8 }}
+      containers:
+        - name: seed
+          image: {{ include "vt.image" (dict "root" . "name" "api") }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command: ["python", "scripts/seed_demo.py"]
+          env:
+            {{- include "vt.apiEnv" . | nindent 12 }}
+            {{- include "vt.secretEnv" (dict "root" . "key" "SEED_PASSWORD") | nindent 12 }}
+{{- end }}

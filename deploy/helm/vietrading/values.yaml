@@ -1,0 +1,55 @@
+# Secret do người vận hành tạo trước, chart không chứa bí mật. Khoá cần có: MYSQL_ROOT_PASSWORD, MYSQL_PASSWORD, JWT_SECRET, SEED_PASSWORD
+existingSecret: vietrading
+
+image:
+  registry: ghcr.io/huynhhoangvu/vietrading  # ảnh thành <registry>-<tên>:<tag>
+  tag: ""  # bắt buộc: mã commit đầy đủ
+  pullPolicy: IfNotPresent
+imagePullSecrets: []
+
+ingress:
+  className: traefik
+  host: ""  # trống = mọi host
+
+api:
+  minReplicas: 2
+  maxReplicas: 5
+  targetCPU: 70  # phần trăm của requests.cpu
+  resources:
+    requests: {cpu: 200m, memory: 160Mi}
+    limits: {memory: 384Mi}
+gateway:
+  source: okx,yahoo
+  resources:
+    requests: {cpu: 50m, memory: 32Mi}
+    limits: {memory: 128Mi}
+web:
+  replicas: 2
+  resources:
+    requests: {cpu: 50m, memory: 160Mi}
+    limits: {memory: 384Mi}
+jobs:
+  resources:
+    requests: {cpu: 25m, memory: 96Mi}
+    limits: {memory: 256Mi}
+
+# MySQL và Redis một bản, chỉ để thử. Môi trường thật dùng dịch vụ có sao lưu riêng rồi đặt enabled: false.
+mysql:
+  enabled: true
+  host: mysql
+  database: broker
+  user: broker
+  storage: 2Gi
+redis:
+  enabled: true
+  host: redis
+
+seedDemo: false  # true = tạo tài khoản và số dư demo sau khi API sẵn sàng
+
+config:
+  TICK_MAX_AGE_MS: "10000"
+  OKX_KEEPWARM_S: "60"
+  CATALOG_CACHE_S: "60"
+  COMMISSION_MODE: inline
+  MONITOR_INTERVAL: "1"
+  APP_URL: http://localhost:8080

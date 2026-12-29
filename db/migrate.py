@@ -132,5 +132,9 @@ def migrate(conn, migrations_dir: Path = MIGRATIONS_DIR, baseline: Path = BASELI
 
 if __name__ == '__main__':
     c = connect()
+    with c.cursor() as cur:  # nhiều bản API khởi động cùng lúc: mỗi lần một bản được migrate, khoá tự nhả khi kết nối đóng
+        cur.execute("SELECT GET_LOCK('db_migrate', 300)")
+        if cur.fetchone()[0] != 1:
+            sys.exit('không lấy được khoá migrate sau 300 giây')
     print('applied:', migrate(c) or 'không có gì mới')
     sys.exit(0)

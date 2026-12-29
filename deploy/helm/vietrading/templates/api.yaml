@@ -1,0 +1,91 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: api-config
+  labels: {{- include "vt.labels" . | nindent 4 }}
+data: {{- toYaml .Values.config | nindent 2 }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api
+  labels: {{- include "vt.labels" . | nindent 4 }}
+spec:
+  # không ghi replicas: HPA quản, ghi ở đây thì mỗi lần nâng cấp sẽ kéo số bản về
+  selector: {matchLabels: {app: api}}
+  strategy: {rollingUpdate: {maxUnavailable: 0, maxSurge: 1}}
+  template:
+    metadata:
+      labels: {app: api, app.kubernetes.io/part-of: vietrading}
+      annotations:
+        checksum/config: {{ toYaml .Values.config | sha256sum }}
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8000"
+    spec:
+      automountServiceAccountToken: false
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext: {{- include "vt.podSecurity" 10001 | nindent 8 }}
+      topologySpreadConstraints:
+        - {maxSkew: 1, topologyKey: kubernetes.io/hostname, whenUnsatisfiable: ScheduleAnyway, labelSelector: {matchLabels: {app: api}}}
+      initContainers:
+        - name: migrate  # có khoá trong MySQL nên nhiều pod chạy cùng lúc vẫn an toàn; root vì schema tạo trigger
+          image: {{ include "vt.image" (dict "root" . "name" "api") }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command: ["python", "-m", "db.migrate"]
+          securityContext: {{- include "vt.lockedDown" . | nindent 12 }}
+          env:
+            - {name: DB_HOST, value: {{ .Values.mysql.host }}}
+            - {name: DB_USER, value: root}
+            - {name: DB_NAME, value: {{ .Values.mysql.database }}}
+            - name: DB_PASSWORD
+              valueFrom: {secretKeyRef: {name: {{ .Values.existingSecret }}, key: MYSQL_ROOT_PASSWORD}}
+      containers:
+        - name: api
+          image: {{ include "vt.image" (dict "root" . "name" "api") }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports: [{containerPort: 8000}]
+          envFrom: [{configMapRef: {name: api-config}}]
+          env: {{- include "vt.apiEnv" . | nindent 12 }}
+          securityContext: {{- include "vt.lockedDown" . | nindent 12 }}
+          startupProbe: {httpGet: {path: /v1/health, port: 8000}, periodSeconds: 2, failureThreshold: 30}
+          readinessProbe: {httpGet: {path: /v1/health, port: 8000}, periodSeconds: 5, timeoutSeconds: 5}
+          # chỉ xem cổng còn mở: MySQL chậm không phải lý do để giết API
+          livenessProbe: {tcpSocket: {port: 8000}, periodSeconds: 10}
+          # chờ Ingress thôi gửi request tới pod rồi mới tắt
+          lifecycle: {preStop: {sleep: {seconds: 8}}}
+          resources: {{- toYaml .Values.api.resources | nindent 12 }}
+          volumeMounts: [{name: tmp, mountPath: /tmp}]
+      volumes: [{name: tmp, emptyDir: {}}]
+      terminationGracePeriodSeconds: 40
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: api
+  labels: {{- include "vt.labels" . | nindent 4 }}
+spec:
+  selector: {app: api}
+  ports: [{port: 8000}]
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: api
+  labels: {{- include "vt.labels" . | nindent 4 }}
+spec:
+  scaleTargetRef: {apiVersion: apps/v1, kind: Deployment, name: api}
+  minReplicas: {{ .Values.api.minReplicas }}
+  maxReplicas: {{ .Values.api.maxReplicas }}
+  metrics:
+    - {type: Resource, resource: {name: cpu, target: {type: Utilization, averageUtilization: {{ .Values.api.targetCPU }}}}}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: api
+  labels: {{- include "vt.labels" . | nindent 4 }}
+spec:
+  minAvailable: 1
+  selector: {matchLabels: {app: api}}

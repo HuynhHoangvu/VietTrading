@@ -45,3 +45,12 @@ client_secret_*.json
 
 # Ảnh test tự sinh
 web-v2/e2e-screenshots/
+
+# hạ tầng
+.terraform/
+*.tfstate*
+*.tfplan
+*.tfvars
+infra/ansible/inventory.ini
+infra/ansible/secrets.yml
+*.kubeconfig

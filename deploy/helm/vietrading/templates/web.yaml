@@ -1,0 +1,53 @@
+{{- /* web và gateway cùng khuôn: Deployment + Service. gateway một bản vì nó là nguồn phát giá duy nhất vào Redis */ -}}
+{{- $gwEnv := printf `
+- {name: GATEWAY_REDIS_ADDR, value: "%s:6379"}
+- {name: GATEWAY_SOURCE, value: "%s"}
+- {name: GATEWAY_YAHOO_FILE, value: /yahoo_symbols.json}
+- {name: GATEWAY_MAX_SYMBOLS, value: "64"}
+- name: GATEWAY_JWT_SECRET
+  valueFrom: {secretKeyRef: {name: %s, key: JWT_SECRET}}` .Values.redis.host .Values.gateway.source .Values.existingSecret }}
+{{- $apps := list
+  (dict "name" "web" "port" 3000 "replicas" .Values.web.replicas "uid" 1000 "path" "/login" "resources" .Values.web.resources "env" "\n- {name: API_INTERNAL_URL, value: \"http://api:8000\"}")
+  (dict "name" "gateway" "port" 8080 "replicas" 1 "uid" 65532 "path" "/healthz" "resources" .Values.gateway.resources "env" $gwEnv) }}
+{{- range $apps }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .name }}
+  labels: {{- include "vt.labels" $ | nindent 4 }}
+spec:
+  replicas: {{ .replicas }}
+  selector: {matchLabels: {app: {{ .name }}}}
+  strategy: {rollingUpdate: {maxUnavailable: 0, maxSurge: 1}}
+  template:
+    metadata:
+      labels: {app: {{ .name }}, app.kubernetes.io/part-of: vietrading}
+    spec:
+      automountServiceAccountToken: false
+      {{- with $.Values.imagePullSecrets }}
+      imagePullSecrets: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext: {{- include "vt.podSecurity" .uid | nindent 8 }}
+      containers:
+        - name: {{ .name }}
+          image: {{ include "vt.image" (dict "root" $ "name" .name) }}
+          imagePullPolicy: {{ $.Values.image.pullPolicy }}
+          ports: [{containerPort: {{ .port }}}]
+          env: {{- .env | nindent 12 }}
+          securityContext: {{- if eq .name "web" }} {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}{{ else }}{{ include "vt.lockedDown" $ | nindent 12 }}{{ end }}
+          readinessProbe: {httpGet: {path: {{ .path }}, port: {{ .port }}}, periodSeconds: 5, timeoutSeconds: 5}
+          livenessProbe: {tcpSocket: {port: {{ .port }}}, periodSeconds: 10, initialDelaySeconds: 10}
+          lifecycle: {preStop: {sleep: {seconds: 8}}}
+          resources: {{- toYaml .resources | nindent 12 }}
+      terminationGracePeriodSeconds: 40
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .name }}
+  labels: {{- include "vt.labels" $ | nindent 4 }}
+spec:
+  selector: {app: {{ .name }}}
+  ports: [{port: {{ .port }}}]
+{{- end }}

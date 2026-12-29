@@ -1,0 +1,3 @@
+# Cụm thử trên máy cá nhân: ảnh build tại chỗ rồi nạp vào k3d
+image: {registry: vt, tag: dev, pullPolicy: Never}
+seedDemo: true

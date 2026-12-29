@@ -1,0 +1,45 @@
+{{- /* Tiến trình nền: mỗi loại đúng một bản. worker dừng bản cũ trước khi chạy bản mới để không có hai vòng cắt lỗ cùng lúc */ -}}
+{{- $jobs := list
+  (dict "name" "worker" "image" "api" "command" (list "python" "-m" "services.api.trading.worker"))
+  (dict "name" "outbox" "image" "api" "command" (list "python" "-m" "services.api.outbox.worker" "--loop" "5"))
+  (dict "name" "reports" "image" "api" "command" (list "python" "-m" "services.api.crm.reports_job" "--loop" "3600"))
+  (dict "name" "candles" "image" "collector" "command" (list "python" "scripts/candle_sync.py" "--loop" "5"))
+  (dict "name" "news" "image" "collector" "command" (list "python" "scripts/news_sync.py" "--loop" "600")) }}
+{{- range $jobs }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .name }}
+  labels: {{- include "vt.labels" $ | nindent 4 }}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: {{ .name }}}}
+  template:
+    metadata:
+      labels: {app: {{ .name }}, app.kubernetes.io/part-of: vietrading}
+      annotations:
+        checksum/config: {{ toYaml $.Values.config | sha256sum }}
+    spec:
+      automountServiceAccountToken: false
+      {{- with $.Values.imagePullSecrets }}
+      imagePullSecrets: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext: {{- include "vt.podSecurity" 10001 | nindent 8 }}
+      containers:
+        - name: {{ .name }}
+          image: {{ include "vt.image" (dict "root" $ "name" .image) }}
+          imagePullPolicy: {{ $.Values.image.pullPolicy }}
+          command: {{ toJson .command }}
+          {{- if eq .image "api" }}
+          envFrom: [{configMapRef: {name: api-config}}]
+          env: {{- include "vt.apiEnv" $ | nindent 12 }}
+          {{- else }}
+          env: {{- include "vt.collectorEnv" $ | nindent 12 }}
+          {{- end }}
+          securityContext: {{- include "vt.lockedDown" $ | nindent 12 }}
+          resources: {{- toYaml $.Values.jobs.resources | nindent 12 }}
+          volumeMounts: [{name: tmp, mountPath: /tmp}]
+      volumes: [{name: tmp, emptyDir: {}}]
+{{- end }}

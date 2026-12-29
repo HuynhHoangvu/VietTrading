@@ -1,0 +1,6 @@
+apiVersion: v2
+name: vietrading
+description: VieTrading trên Kubernetes (api, gateway, web, tiến trình nền, MySQL và Redis cho môi trường thử)
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
