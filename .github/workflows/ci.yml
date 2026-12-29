@@ -192,5 +192,6 @@ jobs:
           base="ghcr.io/$(echo "$REPO" | tr 'A-Z' 'a-z')"
           for i in api collector gateway web; do
             docker tag "vt-$i" "$base-$i:$GITHUB_SHA"
-            docker push "$base-$i:$GITHUB_SHA"
+            # GHCR từ chối lần đẩy đầu tiên của một gói mới, đẩy lại thì được
+            docker push "$base-$i:$GITHUB_SHA" || { sleep 10; docker push "$base-$i:$GITHUB_SHA"; }
           done
