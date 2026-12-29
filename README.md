@@ -2,7 +2,15 @@
 
 **Sàn giao dịch phái sinh mô phỏng, kèm hệ thống quản lý khách hàng cho công ty môi giới.** Người dùng tập mua bán tiền số, vàng, dầu, cổ phiếu bằng tiền ảo trên biểu đồ giá thời gian thực; nhân viên công ty chăm sóc khách, duyệt nạp rút, trả hoa hồng và theo dõi rủi ro ở một khu làm việc riêng.
 
-**Bản chạy thử: https://vietrading.vercel.app**
+**Bản chạy thử: https://vietrading.vercel.app** (trang đăng nhập có 4 nút vào thử, không cần tạo tài khoản)
+
+![Màn giao dịch của khách hàng](docs/images/giao-dich.png)
+
+| Tổng quan của nhân viên | Báo cáo giao dịch |
+|---|---|
+| ![Tổng quan của nhân viên](docs/images/quan-tri-tong-quan.png) | ![Báo cáo giao dịch](docs/images/bao-cao-giao-dich.png) |
+
+Khách và số liệu trong ảnh là dữ liệu mô phỏng.
 
 > **In English:** A full-stack simulated derivatives brokerage, built as a personal project. It has a real-time trading terminal, a double-entry ledger, and a back office (CRM, partner commissions, risk, compliance, support). Built with Next.js, FastAPI, Go, MySQL and Redis. Operations are part of the project: CI with security gates, one-command deploy with automatic rollback, Prometheus/Grafana/Loki monitoring, tested backups, Terraform, Ansible and a Helm chart. Demo money only, no real trading.
 
@@ -14,7 +22,7 @@
 | Bài toán | Một công ty môi giới cần nơi cho khách giao dịch và nơi cho nhân viên vận hành, dùng chung một sổ tiền |
 | Công nghệ chính | TypeScript, Next.js, Python (FastAPI), Go, MySQL, Redis, Docker, GitHub Actions |
 | Vận hành | Prometheus, Grafana, Loki, Terraform, Ansible, Kubernetes, Helm, nginx |
-| Quy mô | Gần 500 test Python, 26 migration cơ sở dữ liệu, 16 vai trò người dùng |
+| Quy mô | Gần 500 test Python, 27 migration cơ sở dữ liệu, 16 vai trò người dùng |
 
 Những việc đáng xem:
 

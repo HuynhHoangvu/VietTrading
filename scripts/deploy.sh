@@ -35,6 +35,8 @@ healthy() { for _ in $(seq 1 40); do ssh_ "curl -fsS $HEALTH" 2>/dev/null | grep
 
 echo "== dựng lại: $SERVICES"
 if ssh_ "$UP" && healthy; then
+  # Giải nén thay file cấu hình nên lớp gắn no-targets.yml trong container đang chạy bị rớt: khởi động lại để gắn lại và nạp luật mới.
+  ssh_ "docker restart $PROJECT-prometheus-1 >/dev/null 2>&1 || true"
   echo "== OK: $HEALTH báo ok. Bản sao lưu: $BACKUP"
   exit 0
 fi
