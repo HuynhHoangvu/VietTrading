@@ -1,4 +1,4 @@
-module finalbottrade/gateway
+module vietrading/gateway
 
 go 1.23
 

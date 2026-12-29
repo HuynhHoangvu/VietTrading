@@ -20,9 +20,9 @@ Test (cần Docker, tự dựng MySQL 8.4 và Redis, tự dọn): `python -m pyt
 ## Chạy cả nền tảng bằng Docker (một lệnh) và nối giá thật OKX
 Cần Docker. Tạo file env NGOÀI repo (bí mật sinh ngẫu nhiên, không commit), rồi:
 ```
-docker compose -p fbtdemo -f docker-compose.platform.yml --env-file <file.env> up -d --build mysql redis migrate seed api worker gateway
+docker compose -p vietrading -f docker-compose.platform.yml --env-file <file.env> up -d --build mysql redis migrate seed api worker gateway
 ```
-`<file.env>` cần: `MYSQL_ROOT_PASSWORD`, `MYSQL_USER`, `MYSQL_PASSWORD`, `MYSQL_DATABASE`, `JWT_SECRET` (>= 32 ký tự), tuỳ chọn `SEED_PASSWORD`, `DEMO_DOMAIN`. Thứ tự: migrate (schema + db/migrations) -> seed (người dùng demo, danh mục, nến) -> api (cổng 8000), worker, gateway (cổng 8080, kịch bản vàng mô phỏng). API chạm OKX công khai cho giá thật (không cần khoá). Tắt: `docker compose -p fbtdemo -f docker-compose.platform.yml --env-file <file.env> down` (thêm `-v` để xoá dữ liệu).
+`<file.env>` cần: `MYSQL_ROOT_PASSWORD`, `MYSQL_USER`, `MYSQL_PASSWORD`, `MYSQL_DATABASE`, `JWT_SECRET` (>= 32 ký tự), tuỳ chọn `SEED_PASSWORD`, `DEMO_DOMAIN`. Thứ tự: migrate (schema + db/migrations) -> seed (người dùng demo, danh mục, nến) -> api (cổng 8000), worker, gateway (cổng 8080, kịch bản vàng mô phỏng). API chạm OKX công khai cho giá thật (không cần khoá). Tắt: `docker compose -p vietrading -f docker-compose.platform.yml --env-file <file.env> down` (thêm `-v` để xoá dữ liệu).
 Đăng nhập thử: `client1@demo.test` (mật khẩu = `SEED_PASSWORD`), rồi `GET /v1/instruments?category=major`.
 Tuỳ chọn thêm (số nguyên): `PRICE_BAND_BPS`, `MARKET_CACHE_MS`, `MARKET_STALE_MS`, `OKX_RATE_LIMIT`, `DEMO_FUND_AMOUNT`, `DEMO_FUND_MAX_TOTAL`, `DEMO_FUND_MIN_INTERVAL`.
 

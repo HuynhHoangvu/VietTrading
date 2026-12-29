@@ -1,6 +1,6 @@
 # Nền tảng môi giới mô phỏng: mysql 8.4, redis 7, api, worker rủi ro, gateway, web.
 # Chạy:  cp .env.example .env  (đổi giá trị)  rồi  docker compose -f docker-compose.platform.yml --env-file .env up -d --build
-name: platform
+name: vietrading
 
 x-api: &api
   build: {context: ., dockerfile: services/api/Dockerfile}

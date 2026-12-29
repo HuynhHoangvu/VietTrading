@@ -1,6 +1,6 @@
 // Kịch bản quay video giới thiệu: tự đi qua các màn hình, gõ chậm, dừng đủ lâu để đọc, có phụ đề.
 // Chạy (cần web-v2 ở cổng 3100 với backend demo thật, hoặc NEXT_PUBLIC_API_MOCK=1 và đặt MOCK=1):
-//   PowerShell: cd D:\victor\Finalbottrade\web-v2 ; node demo/tour.mjs   (PowerShell 5 không có &&)
+//   PowerShell: cd web-v2 ; node demo/tour.mjs   (PowerShell 5 không có &&)
 // Kết quả: demo/out/<thời điểm>.webm (1920x1080). Chuyển sang mp4: ffmpeg -i file.webm -c:v libx264 -crf 20 file.mp4
 // Lồng tiếng tự động: đặt file giọng 00.mp3 ... 12.mp3 (hoặc .wav/.m4a/.ogg) vào demo/voice/. Script đo độ dài từng file,
 // giữ mỗi cảnh đủ lâu cho giọng đọc xong, rồi ghép giọng vào đúng mốc thành demo/out/<tên>-co-tieng.mp4.

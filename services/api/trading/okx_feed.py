@@ -38,7 +38,7 @@ SLOW_CANDLE_TTL_MS = 20_000  # nến 1h trở lên (nến đã đóng) chỉ đ�
 def okx_http_get(path: str, params: dict, timeout: float = 3.0) -> dict:
     if path not in OKX_PATHS.values():
         raise ValueError('đường dẫn OKX ngoài whitelist')
-    req = urllib.request.Request(f'{OKX_BASE}{path}?{urllib.parse.urlencode(params)}', headers={'User-Agent': 'finalbottrade-demo/0.1'}, method='GET')
+    req = urllib.request.Request(f'{OKX_BASE}{path}?{urllib.parse.urlencode(params)}', headers={'User-Agent': 'vietrading-demo/0.1'}, method='GET')
     with urllib.request.urlopen(req, timeout=timeout) as r:  # noqa: S310 (URL cố định https)
         return json.loads(r.read())
 

@@ -78,7 +78,7 @@ services:
     mem_limit: 256m
     command: ["run", "--disable-reporting", "--storage.path=/tmp/alloy", "/etc/alloy/config.alloy"]
     environment:
-      COMPOSE_PROJECT: ${COMPOSE_PROJECT_NAME:-platform}
+      COMPOSE_PROJECT: ${COMPOSE_PROJECT_NAME:-vietrading}
     volumes:
       - ./ops/alloy:/etc/alloy:ro
       - /var/run/docker.sock:/var/run/docker.sock:ro
