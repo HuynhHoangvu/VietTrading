@@ -28,7 +28,7 @@ groups:
           runbook_url: https://github.com/HuynhHoangvu/VietTrading/blob/main/docs/OBSERVABILITY.md#apilatencyhigh
       - alert: DiskSpaceLow
         expr: |-
-          node_filesystem_avail_bytes{fstype=~"ext4|xfs|btrfs"} / node_filesystem_size_bytes{fstype=~"ext4|xfs|btrfs"} < 0.15
+          min by (instance, device) (node_filesystem_avail_bytes{fstype=~"ext4|xfs|btrfs"} / node_filesystem_size_bytes{fstype=~"ext4|xfs|btrfs"}) < 0.15
         for: 5m
         labels: {severity: warning}
         annotations:
