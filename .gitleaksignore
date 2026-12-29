@@ -1,0 +1,12 @@
+# Giá trị giả trong test và CI (khoá idempotency, mật khẩu của tài khoản test), đã đọc từng dòng
+bc26ee5b2dd73f49926460d0087fc57c818c49f5:.github/workflows/ci.yml:generic-api-key:92
+bc26ee5b2dd73f49926460d0087fc57c818c49f5:tests/test_api_account_security.py:generic-api-key:94
+bc26ee5b2dd73f49926460d0087fc57c818c49f5:tests/test_api_account_security.py:generic-api-key:96
+bc26ee5b2dd73f49926460d0087fc57c818c49f5:tests/test_api_account_security.py:generic-api-key:106
+bc26ee5b2dd73f49926460d0087fc57c818c49f5:tests/test_api_core_idem.py:generic-api-key:43
+bc26ee5b2dd73f49926460d0087fc57c818c49f5:tests/test_api_core_idem.py:generic-api-key:51
+bc26ee5b2dd73f49926460d0087fc57c818c49f5:tests/test_api_core_idem.py:generic-api-key:64
+bc26ee5b2dd73f49926460d0087fc57c818c49f5:tests/test_api_payments.py:generic-api-key:68
+bc26ee5b2dd73f49926460d0087fc57c818c49f5:tests/test_api_payments.py:generic-api-key:85
+bc26ee5b2dd73f49926460d0087fc57c818c49f5:tests/test_api_payments.py:generic-api-key:90
+bc26ee5b2dd73f49926460d0087fc57c818c49f5:tests/test_api_payments.py:generic-api-key:92
