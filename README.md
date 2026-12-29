@@ -1,4 +1,4 @@
-# VieTrading
+# VietTrading
 
 **Sàn giao dịch phái sinh mô phỏng, kèm hệ thống quản lý khách hàng cho công ty môi giới.** Người dùng tập mua bán tiền số, vàng, dầu, cổ phiếu bằng tiền ảo trên biểu đồ giá thời gian thực; nhân viên công ty chăm sóc khách, duyệt nạp rút, trả hoa hồng và theo dõi rủi ro ở một khu làm việc riêng.
 
@@ -104,7 +104,7 @@ vercel deploy ─> web
 | Triển khai | [deploy.sh](scripts/deploy.sh): một lệnh, tự quay lui khi health check hỏng |
 | Giám sát | [OBSERVABILITY.md](docs/OBSERVABILITY.md): 5 dashboard Grafana, 8 cảnh báo có hướng dẫn xử lý, log tập trung tìm theo mã request |
 | Hạ tầng dạng mã | [INFRASTRUCTURE.md](docs/INFRASTRUCTURE.md): Terraform cho Hetzner, Ansible dựng máy từ trắng |
-| Kubernetes | [Chart Helm](deploy/helm/vietrading): tự tăng số bản theo tải, nâng cấp không gián đoạn, container không chạy bằng root |
+| Kubernetes | [Chart Helm](deploy/helm/viettrading): tự tăng số bản theo tải, nâng cấp không gián đoạn, container không chạy bằng root |
 | Sao lưu và sự cố | [RELIABILITY.md](docs/RELIABILITY.md): mục tiêu SLO, diễn tập phục hồi, [hai post-mortem](docs/postmortems) từ lỗi thật |
 
 Kết quả đo ngày 2026-12-29 trên máy cá nhân:
@@ -115,6 +115,7 @@ Kết quả đo ngày 2026-12-29 trên máy cá nhân:
 | Phục hồi MySQL từ bản sao lưu | 31 giây, sổ cái khớp bản gốc |
 | Nâng cấp API và web trên Kubernetes khi đang có tải | 11.080 request, 0 lỗi |
 | Tải nặng, xoá một pod giữa chừng | Tự tăng từ 2 lên 5 bản, 30.811 request, 0 lỗi |
+| API danh sách sản phẩm, 8 người dùng cùng lúc (đo trên máy cá nhân) | p95 từ 1.333 ms xuống 74 ms |
 | Chạy lại Ansible lần hai | Đổi 0 mục |
 
 ![Dashboard Tổng quan](docs/images/grafana-tong-quan.png)

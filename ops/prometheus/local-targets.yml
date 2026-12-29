@@ -1,0 +1,3 @@
+# Web chạy bằng Docker trên cùng máy. Trên máy chủ, file này được thay bằng no-targets.yml vì web nằm trên Vercel.
+- targets: ["http://web:3000/login"]
+  labels: {__param_module: http_2xx}

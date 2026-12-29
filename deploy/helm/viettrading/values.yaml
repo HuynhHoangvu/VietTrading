@@ -1,8 +1,8 @@
 # Secret do người vận hành tạo trước, chart không chứa bí mật. Khoá cần có: MYSQL_ROOT_PASSWORD, MYSQL_PASSWORD, JWT_SECRET, SEED_PASSWORD
-existingSecret: vietrading
+existingSecret: viettrading
 
 image:
-  registry: ghcr.io/huynhhoangvu/vietrading  # ảnh thành <registry>-<tên>:<tag>
+  registry: ghcr.io/huynhhoangvu/viettrading  # ảnh thành <registry>-<tên>:<tag>
   tag: ""  # bắt buộc: mã commit đầy đủ
   pullPolicy: IfNotPresent
 imagePullSecrets: []

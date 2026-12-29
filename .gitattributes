@@ -1,0 +1,2 @@
+# script chạy trên Linux: checkout trên Windows cũng phải giữ LF
+*.sh text eol=lf

@@ -9,7 +9,6 @@ from datetime import datetime, timezone
 from typing import Literal, Optional
 
 from fastapi import APIRouter, Depends, Header, Query, Request, Response
-from fastapi.encoders import jsonable_encoder
 from pydantic import BaseModel, Field
 from sqlalchemy import text
 from sqlalchemy.orm import Session
@@ -120,7 +119,7 @@ def instruments(request: Request, response: Response, category: Optional[Literal
                     'mark_price': None if mark is None else svc.fmt(mark), 'price_band_min': None if lo is None else svc.fmt(lo),
                     'price_band_max': None if hi is None else svc.fmt(hi)})
     # ETag + no-cache: trình duyệt luôn hỏi lại, nội dung không đổi thì nhận 304 (giá đổi mỗi giây nên chủ yếu lợi khi lọc theo mã/nhóm ít biến động)
-    body = json.dumps(jsonable_encoder(out), ensure_ascii=False, separators=(',', ':'), allow_nan=False).encode()
+    body = json.dumps(out, ensure_ascii=False, separators=(',', ':'), allow_nan=False).encode()
     etag = 'W/"' + hashlib.md5(body).hexdigest() + '"'  # noqa: S324 (băm nhận dạng nội dung, không phải bảo mật)
     headers = {'ETag': etag, 'Cache-Control': 'private, no-cache', 'X-Total-Count': response.headers['X-Total-Count']}
     if request.headers.get('if-none-match') == etag:

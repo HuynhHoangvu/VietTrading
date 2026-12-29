@@ -27,9 +27,9 @@ scrape_configs:
   # Hỏi thử từ bên ngoài từng service, giống người dùng
   - job_name: blackbox
     metrics_path: /probe
-    file_sd_configs: [{files: [/etc/prometheus/public-targets.yml]}]
+    file_sd_configs: [{files: [/etc/prometheus/public-targets.yml, /etc/prometheus/local-targets.yml]}]
     static_configs:
-      - targets: ["http://web:3000/login", "http://gateway:8080/healthz"]
+      - targets: ["http://gateway:8080/healthz"]
         labels: {__param_module: http_2xx}
       - targets: ["http://api:8000/v1/health"]
         labels: {__param_module: api_health}

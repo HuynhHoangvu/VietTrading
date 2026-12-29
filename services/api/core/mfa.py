@@ -37,7 +37,7 @@ def match_step(secret: str, code: str, now: float | None = None) -> int | None:
     return None
 
 
-def otpauth_url(secret: str, email: str, issuer: str = 'VieTrading') -> str:
+def otpauth_url(secret: str, email: str, issuer: str = 'VietTrading') -> str:
     return f'otpauth://totp/{urllib.parse.quote(issuer)}:{urllib.parse.quote(email)}?secret={secret}&issuer={urllib.parse.quote(issuer)}&digits={DIGITS}&period={STEP}'
 
 

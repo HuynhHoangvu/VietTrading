@@ -15,9 +15,9 @@ k3d kubeconfig get vt > "$KUBECONFIG"
 for i in vt-api:dev vt-collector:dev vt-gateway:dev vt-web:dev; do
   for n in k3d-vt-server-0 k3d-vt-agent-0; do docker save --platform linux/amd64 "$i" | docker exec -i "$n" ctr -n k8s.io images import - > /dev/null; done
 done
-kubectl create namespace vietrading --dry-run=client -o yaml | kubectl apply -f -
-kubectl -n vietrading get secret vietrading > /dev/null 2>&1 || kubectl -n vietrading create secret generic vietrading \
+kubectl create namespace viettrading --dry-run=client -o yaml | kubectl apply -f -
+kubectl -n viettrading get secret viettrading > /dev/null 2>&1 || kubectl -n viettrading create secret generic viettrading \
   --from-literal=MYSQL_ROOT_PASSWORD="$(openssl rand -hex 16)" --from-literal=MYSQL_PASSWORD="$(openssl rand -hex 16)" \
   --from-literal=JWT_SECRET="$(openssl rand -hex 32)" --from-literal=SEED_PASSWORD="$SEED_PASSWORD"
-helm upgrade --install vt deploy/helm/vietrading -n vietrading -f deploy/k3d/values.yaml --wait --timeout 8m
-kubectl -n vietrading get pods
+helm upgrade --install vt deploy/helm/viettrading -n viettrading -f deploy/k3d/values.yaml --wait --timeout 8m
+kubectl -n viettrading get pods

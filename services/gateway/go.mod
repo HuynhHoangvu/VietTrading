@@ -1,4 +1,4 @@
-module vietrading/gateway
+module viettrading/gateway
 
 go 1.23
 

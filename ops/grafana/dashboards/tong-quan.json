@@ -2,7 +2,7 @@
  "uid": "tong-quan",
  "title": "Tổng quan",
  "tags": [
-  "vietrading"
+  "viettrading"
  ],
  "timezone": "browser",
  "schemaVersion": 41,
@@ -14,9 +14,9 @@
  "links": [
   {
    "type": "dashboards",
-   "title": "VieTrading",
+   "title": "VietTrading",
    "tags": [
-    "vietrading"
+    "viettrading"
    ],
    "asDropdown": false,
    "includeVars": false,

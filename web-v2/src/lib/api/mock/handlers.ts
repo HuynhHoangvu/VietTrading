@@ -203,7 +203,7 @@ export async function mockFetch(input: Request): Promise<Response> {
   if (path === "/auth/reset" && m === "POST") return body?.token === "good-token-0123456789abc" ? json(204, null) : prob(422, "Liên kết không hợp lệ", "invalid_token");
   if (path === "/auth/verify-email" && m === "POST") return body?.token === "good-token-0123456789abc" ? json(204, null) : prob(422, "Liên kết không hợp lệ", "invalid_token");
   if (path === "/me/security" && m === "GET") return json(200, sec);
-  if (path === "/me/2fa/setup" && m === "POST") return json(200, { secret: "JBSWY3DPEHPK3PXP", otpauth_url: "otpauth://totp/VieTrading:client@demo.vn?secret=JBSWY3DPEHPK3PXP&issuer=VieTrading" });
+  if (path === "/me/2fa/setup" && m === "POST") return json(200, { secret: "JBSWY3DPEHPK3PXP", otpauth_url: "otpauth://totp/VietTrading:client@demo.vn?secret=JBSWY3DPEHPK3PXP&issuer=VietTrading" });
   if (path === "/me/2fa/enable" && m === "POST") {
     if (body?.code !== "123456") return prob(422, "Mã không đúng", "invalid_code");
     sec = { ...sec, two_factor: true, recovery_codes_left: 8 };

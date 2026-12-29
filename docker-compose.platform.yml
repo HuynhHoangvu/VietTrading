@@ -112,6 +112,7 @@ services:
       DB_USER: ${MYSQL_USER}
       DB_PASSWORD: ${MYSQL_PASSWORD}
       DB_NAME: ${MYSQL_DATABASE}
+      REDIS_URL: redis://redis:6379/0  # ghi nhịp sống cho giám sát
     depends_on:
       migrate: {condition: service_completed_successfully}
 

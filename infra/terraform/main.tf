@@ -1,4 +1,4 @@
-# Máy Hetzner cho VieTrading: khoá SSH, tường lửa, một máy chủ. Phần mềm trên máy do infra/ansible lo.
+# Máy Hetzner cho VietTrading: khoá SSH, tường lửa, một máy chủ. Phần mềm trên máy do infra/ansible lo.
 # Mới chạy validate và plan, CHƯA từng apply. Máy production hiện tại dựng tay, không do file này quản.
 terraform {
   required_version = ">= 1.9"

@@ -1,6 +1,6 @@
 variable "name" {
   type    = string
-  default = "vietrading"
+  default = "viettrading"
 }
 
 variable "server_type" {

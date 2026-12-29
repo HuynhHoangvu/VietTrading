@@ -4,7 +4,7 @@ Cập nhật 22/12/2026. Mọi khóa thật chỉ đặt ở hai nơi bên dư�
 
 | Nơi | Dùng cho | Cách sửa |
 |---|---|---|
-| Server Hetzner, file `/opt/vietrading/.env` (quyền 600) | API, worker, gateway, MySQL | `ssh root@178.105.5.230`, sửa file, rồi chạy lệnh áp dụng ở mục 5 |
+| Server Hetzner, file `/opt/vietrading/.env` (quyền 600) | API, worker, gateway, MySQL | `ssh root@<địa chỉ server>`, sửa file, rồi chạy lệnh áp dụng ở mục 5 |
 | Vercel, project `vietrading` | Web (Next.js) | Dashboard Vercel, Settings, Environment Variables, hoặc `vercel env add TÊN production` trong thư mục `web-v2` |
 
 ## 1. Đang có đủ (không cần làm gì)
@@ -49,9 +49,15 @@ Chưa điền thì nút Google bị ẩn, đăng nhập bằng email vẫn chạ
 
 Lưu ý: khách đăng ký bằng Google hiện chưa nhập được mã giới thiệu (chỉ đăng ký bằng email mới có ô mã).
 
-## 4. Chưa có trong code, sẽ cần khi làm xong (giai đoạn bảo mật tài khoản)
+## 4. Gửi email (quên mật khẩu, xác minh email)
 
-Chưa làm nên chưa điền được. Khi tôi làm xong quên mật khẩu và xác minh email, bạn cần một dịch vụ gửi email (SMTP) và đặt: `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM`. Gợi ý: tài khoản SMTP của nhà cung cấp email bạn đang dùng, hoặc dịch vụ gửi thư miễn phí gói nhỏ. Tôi sẽ báo lại danh sách chính xác lúc đó.
+Code đã có, chỉ thiếu tài khoản SMTP. Với Gmail: bật xác minh 2 bước, tạo mật khẩu ứng dụng tại https://myaccount.google.com/apppasswords, rồi chạy trên server:
+
+```sh
+cd /opt/vietrading && sh scripts/setup_notify.sh smtp
+```
+
+Script hỏi từng mục, lưu `SMTP_*` vào `.env` và gửi một thư thử.
 
 ## 5. Tùy chọn
 
@@ -63,7 +69,7 @@ Chưa làm nên chưa điền được. Khi tôi làm xong quên mật khẩu v�
 ## 6. Áp dụng sau khi sửa `.env` trên server
 
 ```
-ssh root@178.105.5.230
+ssh root@<địa chỉ server>
 cd /opt/vietrading
 docker compose -p vietrading -f docker-compose.platform.yml --env-file .env up -d api worker
 curl -s https://178-105-5-230.sslip.io/v1/auth/providers

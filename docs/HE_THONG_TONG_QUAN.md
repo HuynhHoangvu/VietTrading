@@ -1,4 +1,4 @@
-# Tổng quan VieTrading (đọc file này đầu tiên)
+# Tổng quan VietTrading (đọc file này đầu tiên)
 
 Cập nhật 22/12/2026. Mục nào chưa kiểm ghi rõ "chưa kiểm".
 
@@ -18,6 +18,7 @@ Nền tảng môi giới phái sinh MÔ PHỎNG (hồ sơ xin việc Fullstack).
 
 ## 3. Đang chạy ở đâu
 - API, gateway, worker, MySQL, Redis: máy chủ Hetzner, compose project `vietrading`, thư mục `/opt/vietrading`. Cách kết nối: `CLI_CONNECTION_GUIDE.md` (không commit).
+- Tên sản phẩm là VietTrading. Compose project, thư mục server và tên miền Vercel vẫn viết `vietrading` (một chữ t) vì dữ liệu, sao lưu và đăng nhập Google đang gắn với chúng.
 - Web: Vercel, https://vietrading.vercel.app, gọi API qua proxy.
 
 ## 4. Tính năng đã có

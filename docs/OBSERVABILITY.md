@@ -1,6 +1,6 @@
 # Giám sát hệ thống
 
-Phạm vi: chạy trên một máy, bằng Docker Compose. Chưa bật trên server production.
+Phạm vi: chạy trên một máy, bằng Docker Compose. Máy chủ dùng bản nhẹ hơn, xem mục Trên máy chủ.
 
 ```mermaid
 flowchart LR
@@ -42,6 +42,26 @@ docker compose -f docker-compose.platform.yml -f docker-compose.observability.ym
 ```
 
 URL public cần theo dõi nằm trong `ops/prometheus/public-targets.yml`.
+
+## Trên máy chủ
+
+Thêm file thứ ba `docker-compose.server.yml`: hạ mức RAM, bỏ mục hỏi thử container web (web nằm trên Vercel). Không bật Loki và Alloy. Trong `.env` đặt `GRAFANA_PORT` nếu cổng 3001 đã có người dùng.
+
+```sh
+F="-p vietrading -f docker-compose.platform.yml -f docker-compose.observability.yml -f docker-compose.server.yml --env-file .env"
+docker compose $F run --rm --no-deps mysql-exporter-user
+docker compose $F up -d --no-deps prometheus alertmanager grafana blackbox-exporter node-exporter redis-exporter mysqld-exporter
+```
+
+Mọi cổng chỉ mở ở 127.0.0.1. Xem Grafana từ máy mình qua SSH: `ssh -L 3002:127.0.0.1:3002 root@<địa chỉ server>` rồi mở http://localhost:3002.
+
+Bật Telegram và email bằng một lệnh, script hỏi khoá, tự lưu và gửi thử:
+
+```sh
+cd /opt/vietrading
+sh scripts/setup_notify.sh telegram
+sh scripts/setup_notify.sh smtp
+```
 
 ## Tìm log
 

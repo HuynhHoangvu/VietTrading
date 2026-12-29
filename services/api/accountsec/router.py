@@ -162,7 +162,7 @@ def forgot(body: ForgotIn, request: Request, bg: BackgroundTasks, db: Session = 
     u = db.execute(text("SELECT id FROM users WHERE email = :e AND status = 'active'"), {'e': email}).mappings().first()
     if u:
         raw = _issue(db, u['id'], 'reset', RESET_TTL)
-        bg.add_task(mail.send, email, 'VieTrading: đặt lại mật khẩu', f'Bạn (hoặc ai đó) yêu cầu đặt lại mật khẩu.\nLiên kết có hiệu lực 30 phút, dùng một lần:\n{_app_url()}/reset-password?token={raw}\n\nNếu không phải bạn, hãy bỏ qua thư này.')
+        bg.add_task(mail.send, email, 'VietTrading: đặt lại mật khẩu', f'Bạn (hoặc ai đó) yêu cầu đặt lại mật khẩu.\nLiên kết có hiệu lực 30 phút, dùng một lần:\n{_app_url()}/reset-password?token={raw}\n\nNếu không phải bạn, hãy bỏ qua thư này.')
         write_audit(st.engine, 'auth.forgot_requested', 'user', u['id'], ip=ip)
 
 
@@ -199,7 +199,7 @@ def verify_request(request: Request, bg: BackgroundTasks, p: Principal = Depends
     if u['email_verified_at']:
         return
     raw = _issue(db, p.id, 'verify', VERIFY_TTL)
-    bg.add_task(mail.send, u['email'], 'VieTrading: xác minh email', f'Xác minh email của bạn (có hiệu lực 24 giờ):\n{_app_url()}/verify-email?token={raw}')
+    bg.add_task(mail.send, u['email'], 'VietTrading: xác minh email', f'Xác minh email của bạn (có hiệu lực 24 giờ):\n{_app_url()}/verify-email?token={raw}')
 
 
 @router.post('/me/email', status_code=204)
@@ -212,7 +212,7 @@ def change_email(body: EmailChangeIn, request: Request, bg: BackgroundTasks, p: 
     if db.execute(text('SELECT 1 FROM users WHERE email = :e'), {'e': new}).first():
         raise ApiError(409, 'email_taken', 'Email này đã được dùng.')
     raw = _issue(db, p.id, 'email_change', VERIFY_TTL, new)
-    bg.add_task(mail.send, new, 'VieTrading: xác nhận email mới', f'Xác nhận đổi email sang địa chỉ này (24 giờ):\n{_app_url()}/verify-email?token={raw}')
+    bg.add_task(mail.send, new, 'VietTrading: xác nhận email mới', f'Xác nhận đổi email sang địa chỉ này (24 giờ):\n{_app_url()}/verify-email?token={raw}')
     write_audit(request.app.state.engine, 'auth.email_change_requested', 'user', p.id, actor_id=p.id, ip=ip_of(request))
 
 

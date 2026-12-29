@@ -122,7 +122,7 @@ func (y *YahooSource) fetch(ctx context.Context, sym string) (price float64, asO
 	}
 	q := url.Values{"interval": {"1m"}, "range": {"1d"}}
 	req, _ := http.NewRequestWithContext(ctx, "GET", base+"/v8/finance/chart/"+url.PathEscape(sym)+"?"+q.Encode(), nil)
-	req.Header.Set("User-Agent", "Mozilla/5.0 (compatible; VieTradingGateway/1.0)")
+	req.Header.Set("User-Agent", "Mozilla/5.0 (compatible; VietTradingGateway/1.0)")
 	cl := y.Client
 	if cl == nil {
 		cl = &http.Client{Timeout: 15 * time.Second}

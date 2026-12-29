@@ -1,4 +1,4 @@
-# Dựng máy Ubuntu trắng thành máy chạy VieTrading. Chạy lại bao nhiêu lần cũng được.
+# Dựng máy Ubuntu trắng thành máy chạy VietTrading. Chạy lại bao nhiêu lần cũng được.
 #   ansible-playbook site.yml -e domain=api.example.com -e @secrets.yml --ask-vault-pass
 # secrets.yml (mã hoá bằng ansible-vault): app_env là toàn bộ biến trong .env, gồm API_PORT=8100 và GATEWAY_PORT=8180.
 # Bản cập nhật sau đó dùng scripts/deploy.sh. KHÔNG chạy lên máy production hiện tại: máy đó còn trang khác dùng chung nginx.

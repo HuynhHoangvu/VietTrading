@@ -22,7 +22,7 @@ spec:
   strategy: {rollingUpdate: {maxUnavailable: 0, maxSurge: 1}}
   template:
     metadata:
-      labels: {app: {{ .name }}, app.kubernetes.io/part-of: vietrading}
+      labels: {app: {{ .name }}, app.kubernetes.io/part-of: viettrading}
     spec:
       automountServiceAccountToken: false
       {{- with $.Values.imagePullSecrets }}

@@ -38,7 +38,7 @@ SLOW_CANDLE_TTL_MS = 20_000  # nến 1h trở lên (nến đã đóng) chỉ đ�
 def okx_http_get(path: str, params: dict, timeout: float = 3.0) -> dict:
     if path not in OKX_PATHS.values():
         raise ValueError('đường dẫn OKX ngoài whitelist')
-    req = urllib.request.Request(f'{OKX_BASE}{path}?{urllib.parse.urlencode(params)}', headers={'User-Agent': 'vietrading-demo/0.1'}, method='GET')
+    req = urllib.request.Request(f'{OKX_BASE}{path}?{urllib.parse.urlencode(params)}', headers={'User-Agent': 'viettrading-demo/0.1'}, method='GET')
     with urllib.request.urlopen(req, timeout=timeout) as r:  # noqa: S310 (URL cố định https)
         return json.loads(r.read())
 
@@ -181,8 +181,9 @@ WARM_TTL_MS = 800  # luồng giữ ấm làm mới khi bản cũ hơn mức này
 
 
 def request_ttl_ms(state) -> int:
-    """Có luồng giữ ấm (okx_keepwarm_s > 0) thì yêu cầu người dùng chấp nhận bản tới 2 giây tuổi: luồng làm mới mỗi giây nên luôn trúng cache."""
-    return TICKER_TTL_MS * 2 if state.cfg.okx_keepwarm_s > 0 else TICKER_TTL_MS
+    """Có luồng giữ ấm (okx_keepwarm_s > 0) thì yêu cầu người dùng chấp nhận bản tới 5 giây tuổi. Luồng làm mới mỗi giây nên bình thường
+    giá chỉ 1 đến 2 giây tuổi; phần dư để một lần OKX trả lời chậm không bắt mọi người dùng cùng đứng chờ. Đặt lệnh không đi đường này."""
+    return TICKER_TTL_MS * 5 if state.cfg.okx_keepwarm_s > 0 else TICKER_TTL_MS
 
 
 def snapshots(state, types: set, now: int, marks_for: Optional[set] = None, ttl_ms: int = TICKER_TTL_MS) -> dict:
@@ -211,7 +212,7 @@ def snapshots(state, types: set, now: int, marks_for: Optional[set] = None, ttl_
 
 class Warmer:
     """cfg.okx_keepwarm_s > 0: khi có người đang xem danh sách hợp đồng, luồng nền làm mới ticker/mark của các loại đang được hỏi mỗi 1 giây (khoảng 5 lời gọi
-    OKX mỗi giây, trong hạn mức okx_rate_limit dùng chung) để yêu cầu của người dùng, vốn chấp nhận bản tới 2 giây tuổi, luôn trúng cache thay vì chờ OKX.
+    OKX mỗi giây, trong hạn mức okx_rate_limit dùng chung) để yêu cầu của người dùng, vốn chấp nhận bản tới 5 giây tuổi, luôn trúng cache thay vì chờ OKX.
     Không ai gọi trong chừng đó giây thì tự dừng."""
 
     def __init__(self, state):

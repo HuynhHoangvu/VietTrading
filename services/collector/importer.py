@@ -105,6 +105,6 @@ def import_dir(conn, directory: Path = DEFAULT_DIR, now: datetime | None = None,
 if __name__ == '__main__':
     from db.migrate import connect
     d = Path(sys.argv[1]) if len(sys.argv) > 1 else DEFAULT_DIR
-    results = import_dir(connect(database=__import__('os').environ.get('DB_NAME', 'vietrading')), d, log=print)
+    results = import_dir(connect(database=__import__('os').environ.get('DB_NAME', 'viettrading')), d, log=print)
     bad = [r for r in results if r.get('match') is False]
     sys.exit(1 if bad else 0)

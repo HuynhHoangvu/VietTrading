@@ -1,5 +1,5 @@
 groups:
-  - name: vietrading
+  - name: viettrading
     rules:
       - alert: ServiceDown
         expr: |-

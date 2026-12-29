@@ -21,7 +21,7 @@ SOURCE = 'alternative.me (Crypto Fear & Greed Index): chỉ số của thị tr�
 def http_get(url: str = URL, timeout: float = 4.0) -> dict:
     if url != URL:
         raise ValueError('URL ngoài whitelist')
-    with urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': 'vietrading-demo/0.1'}, method='GET'), timeout=timeout) as r:  # noqa: S310
+    with urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': 'viettrading-demo/0.1'}, method='GET'), timeout=timeout) as r:  # noqa: S310
         return json.loads(r.read())
 
 

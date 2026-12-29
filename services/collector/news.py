@@ -13,7 +13,7 @@ from email.utils import parsedate_to_datetime
 
 import requests
 
-UA = 'Mozilla/5.0 (compatible; vietrading-news/1.0)'
+UA = 'Mozilla/5.0 (compatible; viettrading-news/1.0)'
 RSS = {  # nguồn -> URL
     'fed': 'https://www.federalreserve.gov/feeds/press_all.xml',
     'ecb': 'https://www.ecb.europa.eu/rss/press.html',

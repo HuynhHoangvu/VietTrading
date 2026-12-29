@@ -78,7 +78,7 @@ class YahooSource:
     Có thể bị chặn hay đổi định dạng bất cứ lúc nào: lỗi được ném ra, bộ đồng bộ ghi failed, KHÔNG thay bằng nguồn khác."""
     name = 'yahoo'
     URL = 'https://query1.finance.yahoo.com/v8/finance/chart/{sym}'
-    UA = 'Mozilla/5.0 (compatible; VieTradingCollector/1.0)'
+    UA = 'Mozilla/5.0 (compatible; VietTradingCollector/1.0)'
     INTERVAL = {'1m': '1m', '5m': '5m', '15m': '15m', '1h': '60m', '4h': '60m', '1d': '60m'}
     MAX_DAYS = {'1m': 7, '5m': 59, '15m': 59, '1h': 729, '4h': 729, '1d': 729}  # giới hạn của Yahoo cho từng khoảng nến
 

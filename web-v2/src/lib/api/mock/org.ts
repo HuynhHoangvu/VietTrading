@@ -40,7 +40,7 @@ function tree(): OrgTree {
       teams: teams.filter((t) => t.parent === d.id).map((t) => ({ id: t.id, department_id: d.id, code: t.code, name: t.name, status: t.status, members: staff.filter((s) => s.team_id === t.id).map(mem) })),
     })),
   }));
-  return { organization: { id: 1, code: "VIETRADING", name: "VieTrading" }, branches: out, unplaced: unplaced.map((u) => ({ ...u })) };
+  return { organization: { id: 1, code: "VIETTRADING", name: "VietTrading" }, branches: out, unplaced: unplaced.map((u) => ({ ...u })) };
 }
 
 export function handleOrg(path: string, m: string, body: Record<string, unknown> | null, x: { role: string; me: number; json: Res; prob: Prob }): Response | null {

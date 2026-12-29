@@ -1,5 +1,5 @@
 {{- define "vt.labels" -}}
-app.kubernetes.io/part-of: vietrading
+app.kubernetes.io/part-of: viettrading
 app.kubernetes.io/managed-by: {{ .Release.Service }}
 helm.sh/chart: {{ .Chart.Name }}-{{ .Chart.Version }}
 {{- end }}

@@ -19,7 +19,7 @@ Mới chạy `validate` và `plan` (3 tài nguyên). Chưa `apply`, vì tạo m�
 
 ## Ansible: `infra/ansible`
 
-Biến máy Ubuntu trắng thành máy chạy VieTrading: Docker, nginx, tường lửa, tắt SSH bằng mật khẩu, tự cập nhật bản vá, chứng chỉ SSL, chạy service, lịch sao lưu 6 giờ một lần.
+Biến máy Ubuntu trắng thành máy chạy VietTrading: Docker, nginx, tường lửa, tắt SSH bằng mật khẩu, tự cập nhật bản vá, chứng chỉ SSL, chạy service, lịch sao lưu 6 giờ một lần.
 
 ```sh
 cd infra/ansible && cp inventory.example.ini inventory.ini
@@ -28,7 +28,7 @@ ansible-playbook site.yml -e domain=api.example.com -e certbot_email=you@example
 
 Đã thử ngày 2026-12-29 trên container Ubuntu 24.04 trắng: lần đầu dựng xong, lần hai đổi 0 mục. Chưa thử phần lấy chứng chỉ SSL và phần chạy ứng dụng (nhãn `tls`, `app`), vì cần tên miền và máy thật.
 
-## Kubernetes: `deploy/helm/vietrading`
+## Kubernetes: `deploy/helm/viettrading`
 
 ```sh
 SEED_PASSWORD=... sh deploy/k3d/up.sh   # dựng cụm hai node trên máy cá nhân, mở http://localhost:8080

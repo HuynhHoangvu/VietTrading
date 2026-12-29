@@ -7,12 +7,12 @@ set -euo pipefail
 : "${DEPLOY_HOST:?đặt DEPLOY_HOST}"
 USER_="${DEPLOY_USER:-root}"; DIR="${DEPLOY_DIR:-/opt/vietrading}"; PROJECT="${DEPLOY_PROJECT:-vietrading}"
 HEALTH="${HEALTH_URL:-http://127.0.0.1:8100/v1/health}"; SSH_OPTS="${SSH_OPTS:--o BatchMode=yes -o StrictHostKeyChecking=accept-new}"
-SERVICES="api worker reports news gateway"; SKIP=0
+SERVICES="api worker candles reports outbox news gateway"; SKIP=0
 while [ $# -gt 0 ]; do case "$1" in --skip-tests) SKIP=1;; --services) SERVICES="$2"; shift;; *) echo "tham số lạ: $1" >&2; exit 2;; esac; shift; done
 cd "$(dirname "$0")/.."
 ssh_() { ssh $SSH_OPTS "$USER_@$DEPLOY_HOST" "$@" </dev/null; }
 TS="$(date +%Y%m%d-%H%M%S)"; PKG="$(mktemp -d)/vt-$TS.tgz"; REMOTE_PKG="/root/vt-$TS.tgz"; BACKUP="/root/backup-vt-$TS"
-TARGETS="contracts db docker-compose.platform.yml libs scripts services"
+TARGETS="contracts db docker-compose.platform.yml docker-compose.observability.yml docker-compose.server.yml libs ops scripts services"
 
 if [ "$SKIP" = 0 ]; then
   echo "== kiểm thử nhanh (hợp đồng, lược đồ, lõi tài chính)"
@@ -28,7 +28,7 @@ RSUM="$(ssh_ "sha256sum $REMOTE_PKG" | cut -d' ' -f1)"
 echo "checksum khớp: $LSUM"
 
 echo "== sao lưu bản cũ -> $BACKUP rồi chép"
-ssh_ "set -e; cd $DIR; mkdir -p $BACKUP; cp -a $TARGETS $BACKUP/; tar -xzf $REMOTE_PKG"
+ssh_ "set -e; cd $DIR; mkdir -p $BACKUP; for t in $TARGETS; do [ ! -e \$t ] || cp -a \$t $BACKUP/; done; tar -xzf $REMOTE_PKG"
 
 UP="cd $DIR && docker compose -p $PROJECT -f docker-compose.platform.yml --env-file .env up -d --build $SERVICES"
 healthy() { for _ in $(seq 1 40); do ssh_ "curl -fsS $HEALTH" 2>/dev/null | grep -q '"status":"ok"' && return 0; sleep 3; done; return 1; }

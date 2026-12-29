@@ -1,6 +1,6 @@
 # Báo cáo tổng hợp: toàn bộ hệ thống từ đầu
 
-Ngày 22/12/2026 (cập nhật lần 3, chiều 22/12: đổi tên thành VieTrading, làm giao diện khu nhân viên CRM, ẩn khối lượng giả của mã mô phỏng, thêm chân trang báo mô phỏng. Lần 2: đăng nhập, đăng ký, Google, kế hoạch mới). Viết cho người chưa biết gì về dự án. Ảnh nằm ở `docs/screenshots/tong-quan/`, chụp từ bản demo đang chạy trên máy này.
+Ngày 22/12/2026 (cập nhật lần 3, chiều 22/12: đổi tên thành VietTrading, làm giao diện khu nhân viên CRM, ẩn khối lượng giả của mã mô phỏng, thêm chân trang báo mô phỏng. Lần 2: đăng nhập, đăng ký, Google, kế hoạch mới). Viết cho người chưa biết gì về dự án. Ảnh nằm ở `docs/screenshots/tong-quan/`, chụp từ bản demo đang chạy trên máy này.
 
 Mức chắc chắn dùng trong file:
 - **Đã kiểm**: tôi tự chạy lại hoặc tự nhìn thấy trong phiên làm việc này.
@@ -11,7 +11,7 @@ Mức chắc chắn dùng trong file:
 
 Một nền tảng môi giới giao dịch phái sinh **mô phỏng**, giao diện kiểu OKX (nền tối, dày thông tin). Dùng cho hai việc: hồ sơ xin việc (khớp mô tả Fullstack của Đông Đô Partners) và công cụ cá nhân.
 
-Tên sản phẩm: **VieTrading** (đổi từ "Đông Phương Demo" ngày 22/12 theo yêu cầu của bạn; một hằng số `APP_NAME` trong `web-v2/src/lib/config.ts`). Tên mới không còn chữ "Demo", nên mọi trang (trừ terminal toàn màn hình) có thêm chân trang "VieTrading · Nền tảng mô phỏng: tiền ảo, ... không phải sàn hay công ty môi giới thật".
+Tên sản phẩm: **VietTrading** (đổi từ "Đông Phương Demo" ngày 22/12 theo yêu cầu của bạn; một hằng số `APP_NAME` trong `web-v2/src/lib/config.ts`). Tên mới không còn chữ "Demo", nên mọi trang (trừ terminal toàn màn hình) có thêm chân trang "VietTrading · Nền tảng mô phỏng: tiền ảo, ... không phải sàn hay công ty môi giới thật".
 
 Sự thật cần nhớ:
 - Tiền là tiền ảo. Lệnh chỉ khớp trong mô phỏng của chúng tôi. Không phải môi giới thật, không giấy phép, không đưa lệnh ra thị trường.

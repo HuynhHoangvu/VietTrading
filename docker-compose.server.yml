@@ -1,0 +1,11 @@
+# Giám sát trên máy chủ nhỏ (2 CPU, 4 GB RAM), chồng lên hai file kia. Web nằm trên Vercel nên không có service web để hỏi thử.
+# Chỉ bật đúng các service ghi ra, --no-deps để không đụng container đang chạy (xem docs/OBSERVABILITY.md, mục Trên máy chủ).
+# Không bật loki và alloy ở đây: alloy cần docker.sock, tức quyền root trên máy.
+services:
+  prometheus:
+    mem_limit: 300m
+    volumes: ["./ops/prometheus/no-targets.yml:/etc/prometheus/local-targets.yml:ro"]
+  grafana:
+    mem_limit: 256m
+  alertmanager:
+    mem_limit: 64m
