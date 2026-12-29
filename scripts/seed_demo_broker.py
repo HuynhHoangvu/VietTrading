@@ -174,7 +174,7 @@ def main() -> None:
             if other:
                 s.execute(text("INSERT INTO instrument_param_changes (instrument_id, status, old_values, new_values, reason, requested_by, decided_by, decided_at) "
                                "VALUES (:i, 'rejected', :o, :n, 'seed: nới ký quỹ duy trì, bị từ chối', :u, :a, NOW(3) - INTERVAL 1 DAY)"),
-                          {'i': other['id'], 'o': json.dumps({'maintenance_rate': str(other['maintenance_rate'])}), 'n': json.dumps({'maintenance_rate': str(other['maintenance_rate'])}), 'u': manager, 'a': admin})
+                          {'i': other['id'], 'o': json.dumps({'maintenance_rate': str(other['maintenance_rate'])}), 'n': json.dumps({'maintenance_rate': str(Decimal(other['maintenance_rate']) * Decimal('0.8'))}), 'u': manager, 'a': admin})
         s.execute(text("INSERT IGNORE INTO risk_limits (scope_kind, scope_value, max_open_lots, updated_by) VALUES ('global', '', 500, :u)"), {'u': admin})
         s.execute(text("INSERT INTO risk_limits (scope_kind, scope_value, max_open_lots, updated_by) SELECT 'instrument', 'XAU-USD', 100, :u FROM instruments WHERE symbol = 'XAU-USD' ON DUPLICATE KEY UPDATE scope_kind = scope_kind"), {'u': admin})
 
