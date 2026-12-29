@@ -38,8 +38,8 @@ export default function Wallet() {
         </Tabs>
       )}
       {live ? <LivePanel /> : <AccountCard title={tr("ui.wallet.page.taiKhoanDemo", { p1: account?.id ?? "" })} />}
-      <div className="grid gap-4 lg:grid-cols-[22rem_1fr]">
-        <FundingForm live={live} />
+      <div className={live ? "grid gap-4 lg:grid-cols-[22rem_1fr]" : ""}>
+        {live && <FundingForm />}{/* tài khoản demo dùng Nhận tiền ảo, API không nhận yêu cầu nạp/rút của demo */}
         <Card><h2 className="mb-3 text-sm font-semibold">{tr("ui.wallet.page.yeuCauNapRut")}</h2><Requests /></Card>
       </div>
       <Card><h2 className="mb-3 text-sm font-semibold">{tr("ui.wallet.page.saoKe")}</h2><Statement /></Card>
@@ -47,12 +47,12 @@ export default function Wallet() {
   );
 }
 
-function FundingForm({ live }: { live: boolean }) {
+function FundingForm() {
   const { account } = useAccount(), toast = useToast();
-  const [kind0, setKind] = useState<"deposit" | "withdrawal">("deposit"), [amount, setAmount] = useState("");
+  const [amount, setAmount] = useState("");
   const op = useRef(new IdempotentOp());
   const m = useCreateFunding(account?.id ?? 0);
-  const kind = live ? "withdrawal" : kind0; // tài khoản Live nạp qua cổng, chỉ tạo yêu cầu rút ở đây
+  const kind = "withdrawal" as const; // tài khoản Live nạp qua cổng, chỉ tạo yêu cầu rút ở đây
   const amt = dec(amount), bad = !amt || amt.lte(0);
   const submit = () => {
     const body = { account_id: account!.id, kind, amount: amt!.toFixed(2) };
@@ -64,13 +64,10 @@ function FundingForm({ live }: { live: boolean }) {
   const fe = friendly(m.error).fields;
   return (
     <Card>
-      <h2 className="mb-1 text-sm font-semibold">{live ? tr("ui.wallet.page.taoYeuCauRut") : tr("ui.wallet.page.taoYeuCauNap")} <Hint text={tr("ui.wallet.page.yeuCauDiVao")} /></h2>
-      <p className="mb-3 text-xs text-muted">{live ? tr("ui.wallet.page.coNhanVienDuyet") : tr("ui.wallet.page.coNhanVienDuyet2")}</p>
-      {!live && <div role="radiogroup" aria-label={tr("ui.wallet.page.loaiYeuCau")} className="mb-3 grid grid-cols-2 gap-1 rounded-md bg-bg-alt p-1">
-        {(["deposit", "withdrawal"] as const).map((k) => <button key={k} role="radio" aria-checked={kind === k} onClick={() => setKind(k)} className={`min-h-11 rounded text-sm font-medium md:min-h-9 ${kind === k ? "bg-bg text-brand-text shadow-sm ring-1 ring-line" : "text-muted"}`}>{k === "deposit" ? tr("ui.wallet.page.nap") : tr("ui.wallet.page.rut")}</button>)}
-      </div>}
+      <h2 className="mb-1 text-sm font-semibold">{tr("ui.wallet.page.taoYeuCauRut")} <Hint text={tr("ui.wallet.page.yeuCauDiVao")} /></h2>
+      <p className="mb-3 text-xs text-muted">{tr("ui.wallet.page.coNhanVienDuyet")}</p>
       <NumberField id="funding-amount" label={tr("ui.wallet.page.soTienUsd")} value={amount} onChange={setAmount} step="100" min="100" error={fe.amount} placeholder="0.00" />
-      <Button className="mt-3 w-full" onClick={submit} loading={m.isPending} disabled={bad || !account}>{tr("ui.wallet.page.guiYeuCau")} {kind === "deposit" ? tr("ui.wallet.page.nap2") : tr("ui.wallet.page.rut2")}</Button>
+      <Button className="mt-3 w-full" onClick={submit} loading={m.isPending} disabled={bad || !account}>{tr("ui.wallet.page.guiYeuCau")} {tr("ui.wallet.page.rut2")}</Button>
       {bad && <p className="mt-1 text-xs text-muted">{tr("ui.wallet.page.nhapSoTienLon")}</p>}
     </Card>
   );

@@ -13,7 +13,7 @@
 | Loại dự án | Dự án cá nhân, full-stack: giao diện web, API, dịch vụ giá, cơ sở dữ liệu, CI và triển khai |
 | Bài toán | Một công ty môi giới cần nơi cho khách giao dịch và nơi cho nhân viên vận hành, dùng chung một sổ tiền |
 | Công nghệ chính | TypeScript, Next.js, Python (FastAPI), Go, MySQL, Redis, Docker, GitHub Actions |
-| Quy mô | Gần 500 test Python, 25 migration cơ sở dữ liệu, 16 vai trò người dùng |
+| Quy mô | Gần 500 test Python, 26 migration cơ sở dữ liệu, 16 vai trò người dùng |
 
 Những việc đáng xem:
 

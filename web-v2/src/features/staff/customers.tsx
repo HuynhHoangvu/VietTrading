@@ -12,7 +12,8 @@ import { Field, Input } from "@/components/ui/input";
 import { QueryView } from "@/components/ui/states";
 import { useToast } from "@/components/ui/toast";
 import { useAccount } from "@/lib/account";
-import { useAssignCustomer, useStaffUsers } from "@/lib/api/staff";
+import { useAssignCustomer } from "@/lib/api/staff";
+import { useOwners } from "@/lib/api/pipeline";
 import { flattenTree, useCreateCustomer, useCustomer, useCustomers, useFundingList, useIbTree } from "@/lib/api/crm";
 import { friendly } from "@/lib/api/problem";
 import { fmtDateTime, fmtMoney } from "@/lib/format";
@@ -111,13 +112,14 @@ function CreateCustomer() {
 function AssignSupport({ id, current, name }: { id: number; current: number | null; name: string | null }) {
   const { roles: role } = useAccount(), toast = useToast(), m = useAssignCustomer();
   const editable = can(role, "customers.assign");
-  const staff = useStaffUsers("support", "", 1);
+  const staff = (useOwners(editable).data ?? []).filter((u) => ["support", "sales"].includes(u.role));
   if (!editable) return <>{name ?? tr("ui.staff.customers.chuaPhanCong")}</>;
   return (
     <select aria-label={tr("ui.staff.customers.nhanVienCrmPhu")} value={current ?? ""} disabled={m.isPending} className="min-h-9 max-w-full rounded-md border border-line bg-bg px-2 text-sm"
       onChange={(e) => m.mutate({ id, support_user_id: e.target.value ? Number(e.target.value) : null }, { onSuccess: () => toast({ title: tr("ui.staff.customers.daCapNhatPhan") }), onError: (err) => toast({ title: tr("ui.staff.customers.chuaPhanCongDuoc"), description: friendly(err).message }) })}>
       <option value="">{tr("ui.staff.customers.chuaPhanCong")}</option>
-      {(staff.data?.items ?? []).filter((u) => u.status === "active").map((u) => <option key={u.id} value={u.id}>{u.full_name}</option>)}
+      {current !== null && !staff.some((u) => u.id === current) && <option value={current}>{name ?? `#${current}`}</option>}
+      {staff.map((u) => <option key={u.id} value={u.id}>{u.full_name}</option>)}
     </select>
   );
 }

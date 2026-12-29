@@ -12,7 +12,7 @@ from ..core import ratelimit, security
 from ..core.app import EMAIL, ip_of
 from ..core.audit import write_audit
 from ..core.errors import ApiError
-from ..core.rbac import Principal, get_db, require_access, require_roles, scoped_user_ids
+from ..core.rbac import Principal, get_db, grant_of, org_staff_ids, require_access, require_permission, scoped_user_ids
 from ..crm import ib as ibmod
 from ..crm import ledger
 from ..crm.ledger import iso
@@ -56,8 +56,8 @@ def _user_out(r) -> dict:
 @router.get('/staff/users')
 def list_staff(role: str | None = Query(None, pattern='^(admin|manager|ib|support|risk)$'), status: str | None = Query(None, pattern='^(active|locked|closed)$'),
                q: str | None = Query(None, max_length=100), page: int = PageQ, page_size: int = SizeQ,
-               p: Principal = Depends(require_roles('admin', 'manager')), db: Session = Depends(get_db)):
-    if p.role == 'manager':  # manager chỉ cần danh sách nhân viên CRM để phân công khách
+               p: Principal = Depends(require_access(('manager',), ('users.manage',))), db: Session = Depends(get_db)):
+    if grant_of(db, p, 'users.manage') is None:  # manager chỉ cần danh sách nhân viên CRM để phân công khách
         role = 'support'
     where, args = ["role <> 'client'", "email NOT LIKE '%@system.local'"], {}  # ẩn tài khoản hệ thống (cổng thanh toán)
     for col, v in (('role', role), ('status', status)):
@@ -75,7 +75,7 @@ def list_staff(role: str | None = Query(None, pattern='^(admin|manager|ib|suppor
 
 
 @router.post('/staff/users', status_code=201)
-def create_staff(body: StaffCreate, request: Request, p: Principal = Depends(require_roles('admin'))):
+def create_staff(body: StaffCreate, request: Request, p: Principal = Depends(require_permission('users.manage'))):
     email, eng = body.email.strip().lower(), request.app.state.engine
     bad = weak_password(body.password, email)
     if bad:
@@ -98,7 +98,7 @@ def create_staff(body: StaffCreate, request: Request, p: Principal = Depends(req
 
 
 @router.patch('/staff/users/{id}')
-def patch_staff(body: StaffPatch, request: Request, id: int = Path(ge=1), p: Principal = Depends(require_roles('admin'))):
+def patch_staff(body: StaffPatch, request: Request, id: int = Path(ge=1), p: Principal = Depends(require_permission('users.manage'))):
     eng = request.app.state.engine
     if body.role is None and body.status is None:
         raise ApiError(422, 'validation_error', 'Không có gì để đổi.')
@@ -118,9 +118,14 @@ def patch_staff(body: StaffPatch, request: Request, id: int = Path(ge=1), p: Pri
 
 
 @router.put('/customers/{id}/assignment')
-def assign_customer(body: AssignIn, request: Request, id: int = Path(ge=1), p: Principal = Depends(require_roles('admin', 'manager'))):
+def assign_customer(body: AssignIn, request: Request, id: int = Path(ge=1), p: Principal = Depends(require_permission('customers.assign'))):
     eng = request.app.state.engine
     with Session(eng) as s, s.begin():
+        ids = scoped_user_ids(s, p, 'customers.assign')
+        if ids is not None:  # trưởng nhóm, trưởng phòng, giám đốc chi nhánh: chỉ khách và nhân viên trong phạm vi của mình
+            staff = {p.id} | org_staff_ids(s, p, grant_of(s, p, 'customers.assign').scopes)
+            if id not in ids or (body.support_user_id is not None and body.support_user_id not in staff):
+                raise ApiError(403, 'forbidden_scope')
         if not s.execute(text('SELECT 1 FROM client_profiles WHERE user_id = :i'), {'i': id}).first():
             raise ApiError(404, 'not_found', 'Không có khách hàng.')
         if body.support_user_id is not None and s.execute(text("SELECT role FROM users WHERE id = :i AND status = 'active'"),
@@ -191,7 +196,7 @@ def risk_accounts(request: Request, limit: int = Query(50, ge=1, le=200), p: Pri
 
 
 @router.post('/risk/accounts/{id}/freeze')
-def risk_freeze(body: FreezeIn, request: Request, id: int = Path(ge=1), p: Principal = Depends(require_roles('admin', 'manager', 'risk'))):
+def risk_freeze(body: FreezeIn, request: Request, id: int = Path(ge=1), p: Principal = Depends(require_permission('risk.intervene'))):
     eng = request.app.state.engine
     with Session(eng) as s, s.begin():
         a = s.execute(text('SELECT id, status FROM trading_accounts WHERE id = :i FOR UPDATE'), {'i': id}).mappings().first()

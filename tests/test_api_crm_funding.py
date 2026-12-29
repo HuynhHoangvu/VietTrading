@@ -5,6 +5,7 @@ from decimal import Decimal
 import pytest
 from sqlalchemy import text
 
+from test_api_access import add_user
 from test_api_crm_env import acct, assert_ledger_ok, bearer as _bearer, check, infra, login, make_client, world  # noqa: F401
 
 
@@ -258,3 +259,19 @@ def test_account_summary_missing_ledger_account(make_client, world):
     tc = make_client()
     b = balance(tc, 'c3', world)  # chưa có client_cash vẫn trả 0
     assert b['balance'] == '0.00000000' and b['margin_level'] is None
+
+
+def test_finance_and_branch_manager_decide_within_grant(make_client, world):
+    """Quyền funding.decide lấy từ role_permissions: kế toán duyệt dưới ngưỡng, giám đốc chi nhánh chỉ duyệt khách trong phạm vi."""
+    add_user(world, 'fin', 'finance', 40)
+    add_user(world, 'bm', 'branch_manager', 41)
+    add_user(world, 'aud', 'auditor', 42)
+    tc = make_client()
+    small = req(tc, 'c1', 'deposit', '100', 'dep-fin-0001', w=world).json()
+    large = req(tc, 'c1', 'deposit', '10000.01', 'dep-fin-0002', w=world).json()
+    assert decide(tc, 'aud', small['id'], key='dec-aud-0001').json()['code'] == 'forbidden_role'
+    assert decide(tc, 'bm', small['id'], key='dec-bm-00001').json()['code'] == 'forbidden_scope'  # khách không thuộc chi nhánh
+    assert decide(tc, 'fin', small['id'], key='dec-fin-0001').status_code == 200
+    r = decide(tc, 'fin', large['id'], key='dec-fin-0002')
+    assert r.status_code == 403 and r.json()['code'] == 'four_eyes_required'
+    assert decide(tc, 'manager', large['id'], key='dec-mgr-0002').status_code == 200

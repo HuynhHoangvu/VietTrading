@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 from ..core.app import EMAIL, ip_of
 from ..core.errors import ApiError
 from ..core.idempotency import IdempotentRoute
-from ..core.rbac import SEE_ALL, Principal, assert_user_in_scope, get_db, get_principal, require_access, require_roles, visible_user_ids
+from ..core.rbac import SEE_ALL, Principal, assert_user_in_scope, get_db, get_principal, require_access, require_permission, visible_user_ids
 from . import customers, ib, ledger, reports
 from .ledger import fmt, iso
 
@@ -47,7 +47,7 @@ def list_customers(q: str | None = Query(None, max_length=100), ib_user_id: int 
 
 
 @plain.post('/customers', status_code=201)
-def create_customer(body: CustomerCreate, request: Request, p: Principal = Depends(require_roles('admin', 'manager', 'ib', 'support'))):
+def create_customer(body: CustomerCreate, request: Request, p: Principal = Depends(require_permission('customers.create'))):
     return customers.create_customer(request.app.state.engine, p, body, ip_of(request))
 
 
@@ -58,7 +58,7 @@ def get_customer(id: int = Path(ge=1), p: Principal = Depends(get_principal), db
 
 @plain.get('/ib/tree')
 def ib_tree(p: Principal = Depends(get_principal), db: Session = Depends(get_db)):
-    return [{**r, 'rebate_per_lot': fmt(r['rebate_per_lot'])} for r in ib.tree_for(db, p.role, p.id)]
+    return [{**r, 'rebate_per_lot': fmt(r['rebate_per_lot'])} for r in ib.tree_for(db, p)]
 
 
 @plain.get('/ib/commissions')
@@ -175,7 +175,7 @@ def create_funding(body: FundingCreate, request: Request, response: Response, id
 
 @idem.post('/funding-requests/{id}/decision')
 def decide(body: FundingDecision, request: Request, id: int = Path(ge=1),
-           p: Principal = Depends(require_roles('admin', 'manager', 'risk'))):
+           p: Principal = Depends(require_access(('admin', 'manager', 'risk'), ('funding.decide',)))):
     return ledger.decide_funding(request.app.state.engine, p, id, body.decision, body.reason, ip_of(request), _prov(request))
 
 

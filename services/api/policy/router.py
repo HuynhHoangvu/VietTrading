@@ -12,7 +12,7 @@ from libs.finance.money import D
 from ..core.app import ip_of
 from ..core.audit import write_audit
 from ..core.errors import ApiError
-from ..core.rbac import Principal, get_db, require_access, require_roles
+from ..core.rbac import Principal, get_db, require_access, require_permission
 from ..crm import ib as ibmod
 from ..crm.ledger import fmt, iso
 from .store import DEFAULTS
@@ -72,7 +72,7 @@ def list_settings(p: Principal = Depends(require_access(READERS, ('policy.view',
 
 
 @router.put('/policy/settings/{key}')
-def put_setting(body: SettingIn, request: Request, key: str = Path(max_length=64), p: Principal = Depends(require_roles('admin'))):
+def put_setting(body: SettingIn, request: Request, key: str = Path(max_length=64), p: Principal = Depends(require_permission('policy.edit'))):
     if key not in SETTINGS:
         raise ApiError(404, 'not_found', 'Không có mức quy định này.')
     _, _, lo, hi = SETTINGS[key]
@@ -111,7 +111,7 @@ def list_fees(grp: str | None = Query(None, max_length=16), q: str | None = Quer
 
 
 @router.put('/policy/fees/{id}')
-def put_fee(body: FeeIn, request: Request, id: int = Path(ge=1), p: Principal = Depends(require_roles('admin'))):
+def put_fee(body: FeeIn, request: Request, id: int = Path(ge=1), p: Principal = Depends(require_permission('policy.edit'))):
     new, eng = _num(body.commission_per_lot, Decimal(0), MAX_FEE, 'commission_per_lot'), request.app.state.engine
     with Session(eng) as s, s.begin():
         r = s.execute(text('SELECT symbol, commission_per_lot FROM instruments WHERE id = :i FOR UPDATE'), {'i': id}).mappings().first()
@@ -126,7 +126,7 @@ def put_fee(body: FeeIn, request: Request, id: int = Path(ge=1), p: Principal = 
 
 
 @router.put('/policy/fees')
-def put_group_fee(body: GroupFeeIn, request: Request, p: Principal = Depends(require_roles('admin'))):
+def put_group_fee(body: GroupFeeIn, request: Request, p: Principal = Depends(require_permission('policy.edit'))):
     new, eng = _num(body.commission_per_lot, Decimal(0), MAX_FEE, 'commission_per_lot'), request.app.state.engine
     changed = 0
     with Session(eng) as s, s.begin():
@@ -142,7 +142,7 @@ def put_group_fee(body: GroupFeeIn, request: Request, p: Principal = Depends(req
 
 
 @router.patch('/ib/nodes/{user_id}')
-def patch_rebate(body: RebateIn, request: Request, user_id: int = Path(ge=1), p: Principal = Depends(require_roles('admin'))):
+def patch_rebate(body: RebateIn, request: Request, user_id: int = Path(ge=1), p: Principal = Depends(require_permission('ib.edit'))):
     new, eng = _num(body.rebate_per_lot, Decimal(0), Decimal(1000), 'rebate_per_lot'), request.app.state.engine
     with Session(eng) as s, s.begin():
         old = s.execute(text('SELECT rebate_per_lot FROM ib_nodes WHERE user_id = :u FOR UPDATE'), {'u': user_id}).scalar()

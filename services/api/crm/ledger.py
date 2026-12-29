@@ -16,7 +16,7 @@ from services.api.trading.fxrate import usd_factor
 
 from ..core.audit import _clean, write_audit
 from ..core.errors import ApiError
-from ..core.rbac import Principal
+from ..core.rbac import Principal, grant_of, scoped_user_ids
 from ..outbox.service import emit
 from ..policy.store import get_decimal
 from ..trading.prices import is_fresh, now_ms
@@ -218,7 +218,7 @@ def create_funding(engine, p: Principal, account_id: int, kind: str, amount_s: s
     return out, True
 
 
-# Ngưỡng bốn mắt (platform_settings.four_eyes_usd, admin sửa được, có lịch sử): khoản lớn hơn chỉ manager/admin duyệt, risk bị chặn.
+# Ngưỡng bốn mắt (platform_settings.four_eyes_usd, admin sửa được, có lịch sử): khoản lớn hơn chỉ manager/admin duyệt; vai trò có funding.decide dưới ngưỡng (risk, finance) bị chặn.
 
 
 def decide_funding(engine, p: Principal, fr_id: int, decision: str, reason: str | None, ip: str | None, provider=None) -> dict:
@@ -232,13 +232,19 @@ def decide_funding(engine, p: Principal, fr_id: int, decision: str, reason: str 
         fr = s.execute(text(f'SELECT {FR_COLS} FROM funding_requests WHERE id = :i FOR UPDATE'), {'i': fr_id}).mappings().first()
         if not fr:
             raise ApiError(404, 'not_found', 'Không có yêu cầu.')
+        grant = grant_of(s, p, 'funding.decide')
+        if grant is None:
+            raise ApiError(403, 'forbidden_role')
+        ids = scoped_user_ids(s, p, 'funding.decide')
+        if ids is not None and fr['user_id'] not in ids:
+            raise ApiError(403, 'forbidden_scope')
         if not ff.can_transition(fr['status'], target):
             raise ApiError(409, 'invalid_transition', f"Yêu cầu đang ở trạng thái {fr['status']}.")
         try:
-            ff.transition(fr['status'], target, p.role, p.id, fr['user_id'])
+            ff.transition(fr['status'], target, 'manager', p.id, fr['user_id'])  # quyền đã kiểm bằng funding.decide ở trên, đây chỉ còn kiểm trạng thái và tự duyệt
         except ff.FundingError as e:
             denied, denied_from = str(e), fr['status']
-        if denied is None and p.role == 'risk' and D(fr['amount']) > (limit := get_decimal(s, 'four_eyes_usd')):
+        if denied is None and grant.below_threshold and D(fr['amount']) > (limit := get_decimal(s, 'four_eyes_usd')):
             denied, denied_from, denied_code = f'Khoản trên {fmt(limit)} cần quản lý hoặc quản trị duyệt (bốn mắt).', fr['status'], 'four_eyes_required'
         if denied is None:
             if target == ff.REJECTED:
@@ -268,7 +274,7 @@ def decide_funding(engine, p: Principal, fr_id: int, decision: str, reason: str 
                     raise ApiError(422, 'insufficient_balance', 'Số dư client_cash sẽ âm.')
                 tid = post(s, tx, ref_type='funding_request', ref_id=fr['id'], created_by=p.id,
                            description=f"{fr['kind']} #{fr['id']}")
-                ff.transition(ff.APPROVED, ff.COMPLETED, p.role, p.id, fr['user_id'])  # mô phỏng: duyệt = hoàn tất ngay trong cùng giao dịch
+                ff.transition(ff.APPROVED, ff.COMPLETED, 'manager', p.id, fr['user_id'])  # mô phỏng: duyệt = hoàn tất ngay trong cùng giao dịch
                 s.execute(text("UPDATE funding_requests SET status = 'completed', decided_by = :b, decided_at = UTC_TIMESTAMP(3), "
                                "ledger_transaction_id = :t WHERE id = :i"), {'b': p.id, 't': tid, 'i': fr_id})
                 action = 'funding.approve'

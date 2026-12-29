@@ -35,6 +35,7 @@ export function Products() {
   const q = useProducts(), [target, setTarget] = useState<Product | null>(null);
   return (
     <StaffPage title={tr("ui.staff.products.title")} hint={tr("ui.staff.products.hint")}>
+      <Changes />
       <Card className="space-y-3">
         <QueryView q={q} rows={5} empty={{ when: (d) => d.length === 0, title: tr("ui.staff.products.empty") }} render={(items) => (
           <DataTable caption={tr("ui.staff.products.title")} rowKey={(p: Product) => p.id} rows={items} cols={[
@@ -47,7 +48,6 @@ export function Products() {
           ]} />
         )} />
       </Card>
-      <Changes />
       {limitsView && <Limits products={q.data ?? []} />}
       {target && <ChangeDialog p={target} onClose={() => setTarget(null)} />}
     </StaffPage>

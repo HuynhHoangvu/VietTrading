@@ -150,8 +150,8 @@ const STAFF_NAV: NavDef[] = [
   { href: "/account", id: "account", icon: "user", cap: "profile.self" },
 ];
 export const isStaff = (role: RoleLike): boolean => held(role).some((r) => r !== "client");
-/** Trang chủ theo vai trò chính (phần tử đầu). */
-export const homeFor = (role: RoleLike): string => (isStaff(held(role)[0]) ? "/staff" : "/dashboard");
+/** Trang chủ theo vai trò chính (phần tử đầu): mục menu đầu tiên vai trò đó được mở, để không chuyển hướng về chính trang bị chặn. */
+export const homeFor = (role: RoleLike): string => (isStaff(held(role)[0]) ? STAFF_NAV.find((n) => can(role, n.cap))?.href ?? "/account" : "/dashboard");
 export function navFor(role: RoleLike): NavItem[] {
   return (isStaff(role) ? STAFF_NAV : CLIENT_NAV).filter((n) => can(role, n.cap)).map((n) => ({ ...n, label: tr(`nav.${n.id}`) }));
 }

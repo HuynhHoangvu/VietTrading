@@ -44,13 +44,13 @@ Quy tắc:
 
 **Master IB** (`master_ib`): `commissions.view` (own), `customers.create` (network), `customers.view` (network), `funding.view` (network), `ib.view` (network), `orders.view` (network), `reports.view` (own), `staff.overview` (network).
 
-**Tài chính (Finance)** (`finance`): `audit.view` (all), `commissions.view` (all), `funding.decide` (all, dưới ngưỡng), `funding.view` (all), `payouts.manage` (all), `policy.view` (all), `pricefeed.view` (all), `reports.view` (all).
+**Tài chính (Finance)** (`finance`): `audit.view` (all), `commissions.view` (all), `funding.decide` (all, dưới ngưỡng), `funding.view` (all), `payouts.manage` (all), `policy.view` (all), `pricefeed.view` (all), `queue.view` (all), `reports.view` (all), `staff.overview` (all).
 
-**Tuân thủ (Compliance)** (`compliance`): `audit.view` (all), `customers.edit` (all), `customers.view` (all), `funding.view` (all), `orders.view` (all), `reports.view` (all).
+**Tuân thủ (Compliance)** (`compliance`): `audit.view` (all), `customers.edit` (all), `customers.view` (all), `funding.view` (all), `orders.view` (all), `reports.view` (all), `staff.overview` (all).
 
 **Chăm sóc khách hàng (Customer Support)** (`customer_support`): `customers.view` (assigned), `funding.view` (assigned), `pricefeed.view` (all), `queue.view` (own), `staff.overview` (assigned).
 
-**Kiểm toán (Auditor)** (`auditor`): `audit.view` (all), `catalog.view` (all), `commissions.view` (all), `customers.view` (all), `funding.view` (all), `ib.view` (all), `orders.view` (all), `policy.view` (all), `reports.view` (all), `risk.view` (all).
+**Kiểm toán (Auditor)** (`auditor`): `audit.view` (all), `catalog.view` (all), `commissions.view` (all), `customers.view` (all), `funding.view` (all), `ib.view` (all), `orders.view` (all), `policy.view` (all), `reports.view` (all), `risk.view` (all), `staff.overview` (all).
 
 Vai trò cũ (admin, manager, ib, client, support, risk) giữ nguyên quyền ở bảng mục 2. Vai trò Admin trong danh sách 14 vai trò chính là `admin`, IB là `ib`, Trader là `client`, Risk Manager là `risk`. `manager` và `support` còn dùng cho tới khi chuyển hết sang vai trò mới.
 

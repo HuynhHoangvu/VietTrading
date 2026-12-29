@@ -2,7 +2,7 @@
 import secrets
 from decimal import Decimal
 
-from sqlalchemy import text
+from sqlalchemy import bindparam, text
 from sqlalchemy.orm import Session
 
 from libs.finance.commission import CommissionLine, IbNode, TreeError, cap_commissions, compute_commissions, path_to_root, validate_tree
@@ -11,6 +11,7 @@ from libs.finance.money import D, round_money
 
 from ..commissions.service import plan_for_ib
 from ..core.errors import ApiError
+from ..core.rbac import Principal, grant_of, scoped_user_ids
 
 
 def load_nodes(db: Session, lock: bool = False) -> dict[int, IbNode]:
@@ -86,14 +87,21 @@ _NODE_SQL = ('SELECT n.user_id, n.parent_user_id, u.full_name, n.rebate_per_lot,
              'FROM {frm} JOIN users u ON u.id = n.user_id {where} ORDER BY depth, n.user_id')
 
 
-def tree_for(db: Session, role: str, user_id: int) -> list[dict]:
-    if role in ('admin', 'manager'):
+def tree_for(db: Session, p: Principal) -> list[dict]:
+    grant, user_id = grant_of(db, p, 'ib.view'), p.id
+    if grant is None:
+        return []
+    if 'network' not in grant.scopes or 'all' in grant.scopes:
         sql = _NODE_SQL.format(depth='(SELECT MAX(c.depth) FROM ib_closure c WHERE c.descendant_id = n.user_id)',
                                frm='ib_nodes n', where='')
         rows = db.execute(text(sql)).mappings().all()
-        return [dict(r) for r in rows]
-    if role != 'ib':
-        return []
+        ids = scoped_user_ids(db, p, 'ib.view')
+        if ids is None:
+            return [dict(r) for r in rows]
+        # phạm vi phòng, chi nhánh: IB đang phụ trách khách trong phạm vi; cha nằm ngoài thì coi như gốc, không lộ
+        mine = {r[0] for r in db.execute(text('SELECT DISTINCT ib_user_id FROM client_profiles WHERE ib_user_id IS NOT NULL AND user_id IN :ids').bindparams(
+            bindparam('ids', expanding=True)), {'ids': sorted(ids)})}
+        return [{**r, 'parent_user_id': r['parent_user_id'] if r['parent_user_id'] in mine else None} for r in rows if r['user_id'] in mine]
     sql = _NODE_SQL.format(depth='c.depth', frm='ib_closure c JOIN ib_nodes n ON n.user_id = c.descendant_id',
                            where='WHERE c.ancestor_id = :me')
     out = [dict(r) for r in db.execute(text(sql), {'me': user_id}).mappings()]

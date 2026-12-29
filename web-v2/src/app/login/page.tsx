@@ -11,14 +11,14 @@ import { PasswordInput } from "@/features/auth/password-input";
 import { friendly } from "@/lib/api/problem";
 import { bootstrap, demoLogin, login, loginWithCode, useSession } from "@/lib/auth/session";
 import { DEMO_ENTRY } from "@/lib/config";
-import { homeFor, isRole } from "@/lib/permissions";
+import { homeFor, isAnyRole } from "@/lib/permissions";
 
 export default function LoginPage() {
   const router = useRouter(), s = useSession(), t = useTranslations("auth.login");
   const [busy, setBusy] = useState(false), [err, setErr] = useState<string | null>(null), [fields, setFields] = useState<Record<string, string>>({});
   const [google, setGoogle] = useState(false), [mfa, setMfa] = useState<string | null>(null);
   useEffect(() => { void bootstrap(); }, []);
-  useEffect(() => { if (s.status === "authenticated") router.replace(next() ?? homeFor(isRole(s.user?.role) ? s.user.role : null)); }, [s, router]);
+  useEffect(() => { if (s.status === "authenticated") router.replace(next() ?? homeFor(isAnyRole(s.user?.role) ? s.user.role : null)); }, [s, router]);
   useEffect(() => { // kết quả đăng nhập Google: callback chuyển về /login?google=1 hoặc ?error=<mã>
     const q = new URLSearchParams(window.location.search), e = q.get("error");
     setGoogle(q.get("google") === "1");

@@ -9,7 +9,7 @@ from libs.finance.money import D
 
 from ..core.audit import write_audit
 from ..core.errors import ApiError
-from ..core.rbac import Principal, visible_user_ids
+from ..core.rbac import Principal, grant_of, visible_user_ids
 from ..core.security import hash_password
 from .ledger import BRANCH_CLIENTS, client_cash_id, fmt, iso
 
@@ -77,7 +77,9 @@ def create_customer(engine, p: Principal, b, ip: str | None) -> dict:
     try:
         with Session(engine) as s, s.begin():
             ib_id = b.ib_user_id
-            if p.role == 'ib':
+            grant = grant_of(s, p, 'customers.create')
+            scopes = grant.scopes if grant else frozenset()
+            if 'network' in scopes and 'all' not in scopes:
                 allowed = {r[0] for r in s.execute(text('SELECT descendant_id FROM ib_closure WHERE ancestor_id = :i'), {'i': p.id})} | {p.id}
                 if ib_id is None:
                     ib_id = p.id
@@ -88,7 +90,7 @@ def create_customer(engine, p: Principal, b, ip: str | None) -> dict:
             uid = s.execute(text("INSERT INTO users (email, password_hash, full_name, phone, role) VALUES (:e, :h, :n, :ph, 'client')"),
                             {'e': email, 'h': pw_hash, 'n': b.full_name.strip(), 'ph': b.phone}).lastrowid
             s.execute(text('INSERT INTO client_profiles (user_id, ib_user_id, assigned_to) VALUES (:u, :i, :a)'),
-                      {'u': uid, 'i': ib_id, 'a': p.id if p.role == 'support' else None})  # support tạo khách thì khách thuộc phạm vi của họ
+                      {'u': uid, 'i': ib_id, 'a': p.id if p.role == 'support' or ('all' not in scopes and scopes & {'assigned', 'team', 'department', 'branch'}) else None})  # người chỉ thấy khách được phân công thì khách họ tạo phải thuộc họ, nếu không tạo xong là mất dấu
             client_cash_id(s, uid, 'USD', 'live')
             s.execute(text("INSERT INTO trading_accounts (user_id, currency, mode) VALUES (:u, 'USD', 'live')"), {'u': uid})
             out = dict(s.execute(text(f'{SEL} WHERE u.id = :i'), {'i': uid}).mappings().one())

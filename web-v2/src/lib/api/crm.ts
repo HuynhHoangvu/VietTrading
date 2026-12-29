@@ -28,8 +28,8 @@ export const crmKeys = {
   report: (from: string, to: string, by: string, ib?: number) => ["crm", "report", from, to, by, ib ?? 0] as const,
 };
 
-export const useCustomers = (q: string, ib: number | undefined, page = 1) => useQuery({
-  queryKey: crmKeys.customers(q, ib, page), placeholderData: keepPreviousData,
+export const useCustomers = (q: string, ib: number | undefined, page = 1, enabled = true) => useQuery({
+  queryKey: crmKeys.customers(q, ib, page), enabled, placeholderData: keepPreviousData,
   queryFn: () => unwrap(api.GET("/customers", { params: { query: clean({ q: q.trim() || undefined, ib_user_id: ib, page, page_size: 25 }) } })),
 });
 export const useCustomer = (id: number) => useQuery({ queryKey: crmKeys.customer(id), enabled: id > 0, retry: false, queryFn: () => unwrap(api.GET("/customers/{id}", { params: { path: { id } } })) });

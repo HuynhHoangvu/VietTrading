@@ -14,7 +14,7 @@ import { usePasswordText } from "@/features/auth/use-password-text";
 import { friendly } from "@/lib/api/problem";
 import { lookupReferral } from "@/lib/api/staff";
 import { bootstrap, register, useSession } from "@/lib/auth/session";
-import { homeFor, isRole } from "@/lib/permissions";
+import { homeFor, isAnyRole } from "@/lib/permissions";
 
 export default function RegisterPage() {
   const router = useRouter(), s = useSession(), t = useTranslations("auth.register"), pt = usePasswordText();
@@ -23,7 +23,7 @@ export default function RegisterPage() {
   const refText = refInfo && (refInfo.kind === "valid" ? t("refValid", { name: refInfo.name ?? "" }) : refInfo.kind === "format" ? t("refFormat") : t("refWrong"));
   const [busy, setBusy] = useState(false), [err, setErr] = useState<string | null>(null), [fields, setFields] = useState<Record<string, string>>({});
   useEffect(() => { void bootstrap(); }, []);
-  useEffect(() => { if (s.status === "authenticated") router.replace(homeFor(isRole(s.user?.role) ? s.user.role : null)); }, [s, router]);
+  useEffect(() => { if (s.status === "authenticated") router.replace(homeFor(isAnyRole(s.user?.role) ? s.user.role : null)); }, [s, router]);
   useEffect(() => { const r = new URLSearchParams(window.location.search).get("ref"); if (r) setRef(r.trim().toUpperCase().slice(0, 12)); }, []);
   useEffect(() => {
     const c = ref.trim();

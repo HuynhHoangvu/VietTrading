@@ -60,7 +60,7 @@ def funding_summary(db: Session, p: Principal, from_: date, to: date, group_by: 
         # mỗi dòng là cả NHÁNH của một IB gốc phạm vi (IB đó và cấp dưới), nên ib_user_id=key ở GET /funding-requests cho đúng tổng dòng đó
         if ib_user_id is not None:
             anchors = [ib_user_id]
-        elif p.role == 'ib':
+        elif p.has('ib', 'master_ib') and ids is not None:
             anchors = [p.id]
         else:
             anchors = [r[0] for r in db.execute(text('SELECT user_id FROM ib_nodes WHERE parent_user_id IS NULL ORDER BY user_id'))]

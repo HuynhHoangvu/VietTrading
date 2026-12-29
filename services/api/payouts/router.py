@@ -14,7 +14,7 @@ from libs.finance.money import D
 from ..core.app import ip_of
 from ..core.audit import write_audit
 from ..core.errors import ApiError
-from ..core.rbac import Principal, get_db, require_access, require_roles
+from ..core.rbac import Principal, get_db, require_access
 from ..crm.ledger import fmt, iso, ledger_balance, platform_account_id, post
 
 router = APIRouter(prefix='/v1')
@@ -131,7 +131,7 @@ def cancel_period(request: Request, id: int = Path(ge=1), p: Principal = Depends
 
 
 @router.get('/ib/wallet')
-def ib_wallet(p: Principal = Depends(require_roles('ib', 'admin', 'manager')), db: Session = Depends(get_db)):
+def ib_wallet(p: Principal = Depends(require_access(('ib', 'admin', 'manager'), ('commissions.view',))), db: Session = Depends(get_db)):
     """Ví hoa hồng của chính người gọi: số dư (từ sổ cái), đã ghi nhận chưa chốt, đã chốt chờ duyệt."""
     w = db.execute(text("SELECT id FROM ledger_accounts WHERE owner_user_id = :u AND kind = 'ib_wallet' AND currency = 'USD'"), {'u': p.id}).scalar()
     bal = ledger_balance(db, w, 'USD') if w else Decimal(0)

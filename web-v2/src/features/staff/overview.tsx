@@ -22,21 +22,21 @@ export function Overview() {
   const { role, roles, user } = useAccount();
   const { from, to } = monthToDate();
   const pending = useFundingList({ status: "pending", page_size: 5 }, { poll: true, enabled: can(roles, "funding.view") });
-  const customers = useCustomers("", undefined, 1);
+  const customers = useCustomers("", undefined, 1, can(roles, "customers.view"));
   const tree = useIbTree(can(roles, "ib.view"));
   const report = useFundingReport(from, to, "day", undefined, can(roles, "reports.view"));
   return (
     <StaffPage title={tr("ui.staff.overview.chao", { p1: user?.full_name ?? "" })} hint={tr("ui.staff.overview.soLieuTheoPham", { p1: role ? roleLabel(role) : "" })}>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {can(roles, "funding.view") && <Stat label={tr("ui.staff.overview.yeuCauNapRut")} value={pending.data?.total ?? "…"} tone={(pending.data?.total ?? 0) > 0 ? "warn" : undefined} href="/staff/queue" sub={tr("ui.staff.overview.tuLamMoiMoi")} />}
-        <Stat label={tr("ui.staff.overview.khachHang")} value={customers.data?.total ?? "…"} href="/staff/customers" />
+        {can(roles, "funding.view") && <Stat label={tr("ui.staff.overview.yeuCauNapRut")} value={pending.data?.total ?? "…"} tone={(pending.data?.total ?? 0) > 0 ? "warn" : undefined} href={can(roles, "queue.view") ? "/staff/queue" : undefined} sub={tr("ui.staff.overview.tuLamMoiMoi")} />}
+        {can(roles, "customers.view") && <Stat label={tr("ui.staff.overview.khachHang")} value={customers.data?.total ?? "…"} href="/staff/customers" />}
         {can(roles, "ib.view") && <Stat label={tr("ui.staff.overview.ibTrongPhamVi")} value={tree.data?.length ?? "…"} href="/staff/ib" />}
         {can(roles, "reports.view") && <Stat label={tr("ui.staff.overview.napRongThangNay")} value={report.data ? fmtMoney(report.data.totals.net) : "…"} tone={report.data && dec(report.data.totals.net)?.isNeg() ? "down" : "up"} href="/staff/reports" sub={report.data ? tr("ui.staff.overview.yeuCauDaGhi", { count: report.data.totals.count }) : undefined} />}
       </div>
       <Todo />
       {can(roles, "funding.view") && (
         <Card>
-          <div className="mb-3 flex items-center justify-between"><h2 className="text-sm font-semibold">{tr("ui.staff.overview.napRutCho")}</h2><Link href="/staff/queue" className="inline-flex min-h-11 items-center md:min-h-0 text-sm text-brand-text hover:underline">{tr("ui.staff.overview.moHangDoi")}</Link></div>
+          <div className="mb-3 flex items-center justify-between"><h2 className="text-sm font-semibold">{tr("ui.staff.overview.napRutCho")}</h2>{can(roles, "queue.view") && <Link href="/staff/queue" className="inline-flex min-h-11 items-center md:min-h-0 text-sm text-brand-text hover:underline">{tr("ui.staff.overview.moHangDoi")}</Link>}</div>
           <QueryView q={pending} rows={3} empty={{ when: (d) => d.items.length === 0, title: tr("ui.staff.overview.khongCoYeuCau") }} render={(d) => <FundingTable rows={d.items} compact />} />
         </Card>
       )}

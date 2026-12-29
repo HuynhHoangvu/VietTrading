@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CAPABILITIES, can, checkRoute, denyReason, grantOf, homeFor, navFor, ROLES, type Capability, type Role } from "./index";
+import { CAPABILITIES, can, checkRoute, denyReason, grantOf, homeFor, navFor, NEW_ROLES, ROLES, type Capability } from "./index";
 
 // Bảng kỳ vọng viết TAY từ docs/MA_TRAN_QUYEN.md (không sinh từ MATRIX). Thứ tự cột: client ib support risk manager admin; X = có quyền.
 const EXPECT: Record<Capability, string> = {
@@ -66,5 +66,5 @@ describe("điều hướng theo vai trò", () => {
     expect(checkRoute("support", "/staff/risk").allowed).toBe(false);
     expect(checkRoute("ib", "/staff/customers/12").allowed).toBe(true);
   });
-  it("mọi vai trò truy cập được trang chủ của chính mình", () => { for (const r of ROLES as readonly Role[]) expect(checkRoute(r, homeFor(r)).allowed).toBe(true); });
+  it("mọi vai trò truy cập được trang chủ của chính mình (sai thì kẹt ở màn tải sau đăng nhập)", () => { for (const r of [...ROLES, ...NEW_ROLES]) expect(checkRoute(r, homeFor(r)).allowed).toBe(true); });
 });

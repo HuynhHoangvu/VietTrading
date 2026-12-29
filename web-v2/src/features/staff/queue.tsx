@@ -13,7 +13,7 @@ import { useToast } from "@/components/ui/toast";
 import { useAccount } from "@/lib/account";
 import { decisionBlock, filterFromSearch, filterToSearch, FOUR_EYES_USD, useDecideFunding, useFundingList, type FundingFilter, type FundingRequest } from "@/lib/api/crm";
 import { friendly } from "@/lib/api/problem";
-import { selfApprovalReason } from "@/lib/permissions";
+import { can, selfApprovalReason } from "@/lib/permissions";
 import { fmtDateTime, fmtMoney } from "@/lib/format";
 import { IdempotentOp } from "@/lib/trading/idempotency";
 import { FundingStatusBadge, KindLabel, Pager, StaffPage } from "./shared";
@@ -60,7 +60,7 @@ export function FundingTable({ rows, compact }: { rows: FundingRequest[]; compac
   return (
     <DataTable caption={tr("ui.staff.queue.yeuCauNapRut")} rowKey={(r) => r.id} rows={rows} cols={[
       { key: "id", label: tr("ui.staff.queue.ma"), render: (r) => <span className="text-muted">#{r.id}</span>, hideCard: true },
-      { key: "who", label: tr("ui.staff.queue.khachHang"), primary: true, render: (r) => <Link className="inline-flex min-h-11 items-center md:min-h-0 font-medium text-brand-text hover:underline" href={`/staff/customers/${r.user_id}`}>{r.user_name ?? tr("ui.staff.queue.khach2", { user_id: r.user_id })}</Link> },
+      { key: "who", label: tr("ui.staff.queue.khachHang"), primary: true, render: (r) => { const name = r.user_name ?? tr("ui.staff.queue.khach2", { user_id: r.user_id }); return can(role, "customers.view") ? <Link className="inline-flex min-h-11 items-center md:min-h-0 font-medium text-brand-text hover:underline" href={`/staff/customers/${r.user_id}`}>{name}</Link> : <span className="font-medium">{name}</span>; } },
       { key: "kind", label: tr("ui.staff.queue.loai"), render: (r) => <KindLabel k={r.kind} /> },
       { key: "amount", label: tr("ui.staff.queue.soTien"), align: "right", render: (r) => <span className="font-semibold">{fmtMoney(r.amount, r.currency ?? "USD")}</span> },
       { key: "at", label: tr("ui.staff.queue.guiLuc"), render: (r) => fmtDateTime(r.requested_at) },

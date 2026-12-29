@@ -64,7 +64,7 @@ def trading_summary(db: Session, p: Principal, from_: date, to: date) -> dict:
         d['closed'] += 1
         d['realized_pnl'] += D(r['v'])
         pnls.append(D(r['v']))
-    if ids is None or p.role == 'ib':  # hoa hồng: toàn sàn cho admin/manager/risk, IB chỉ phần của mình; vai trò khác không xem
+    if ids is None or p.has('ib', 'master_ib'):  # hoa hồng: toàn sàn cho admin/manager/risk, IB chỉ phần của mình; vai trò khác không xem
         who = '' if ids is None else ' AND c.ib_user_id = :me'
         t = text(f"SELECT DATE(c.created_at) d, SUM(c.amount) s FROM commissions c WHERE c.created_at >= :f AND c.created_at < :t{who} GROUP BY DATE(c.created_at)")
         for r in db.execute(t, {'f': args['f'], 't': args['t'], 'me': p.id}).mappings():
