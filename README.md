@@ -83,7 +83,20 @@ cd web-v2 && pnpm playwright test        # giao diện với dữ liệu giả
 sh services/gateway/run-tests.sh         # Go: vet, race, Redis thật
 ```
 
-GitHub Actions chạy kiểm tra Python, Go, web và build ảnh Docker mỗi lần đẩy code.
+GitHub Actions chạy kiểm tra Python, Go, web, quét bí mật và quét lỗ hổng ảnh Docker mỗi lần đẩy code. Mọi cổng xanh trên `main` thì đẩy ảnh lên GHCR, gắn tag theo commit.
+
+## Vận hành
+
+| Chủ đề | Bằng chứng trong repo |
+|---|---|
+| Đóng gói và chạy | [docker-compose.platform.yml](docker-compose.platform.yml): 12 service, healthcheck, thứ tự khởi động |
+| CI và cổng bảo mật | [ci.yml](.github/workflows/ci.yml): test, gitleaks quét toàn bộ lịch sử, Trivy chặn lỗ hổng HIGH và CRITICAL đã có bản vá |
+| Triển khai và quay lui | [deploy.sh](scripts/deploy.sh): kiểm checksum, sao lưu bản cũ, tự quay lui khi health check hỏng |
+| Giám sát và cảnh báo | [OBSERVABILITY.md](docs/OBSERVABILITY.md): Prometheus, Grafana, Alertmanager, 8 cảnh báo có hướng dẫn xử lý, kết quả diễn tập. Chạy trên máy local |
+| Sao lưu và phục hồi | [backup.sh](scripts/backup.sh), [restore_drill.sh](scripts/restore_drill.sh), số đo trong [RELIABILITY.md](docs/RELIABILITY.md) |
+| SLO và sự cố | [RELIABILITY.md](docs/RELIABILITY.md), hai post-mortem trong [docs/postmortems](docs/postmortems) |
+
+Chưa có: Kubernetes, hạ tầng dạng mã (Terraform, Ansible), gom log và trace tập trung, máy dự phòng.
 
 ## Đây là sản phẩm mô phỏng
 
