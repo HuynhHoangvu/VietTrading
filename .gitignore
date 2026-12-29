@@ -54,3 +54,11 @@ web-v2/e2e-screenshots/
 infra/ansible/inventory.ini
 infra/ansible/secrets.yml
 *.kubeconfig
+
+# chỉ dùng trên máy, không đẩy lên GitHub
+docs/archive/
+docs/KICH_BAN_VIDEO.md
+scripts/seed_test_fullaccess.py
+web-v2/.vitest/
+web-v2/pnpm-workspace.yaml
+r.txt
