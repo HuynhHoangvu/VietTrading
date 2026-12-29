@@ -7,7 +7,7 @@ from redis import Redis
 from sqlalchemy import create_engine, text
 from sqlalchemy.orm import Session
 
-from . import correlation, errors, mfa, ratelimit, security
+from . import correlation, errors, metrics, mfa, ratelimit, security
 from .audit import write_audit
 from .config import Settings
 from .errors import ApiError
@@ -38,6 +38,7 @@ def create_app(cfg: Settings | None = None) -> FastAPI:
     app.state.redis = Redis.from_url(cfg.redis_url, decode_responses=True)
     errors.install(app)
     app.add_middleware(correlation.CorrelationMiddleware)
+    metrics.install(app)
     v1 = APIRouter(prefix='/v1')
 
     @v1.get('/health')

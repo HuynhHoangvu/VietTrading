@@ -6,6 +6,7 @@ RUN pip install --no-cache-dir "pymysql>=1.1" "ccxt>=4.3" "requests>=2.31" "redi
 COPY services/collector/__init__.py services/collector/common.py services/collector/incremental.py services/collector/sources.py services/collector/seed_fx.py services/collector/fx_model.py services/collector/basis.py services/collector/news.py ./services/collector/
 COPY services/gateway/fx_anchor.json services/gateway/basis_contracts.json ./services/gateway/
 COPY db ./db
+COPY libs/__init__.py libs/heartbeat.py ./libs/
 COPY contracts/schema.sql ./contracts/schema.sql
 COPY scripts/candle_sync.py scripts/news_sync.py ./scripts/
 RUN useradd -r -u 10001 app && chown -R app /app

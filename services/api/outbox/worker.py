@@ -7,6 +7,8 @@ import time
 
 from sqlalchemy import create_engine
 
+from libs.heartbeat import beat
+
 from . import consumers  # noqa: F401  đăng ký consumer
 from .service import tick
 
@@ -21,6 +23,7 @@ if __name__ == '__main__':
     while True:
         try:
             r = tick(eng)
+            beat('outbox')
             if any(r.values()):
                 log.info('vòng: %s', r)
         except Exception:  # noqa: BLE001

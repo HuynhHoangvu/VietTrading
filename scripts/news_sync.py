@@ -11,6 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import pymysql  # noqa: E402
 
+from libs.heartbeat import beat  # noqa: E402
 from services.collector import news  # noqa: E402
 
 log = logging.getLogger('news_sync')
@@ -30,6 +31,8 @@ def once(rdb=None) -> int:
         fresh = news.store(conn, items)
     finally:
         conn.close()
+    if items:  # mọi nguồn đều lỗi thì không tính là thành công
+        beat('news')
     if rdb is not None and fresh:
         news.publish(rdb, fresh)
     log.info('tong %d, moi %d, loi %s', len(items), len(fresh), sorted(errors))

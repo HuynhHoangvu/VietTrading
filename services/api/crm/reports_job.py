@@ -10,6 +10,8 @@ from datetime import date, datetime, timedelta, timezone
 from sqlalchemy import create_engine, text
 from sqlalchemy.orm import Session
 
+from libs.heartbeat import beat
+
 from ..core.rbac import Principal
 from .trading_report import trading_summary
 
@@ -46,6 +48,7 @@ if __name__ == '__main__':
     while True:
         try:
             log.info('báo cáo mới: %d', run_once(eng))
+            beat('reports')
         except Exception:  # noqa: BLE001
             log.exception('vòng lỗi')
         if not a.loop:

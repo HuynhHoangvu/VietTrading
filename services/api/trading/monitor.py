@@ -10,6 +10,8 @@ import threading
 
 from sqlalchemy import text
 
+from libs.heartbeat import beat
+
 from .service import monitor_account, scan_pending_orders
 
 log = logging.getLogger('trading.monitor')
@@ -36,6 +38,7 @@ def run_loop(engine, provider, interval: float = 1.0, stop: threading.Event | No
     while not stop.is_set():
         try:
             run_once(engine, provider)
+            beat('worker')
         except Exception:
             log.exception('vòng giám sát lỗi')
         stop.wait(interval)

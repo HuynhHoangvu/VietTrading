@@ -16,6 +16,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
+from libs.heartbeat import beat  # noqa: E402
 from services.collector.common import TF_SECONDS, utcnow  # noqa: E402
 
 log = logging.getLogger('candle_sync')
@@ -96,6 +97,8 @@ def main() -> None:
                 r = run_cycle(conn, source, last)
                 if r['timeframes']:
                     log.info('đã cập nhật %s: %s', r['timeframes'], r.get('okx'))
+                    if r['okx']['failed'] < r['okx']['instruments'] * len(r['timeframes']):  # mọi mã OKX đều lỗi thì không tính là thành công
+                        beat('candles')
             finally:
                 conn.close()
             fails = 0
