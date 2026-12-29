@@ -27,7 +27,7 @@
   {
    "id": 1,
    "type": "bargauge",
-   "title": "Đã qua bao nhiêu chu kỳ từ lần chạy thành công gần nhất (báo động từ 3, worker và outbox từ 60 giây)",
+   "title": "Số chu kỳ kể từ lần thành công gần nhất (đỏ từ 3)",
    "datasource": {
     "type": "prometheus",
     "uid": "prometheus"
@@ -137,7 +137,8 @@
      "custom": {
       "fillOpacity": 8,
       "lineWidth": 2,
-      "showPoints": "never"
+      "showPoints": "never",
+      "axisSoftMax": 300
      },
      "min": 0
     },
@@ -150,7 +151,7 @@
       "type": "prometheus",
       "uid": "prometheus"
      },
-     "expr": "time() - background_job_last_success_timestamp_seconds",
+     "expr": "time() - (background_job_last_success_timestamp_seconds > 0)",
      "legendFormat": "{{name}}"
     }
    ],
@@ -185,7 +186,8 @@
      "custom": {
       "fillOpacity": 8,
       "lineWidth": 2,
-      "showPoints": "never"
+      "showPoints": "never",
+      "axisSoftMax": 10
      },
      "min": 0
     },

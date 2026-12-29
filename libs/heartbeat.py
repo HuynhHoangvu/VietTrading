@@ -4,7 +4,7 @@ import os
 import time
 
 KEY = 'jobs:last_success'
-JOBS = {'worker': float(os.environ.get('MONITOR_INTERVAL', '1')), 'outbox': 5, 'candles': 60, 'news': 600, 'reports': 3600, 'backup': 21600}  # tên -> chu kỳ (giây), khớp --loop trong compose; backup: scripts/backup.sh theo cron 6 giờ; candles: nến ngắn nhất 1 phút
+JOBS = {'worker': float(os.environ.get('MONITOR_INTERVAL', '1')), 'outbox': 5, 'candles': 120, 'news': 600, 'reports': 3600, 'backup': 21600}  # tên -> chu kỳ (giây), khớp --loop trong compose; backup: scripts/backup.sh theo cron 6 giờ; candles: có vòng mỗi phút nhưng đo được vòng lớn mất gần 2 phút, nạp lại sau khởi động gần 5 phút
 
 log = logging.getLogger('heartbeat')
 _redis = None

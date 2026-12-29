@@ -269,7 +269,7 @@
       "type": "prometheus",
       "uid": "prometheus"
      },
-     "expr": "sum(rate(http_requests_total{status=~\"5..\",route!~\"/metrics|/v1/health\"}[5m])) / sum(rate(http_requests_total{route!~\"/metrics|/v1/health\"}[5m]))",
+     "expr": "(sum(rate(http_requests_total{status=~\"5..\",route!~\"/metrics|/v1/health\"}[5m])) or vector(0)) / sum(rate(http_requests_total{route!~\"/metrics|/v1/health\"}[5m]))",
      "legendFormat": "",
      "instant": true,
      "range": false

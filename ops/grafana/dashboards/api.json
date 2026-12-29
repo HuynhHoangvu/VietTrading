@@ -158,7 +158,8 @@
      "custom": {
       "fillOpacity": 8,
       "lineWidth": 2,
-      "showPoints": "never"
+      "showPoints": "never",
+      "axisSoftMax": 0.05
      },
      "min": 0
     },
@@ -171,7 +172,7 @@
       "type": "prometheus",
       "uid": "prometheus"
      },
-     "expr": "sum(rate(http_requests_total{status=~\"5..\",route!~\"/metrics|/v1/health\"}[5m])) / sum(rate(http_requests_total{route!~\"/metrics|/v1/health\"}[5m]))",
+     "expr": "(sum(rate(http_requests_total{status=~\"5..\",route!~\"/metrics|/v1/health\"}[5m])) or vector(0)) / sum(rate(http_requests_total{route!~\"/metrics|/v1/health\"}[5m]))",
      "legendFormat": "5xx"
     }
    ],
@@ -302,7 +303,8 @@
      "custom": {
       "fillOpacity": 8,
       "lineWidth": 2,
-      "showPoints": "never"
+      "showPoints": "never",
+      "axisSoftMax": 10
      },
      "min": 0
     },
