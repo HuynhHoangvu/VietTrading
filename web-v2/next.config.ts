@@ -18,6 +18,10 @@ const config: NextConfig = {
       { key: "Strict-Transport-Security", value: "max-age=31536000" },
     ] }];
   },
+  // Tên đúng của sản phẩm. Đăng nhập Google đang gắn với vietrading.vercel.app nên tạm chuyển về đó; thêm URI mới ở Google rồi thì đảo chiều.
+  async redirects() {
+    return [{ source: "/:path*", has: [{ type: "host", value: "viettrading.vercel.app" }], destination: "https://vietrading.vercel.app/:path*", permanent: false }];
+  },
   async rewrites() {
     const api = process.env.API_INTERNAL_URL ?? "http://localhost:8000";
     return [{ source: "/v1/:path*", destination: `${api}/v1/:path*` }];

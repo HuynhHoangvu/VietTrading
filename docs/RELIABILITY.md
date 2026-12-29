@@ -26,11 +26,11 @@ Hết ngân sách lỗi thì dừng thêm tính năng, chỉ sửa lỗi cho t�
 
 | | Giá trị | Nguồn |
 |---|---|---|
-| RPO (mất tối đa bao nhiêu dữ liệu) | 6 giờ | Theo lịch cron đề xuất. Chưa cài cron trên server |
+| RPO (mất tối đa bao nhiêu dữ liệu) | 6 giờ | Lịch cron trên server, bật ngày 2026-12-29 |
 | Thời gian sao lưu | 6 giây, file 27 MB | Đo ngày 2026-12-29 trên dữ liệu local |
-| RTO phần cơ sở dữ liệu | 31 giây: 13 giây dựng MySQL, 18 giây nạp | Đo ngày 2026-12-29 bằng `restore_drill.sh` trên dữ liệu local |
+| RTO phần cơ sở dữ liệu | 51 giây: 15 giây dựng MySQL, 36 giây nạp | Đo ngày 2026-12-29: chép bản sao lưu 60 MB của server về máy cá nhân, chạy `restore_drill.sh` |
 
-RTO trên chưa gồm thời gian dựng lại máy mới. Bản phục hồi có đủ 69 bảng, số dòng của người dùng, lệnh, vị thế và sổ cái khớp bản gốc, không có giao dịch sổ cái nào lệch.
+RTO trên chưa gồm thời gian dựng lại máy mới. Bản phục hồi có đủ 69 bảng, nạp không lỗi, không có giao dịch sổ cái nào lệch.
 
 ```sh
 BACKUP_DIR=/root/vt-backups sh scripts/backup.sh          # giữ 14 bản

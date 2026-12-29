@@ -112,7 +112,8 @@ Kết quả đo ngày 2026-12-29 trên máy cá nhân:
 | Bài thử | Kết quả |
 |---|---|
 | Tắt gateway, rồi tắt Redis | Cảnh báo sau 149 và 134 giây, tự báo hết sau 23 và 68 giây |
-| Phục hồi MySQL từ bản sao lưu | 31 giây, sổ cái khớp bản gốc |
+| Phục hồi MySQL từ bản sao lưu của server (3,5 triệu nến) | 51 giây, đủ 69 bảng, sổ cái không lệch |
+| CI từ lúc đẩy code tới khi có kết quả | Từ 13 phút xuống khoảng 4 phút |
 | Nâng cấp API và web trên Kubernetes khi đang có tải | 11.080 request, 0 lỗi |
 | Tải nặng, xoá một pod giữa chừng | Tự tăng từ 2 lên 5 bản, 30.811 request, 0 lỗi |
 | API danh sách sản phẩm, 8 người dùng cùng lúc (đo trên máy cá nhân) | p95 từ 1.333 ms xuống 74 ms |
@@ -120,7 +121,7 @@ Kết quả đo ngày 2026-12-29 trên máy cá nhân:
 
 ![Dashboard Tổng quan](docs/images/grafana-tong-quan.png)
 
-**Đang chạy thật và mới chạy thử:** server thật dùng Docker Compose trên một máy, vì quy mô hiện tại chưa cần Kubernetes ([lý do](docs/INFRASTRUCTURE.md#vì-sao-production-dùng-compose-không-dùng-kubernetes)). Giám sát, Ansible và Kubernetes mới chạy thử trên máy cá nhân; Terraform mới tới bước `plan`.
+**Đang chạy thật và mới chạy thử:** server thật dùng Docker Compose trên một máy, vì quy mô hiện tại chưa cần Kubernetes ([lý do](docs/INFRASTRUCTURE.md#vì-sao-production-dùng-compose-không-dùng-kubernetes)). Giám sát (Prometheus, Grafana, Alertmanager) và lịch sao lưu 6 giờ một lần đã bật trên server; log tập trung, Ansible và Kubernetes mới chạy thử trên máy cá nhân; Terraform mới tới bước `plan`.
 
 ## Đây là sản phẩm mô phỏng
 
