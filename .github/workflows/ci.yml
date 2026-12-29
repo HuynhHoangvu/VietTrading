@@ -128,16 +128,35 @@ jobs:
           git diff --exit-code src/lib/api/schema.d.ts
       - run: pnpm typecheck
       - run: pnpm lint
-      # Chưa chặn merge: môi trường vitest còn lỗi cục bộ, đang sửa (docs/BAO_CAO_TONG_HOP.md). Bỏ continue-on-error khi xanh.
       - run: pnpm test
-        continue-on-error: true
       - run: pnpm build
         env:
           NEXT_PUBLIC_API_MOCK: '1'
-      - name: Playwright (dữ liệu giả)
-        run: pnpm exec playwright test --retries=1
-        env:
-          CI: '1'
+
+  web-e2e:  # test trình duyệt trên bản đã build, dữ liệu giả; chia 4 máy vì chạy nối đuôi mất 12 phút
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix: {shard: [1, 2, 3, 4]}
+    defaults:
+      run:
+        working-directory: web-v2
+    env: {NEXT_PUBLIC_API_MOCK: '1', CI: '1'}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: web-v2/package.json
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: web-v2/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm exec playwright test --retries=1 --fully-parallel --shard=${{ matrix.shard }}/4
 
   docker-build:
     runs-on: ubuntu-latest
@@ -175,7 +194,7 @@ jobs:
 
   publish:  # chỉ main, chỉ khi mọi cổng đều xanh: đẩy đúng ảnh đã quét, gắn tag commit
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [secrets, infra, python-tests, python-db-smoke, go-gateway, web, docker-build]
+    needs: [secrets, infra, python-tests, python-db-smoke, go-gateway, web, web-e2e, docker-build]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions: {packages: write}

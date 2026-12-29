@@ -4,8 +4,8 @@ import type { EChartsCoreOption } from "echarts/core";
 
 /** Màu lấy từ biến CSS của giao diện (sáng/tối, đảo màu tăng giảm) để biểu đồ luôn khớp theme. */
 export function chartColors() {
-  const s = getComputedStyle(document.documentElement), v = (n: string, d: string) => s.getPropertyValue(n).trim() || d;
-  return { up: v("--up", "#0B7A3B"), down: v("--down", "#CC2A2A"), text: v("--fg", "#222"), muted: v("--muted", "#888"), line: v("--line", "#ddd"), brand: v("--brand", "#2563eb") };
+  const s = getComputedStyle(document.documentElement), v = (n: string) => s.getPropertyValue(n).trim();
+  return { up: v("--up"), down: v("--down"), text: v("--text"), muted: v("--text-muted"), line: v("--border"), brand: v("--brand") };
 }
 
 /** ECharts nạp lười (chỉ các thành phần cần: cột, đường, lưới, chú thích). Dựng lại khi dữ liệu hoặc theme đổi. */

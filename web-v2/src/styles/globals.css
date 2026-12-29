@@ -43,5 +43,4 @@ body { font-family: var(--font-sans); -webkit-text-size-adjust: 100%; font-size:
 @media (min-width: 1024px) { .lg\:h-below-demo { height: calc(100dvh - var(--bar-h, 2.25rem)); } }
 
 /* Quy ước màu tăng/giảm đảo (Cài đặt > Giao diện): đỏ tăng, xanh giảm. Giá trị lấy từ hai bộ token sáng/tối. */
-html[data-colors="reverse"] { --up: #CC2A2A; --down: #0B7A3B; }
-html.dark[data-colors="reverse"] { --up: #EB4763; --down: #35BF63; }
+html[data-colors="reverse"] { --up: var(--reverse-up); --down: var(--reverse-down); }
