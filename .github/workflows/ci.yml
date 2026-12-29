@@ -21,6 +21,25 @@ jobs:
       - name: Quét bí mật trong toàn bộ lịch sử git
         run: docker run --rm -v "$PWD:/repo:ro" -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0=/repo "$GITLEAKS" git /repo --redact --no-banner -v
 
+  infra:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Chart Helm
+        run: |
+          set -eo pipefail
+          helm lint deploy/helm/vietrading -f deploy/k3d/values.yaml
+          helm template vt deploy/helm/vietrading -f deploy/k3d/values.yaml | docker run --rm -i ghcr.io/yannh/kubeconform:v0.7.0 -strict -summary -
+      - name: Terraform
+        run: |
+          tf() { docker run --rm -v "$PWD/infra/terraform:/w" -w /w hashicorp/terraform:1.17.3 "$@"; }
+          tf fmt -check -diff
+          tf init -backend=false -input=false
+          tf validate
+      - name: Ansible
+        run: ansible-playbook -i localhost, --syntax-check infra/ansible/site.yml
+
   python-tests:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -156,7 +175,7 @@ jobs:
 
   publish:  # chỉ main, chỉ khi mọi cổng đều xanh: đẩy đúng ảnh đã quét, gắn tag commit
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [secrets, python-tests, python-db-smoke, go-gateway, web, docker-build]
+    needs: [secrets, infra, python-tests, python-db-smoke, go-gateway, web, docker-build]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions: {packages: write}

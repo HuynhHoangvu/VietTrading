@@ -14,6 +14,7 @@ flowchart LR
   node[node-exporter: CPU, RAM, đĩa] --> prom
   bb[blackbox-exporter: hỏi thử web, API, gateway, SSL] --> prom
   prom --> grafana[Grafana]
+  logs[log mọi container] --> alloy[Alloy] --> loki[Loki] --> grafana
   prom -->|8 luật| am[Alertmanager] --> tg[Telegram]
 ```
 
@@ -41,6 +42,10 @@ docker compose -f docker-compose.platform.yml -f docker-compose.observability.ym
 ```
 
 URL public cần theo dõi nằm trong `ops/prometheus/public-targets.yml`.
+
+## Tìm log
+
+Dashboard **Log** xem log của mọi service, giữ 7 ngày. API trả header `X-Correlation-ID` ở mỗi phản hồi và ghi mã đó (`cid=...`) vào mọi dòng log: dán mã vào ô tìm để thấy hết log của một request.
 
 ## Khi có cảnh báo
 
@@ -133,5 +138,7 @@ Ngày 2026-12-29, trên máy local, đo từ lúc gõ lệnh dừng hoặc bật
 - Trên Docker Desktop, node-exporter đo máy ảo Linux của Docker, không đo Windows.
 - Bộ đếm HTTP nằm trong bộ nhớ của một tiến trình uvicorn. Tăng `--workers` thì phải đổi cách gom số.
 - Redis chết thì không đọc được nhịp tiến trình nền, chỉ còn cảnh báo ServiceDown của Redis.
+- Alloy đọc `docker.sock`, tức có quyền như root trên máy. Chỉ dùng trên máy local.
+- Chưa có distributed tracing: API là một service chính, mã tương quan trong log đủ để lần theo một request.
 - `/metrics` không có mật khẩu. Web chỉ chuyển tiếp `/v1/*`, nginx trên server chỉ mở `/v1/` và `/stream/`, nên đường này không ra Internet. Thêm proxy mới thì phải giữ điều đó.
 - `candles` đã ghi nhịp khi có ít nhất một mã OKX lấy được nến, nên một mã hỏng riêng lẻ chỉ thấy trong log.

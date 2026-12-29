@@ -4,15 +4,16 @@
 
 **Bản chạy thử: https://vietrading.vercel.app**
 
-> **In English:** A full-stack simulated derivatives brokerage, built as a personal project. It has a real-time trading terminal, a double-entry ledger, and a back office (CRM, partner commissions, risk, compliance, support). Built with Next.js, FastAPI, Go, MySQL and Redis. Demo money only, no real trading.
+> **In English:** A full-stack simulated derivatives brokerage, built as a personal project. It has a real-time trading terminal, a double-entry ledger, and a back office (CRM, partner commissions, risk, compliance, support). Built with Next.js, FastAPI, Go, MySQL and Redis. Operations are part of the project: CI with security gates, one-command deploy with automatic rollback, Prometheus/Grafana/Loki monitoring, tested backups, Terraform, Ansible and a Helm chart. Demo money only, no real trading.
 
 ## Tóm tắt cho nhà tuyển dụng
 
 | | |
 |---|---|
-| Loại dự án | Dự án cá nhân, full-stack: giao diện web, API, dịch vụ giá, cơ sở dữ liệu, CI và triển khai |
+| Loại dự án | Dự án cá nhân, full-stack: giao diện web, API, dịch vụ giá, cơ sở dữ liệu, CI/CD, hạ tầng và giám sát |
 | Bài toán | Một công ty môi giới cần nơi cho khách giao dịch và nơi cho nhân viên vận hành, dùng chung một sổ tiền |
 | Công nghệ chính | TypeScript, Next.js, Python (FastAPI), Go, MySQL, Redis, Docker, GitHub Actions |
+| Vận hành | Prometheus, Grafana, Loki, Terraform, Ansible, Kubernetes, Helm, nginx |
 | Quy mô | Gần 500 test Python, 26 migration cơ sở dữ liệu, 16 vai trò người dùng |
 
 Những việc đáng xem:
@@ -20,6 +21,7 @@ Những việc đáng xem:
 - **Tiền không được lệch.** Mọi biến động số dư ghi theo bút toán kép (ghi nợ và ghi có bằng nhau), tính bằng số thập phân. Bấm hai lần một lệnh không bị trừ tiền hai lần.
 - **Giá chạy trực tiếp.** Dịch vụ viết bằng Go đẩy giá, nến và sổ lệnh tới trình duyệt qua WebSocket.
 - **Phân quyền nhiều tầng.** Mỗi người chỉ thấy dữ liệu trong phạm vi của mình: cá nhân, nhóm, phòng, chi nhánh hoặc toàn hệ thống. Việc nhạy cảm cần hai người: người tạo không tự duyệt.
+- **Vận hành có số đo.** Cảnh báo tới sau khoảng 2 phút rưỡi khi một dịch vụ chết, phục hồi cơ sở dữ liệu trong 31 giây, nâng cấp trên Kubernetes không rớt request nào ([chi tiết](#vận-hành)).
 - **Dùng được cho người thật.** Song ngữ Việt và Anh, chạy trên máy tính, máy tính bảng và điện thoại.
 
 ## Người dùng làm được gì
@@ -55,6 +57,9 @@ Trình duyệt (Next.js) ──REST──> API (FastAPI) ──> MySQL
 | `services/engine/analysis/` | Python | Vùng hỗ trợ, kháng cự, kịch bản giá |
 | `libs/finance/` | Python | Bút toán kép, ký quỹ, lãi lỗ, phí |
 | `db/`, `contracts/` | MySQL 8.4, OpenAPI | Migration và hợp đồng API |
+| `ops/` | Prometheus, Alertmanager, Grafana, Loki | Cấu hình giám sát, cảnh báo, dashboard, log |
+| `infra/` | Terraform, Ansible | Tạo máy và cài đặt máy từ trắng |
+| `deploy/` | Helm, k3d | Chart Kubernetes và cụm thử trên máy cá nhân |
 
 ## Chạy thử trên máy
 
@@ -87,16 +92,34 @@ GitHub Actions chạy kiểm tra Python, Go, web, quét bí mật và quét lỗ
 
 ## Vận hành
 
-| Chủ đề | Bằng chứng trong repo |
-|---|---|
-| Đóng gói và chạy | [docker-compose.platform.yml](docker-compose.platform.yml): 12 service, healthcheck, thứ tự khởi động |
-| CI và cổng bảo mật | [ci.yml](.github/workflows/ci.yml): test, gitleaks quét toàn bộ lịch sử, Trivy chặn lỗ hổng HIGH và CRITICAL đã có bản vá |
-| Triển khai và quay lui | [deploy.sh](scripts/deploy.sh): kiểm checksum, sao lưu bản cũ, tự quay lui khi health check hỏng |
-| Giám sát và cảnh báo | [OBSERVABILITY.md](docs/OBSERVABILITY.md): Prometheus, Grafana, Alertmanager, 8 cảnh báo có hướng dẫn xử lý, kết quả diễn tập. Chạy trên máy local |
-| Sao lưu và phục hồi | [backup.sh](scripts/backup.sh), [restore_drill.sh](scripts/restore_drill.sh), số đo trong [RELIABILITY.md](docs/RELIABILITY.md) |
-| SLO và sự cố | [RELIABILITY.md](docs/RELIABILITY.md), hai post-mortem trong [docs/postmortems](docs/postmortems) |
+```
+git push ─> GitHub Actions: test, quét bí mật, quét lỗ hổng, kiểm hạ tầng ─> ảnh Docker trên GHCR
+scripts/deploy.sh ─> Hetzner (Docker Compose, nginx, SSL) : kiểm checksum, sao lưu, health check, tự quay lui
+vercel deploy ─> web
+```
 
-Chưa có: Kubernetes, hạ tầng dạng mã (Terraform, Ansible), gom log và trace tập trung, máy dự phòng.
+| Chủ đề | Có gì trong repo |
+|---|---|
+| CI/CD và bảo mật | [ci.yml](.github/workflows/ci.yml): test Python, Go, web; gitleaks quét toàn bộ lịch sử git; Trivy chặn lỗ hổng HIGH và CRITICAL đã có bản vá; chỉ đẩy ảnh đã quét, gắn tag theo commit |
+| Triển khai | [deploy.sh](scripts/deploy.sh): một lệnh, tự quay lui khi health check hỏng |
+| Giám sát | [OBSERVABILITY.md](docs/OBSERVABILITY.md): 5 dashboard Grafana, 8 cảnh báo có hướng dẫn xử lý, log tập trung tìm theo mã request |
+| Hạ tầng dạng mã | [INFRASTRUCTURE.md](docs/INFRASTRUCTURE.md): Terraform cho Hetzner, Ansible dựng máy từ trắng |
+| Kubernetes | [Chart Helm](deploy/helm/vietrading): tự tăng số bản theo tải, nâng cấp không gián đoạn, container không chạy bằng root |
+| Sao lưu và sự cố | [RELIABILITY.md](docs/RELIABILITY.md): mục tiêu SLO, diễn tập phục hồi, [hai post-mortem](docs/postmortems) từ lỗi thật |
+
+Kết quả đo ngày 2026-12-29 trên máy cá nhân:
+
+| Bài thử | Kết quả |
+|---|---|
+| Tắt gateway, rồi tắt Redis | Cảnh báo sau 149 và 134 giây, tự báo hết sau 23 và 68 giây |
+| Phục hồi MySQL từ bản sao lưu | 31 giây, sổ cái khớp bản gốc |
+| Nâng cấp API và web trên Kubernetes khi đang có tải | 11.080 request, 0 lỗi |
+| Tải nặng, xoá một pod giữa chừng | Tự tăng từ 2 lên 5 bản, 30.811 request, 0 lỗi |
+| Chạy lại Ansible lần hai | Đổi 0 mục |
+
+![Dashboard Tổng quan](docs/images/grafana-tong-quan.png)
+
+**Đang chạy thật và mới chạy thử:** server thật dùng Docker Compose trên một máy, vì quy mô hiện tại chưa cần Kubernetes ([lý do](docs/INFRASTRUCTURE.md#vì-sao-production-dùng-compose-không-dùng-kubernetes)). Giám sát, Ansible và Kubernetes mới chạy thử trên máy cá nhân; Terraform mới tới bước `plan`.
 
 ## Đây là sản phẩm mô phỏng
 
@@ -111,6 +134,6 @@ Giới hạn đã biết:
 
 ## Tài liệu
 
-[Mục lục tài liệu](docs/README.md) · [Ma trận quyền](docs/MA_TRAN_QUYEN.md) · [Báo cáo tổng hợp](docs/BAO_CAO_TONG_HOP.md)
+[Mục lục tài liệu](docs/README.md) · [Ma trận quyền](docs/MA_TRAN_QUYEN.md) · [Báo cáo tổng hợp](docs/BAO_CAO_TONG_HOP.md) · [Giám sát](docs/OBSERVABILITY.md) · [Hạ tầng](docs/INFRASTRUCTURE.md) · [Độ tin cậy](docs/RELIABILITY.md)
 
 Giấy phép: MIT.
