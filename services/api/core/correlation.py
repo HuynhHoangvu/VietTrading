@@ -1,4 +1,5 @@
 """Mã tương quan (correlation ID): một việc đi từ yêu cầu API vào sự kiện outbox, worker, rồi audit_log đều mang cùng mã."""
+import logging
 import re
 import uuid
 from contextvars import ContextVar
@@ -9,6 +10,20 @@ _OK = re.compile(r'^[A-Za-z0-9._-]{8,36}$')
 
 def current() -> str | None:
     return _cid.get()
+
+
+def tag_logs() -> None:
+    """Gắn mã tương quan vào mọi dòng log (services/api/log_config.json in ra), để tìm hết log của một request."""
+    base = logging.getLogRecordFactory()
+    if getattr(base, 'tagged', False):
+        return
+
+    def make(*a, **kw):
+        rec = base(*a, **kw)
+        rec.cid = current() or '-'
+        return rec
+    make.tagged = True
+    logging.setLogRecordFactory(make)
 
 
 def new_id() -> str:

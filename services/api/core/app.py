@@ -39,6 +39,7 @@ def create_app(cfg: Settings | None = None) -> FastAPI:
     errors.install(app)
     app.add_middleware(correlation.CorrelationMiddleware)
     metrics.install(app)
+    correlation.tag_logs()
     v1 = APIRouter(prefix='/v1')
 
     @v1.get('/health')

@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "disable_existing_loggers": false,
+  "formatters": {
+    "line": {
+      "format": "%(asctime)s %(levelname)s cid=%(cid)s %(name)s %(message)s",
+      "defaults": {"cid": "-"}
+    }
+  },
+  "handlers": {"out": {"class": "logging.StreamHandler", "formatter": "line", "stream": "ext://sys.stdout"}},
+  "root": {"handlers": ["out"], "level": "INFO"}
+}

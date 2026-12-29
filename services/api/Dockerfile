@@ -16,4 +16,4 @@ COPY services/gateway/fx_anchor.json services/gateway/basis_contracts.json ./ser
 RUN useradd -r -u 10001 app && chown -R app /app
 USER app
 EXPOSE 8000
-CMD ["uvicorn", "--factory", "services.api.core:create_app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers", "--forwarded-allow-ips", "*"]
+CMD ["uvicorn", "--factory", "services.api.core:create_app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers", "--forwarded-allow-ips", "*", "--log-config", "services/api/log_config.json"]

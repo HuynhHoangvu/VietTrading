@@ -63,6 +63,26 @@ services:
       - grafana-data:/var/lib/grafana
     ports: ["127.0.0.1:${GRAFANA_PORT:-3001}:3000"]
 
+  loki:  # log tập trung, giữ 7 ngày
+    <<: *common
+    image: grafana/loki:3.7.11
+    mem_limit: 384m
+    command: ["-config.file=/etc/loki/loki.yml"]
+    volumes:
+      - ./ops/loki:/etc/loki:ro
+      - loki-data:/loki
+
+  alloy:  # đọc log container. docker.sock có quyền như root trên máy, nên chỉ dùng trên máy local
+    <<: *common
+    image: grafana/alloy:v1.23.0
+    mem_limit: 256m
+    command: ["run", "--disable-reporting", "--storage.path=/tmp/alloy", "/etc/alloy/config.alloy"]
+    environment:
+      COMPOSE_PROJECT: ${COMPOSE_PROJECT_NAME:-platform}
+    volumes:
+      - ./ops/alloy:/etc/alloy:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+
   blackbox-exporter:
     <<: *common
     image: prom/blackbox-exporter:v0.27.0
@@ -120,3 +140,4 @@ volumes:
   prometheus-data:
   alertmanager-data:
   grafana-data:
+  loki-data:

@@ -53,3 +53,15 @@ def test_beat_never_raises(monkeypatch):
     heartbeat.beat('worker')
     monkeypatch.setenv('REDIS_URL', 'redis://127.0.0.1:1/0')
     heartbeat.beat('worker')
+
+
+def test_every_log_line_carries_the_request_correlation_id(caplog):
+    import logging
+    tc = client()
+
+    @tc.app.get('/ghi-log')
+    def ghi():
+        logging.getLogger('thu').warning('trong request')
+    tc.get('/ghi-log', headers={'X-Correlation-ID': 'ma-thu-12345'})
+    logging.getLogger('thu').warning('ngoài request')
+    assert [r.cid for r in caplog.records if r.name == 'thu'] == ['ma-thu-12345', '-']
